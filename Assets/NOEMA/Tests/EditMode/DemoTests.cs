@@ -12,6 +12,42 @@ namespace NOEMA.Tests
     {
         static Battle Arena(params Mod[] mods)=>new Battle(42,5000,200,0,1000,1000,new HashSet<Mod>(mods));
 
+        [Test] public void CombatTraceHasDeterministicParentsAndRejectsInvalidCommands()
+        {
+            var a=Arena(Mod.Boost,Mod.Echo);
+            var b=Arena(Mod.Boost,Mod.Echo);
+            foreach(var battle in new[]{a,b})
+            {
+                Assert.True(battle.Play(0));
+                Assert.True(battle.Play(1));
+                Assert.AreEqual(7,battle.Trace.Count(e=>e.Kind=="blade-hit"));
+                Assert.AreEqual(2,battle.Trace.Count(e=>e.Source=="mod:echo"));
+                Assert.False(battle.TraceTruncated);
+                foreach(var e in battle.Trace.Where(e=>e.Parent!=0))
+                {
+                    var parent=battle.Trace.Single(p=>p.Id==e.Parent);
+                    Assert.Less(parent.Id,e.Id);
+                    Assert.AreEqual(parent.Depth+1,e.Depth);
+                }
+                long last=battle.Trace.Last().Id;
+                Assert.False(battle.Play(1));
+                Assert.AreEqual(last,battle.Trace.Last().Id);
+            }
+            CollectionAssert.AreEqual(a.Trace.Select(e=>$"{e.Id}/{e.Parent}/{e.Kind}/{e.Source}/{e.Amount}"),
+                b.Trace.Select(e=>$"{e.Id}/{e.Parent}/{e.Kind}/{e.Source}/{e.Amount}"));
+        }
+
+        [Test] public void CombatTraceBudgetDoesNotChangeDamage()
+        {
+            var b=Arena();
+            Assert.True(b.Play(0));
+            b.Front.Resource=200; // synthetic stress fixture, beyond normal capacity
+            Assert.True(b.Play(1));
+            Assert.True(b.TraceTruncated);
+            Assert.AreEqual(Battle.TraceBudget,b.Trace.Count);
+            Assert.AreEqual(0,b.Enemy);
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

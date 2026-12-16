@@ -92,6 +92,13 @@
 - 新增 RegionPolicyJournalRoundTripKeepsCapturedRules、RegionDepthRecordsRemainIndependentByAiAndRegion。尚未运行 Unity；测试仅覆盖空命令存档与查询，未验证完整战斗重放、跨局记录及真实资产。无新增 Inspector 配置。
 - 下一步：完整测试路线、区域策略兼容性预检及防止奖励池不足导致部分结算、正式区域选择和规则确认。G2 仍待验收，覆盖率不变。
 
+## G3-Reward-05 · 预备切片 · UNVERIFIED
+- RegionRunPolicy 预检采用当前所有 Loadout Profile 均允许的 Boost/Cool/Regen 三种基础类型，要求深度0均可掉落，防止后续构筑切换导致候选不足。此为保守测试限制，不是正式掉落设计。
+- Reward Sandbox 增加 Start isolated region route，使用当前临时规则创建独立旧试玩路线，支持路线命令、出牌、切换、结束回合、领取奖励及 AI 区域深度显示；不写正式存档，不新增正式区域地图。
+- 操作：将 Boost/Cool/Regen 设为通用深度0，Echo 设为当前区域深度4；启动测试路线，输入 0a，战斗后领取奖励，后续节点按 1a 等进入。当前旧试玩入口不支持现代归档 UI。
+- 新增 RegionPreflightRejectsPoolThatCanBecomeIncompatible、RegionRouteRewardsReplayAfterFirstBattle；调整此前 v2 测试夹具符合新预检。未运行 Unity，未验证完整七层或跨局持久化。G2/G3 正式验收未通过，覆盖率不变。
+- 下一步：完整路线回归、现代 AI 归档测试及区域入口；正式区域规则仍待确认。
+
 ## Demo 06 本次交付
 - 奖励页选择 MOD 后点人物卡，写入该人物绑定的 AI。显示容量变化、兼容性与接收人，双满时可回收为数据。归档不自动搭载。新开局试用件不占归档空间。旧存档保留原局预算规则。
 - AI-07 和 AI-01 的归档奖励、独立实例强化及培养记录跨局保存。与当前探索共用一个原子存档及备份。只有一个进行中的路线，重开替换路线。现为固定绑定，无自由换绑。试用件、搭载方案、材料和硬件改造不跨局。

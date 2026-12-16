@@ -9,7 +9,7 @@ namespace NOEMA.Presentation
         bool insideHome;
         readonly ArtProvider art=new ArtProvider(Resources.Load<ArtLibrary>("ArtLibrary"));
         Texture2D Art(string key,string path)=>art.Get<Texture2D>(key,"Library/"+path);
-        Texture2D seated=>Art("home.rei","Home/Characters/Rei");
+        Texture2D seated=>art.Character("REI-07")?.home ?? Art("home.rei","Home/Characters/Rei");
         Texture2D blossom=>Art("home.foreground","Home/Foreground/Blossom");
         Texture2D arena=>Art("battle.arena","Battle/Background/Arena");
         Texture2D observer=>Art("battle.enemies","Battle/Enemies/Forms");
@@ -124,7 +124,13 @@ namespace NOEMA.Presentation
             if(Event.current.type!=EventType.Repaint) return;
             if(!paused)
                 cameraPosition=Mathf.SmoothDamp(cameraPosition,b.Active,ref cameraSpeed,.22f,5,Time.unscaledDeltaTime);
-            if(stage==null) stage=new ShoulderStage(arena,observer,actors,blossom);
+            if(stage==null)
+            {
+                var profiles=new[]{art.Character(b.Team[0].Frame.Id),art.Character(b.Team[1].Frame.Id)};
+                var images=actors;
+                for(int i=0;i<images.Length;i++) if(profiles[i]!=null && profiles[i].battle!=null) images[i]=profiles[i].battle;
+                stage=new ShoulderStage(arena,observer,images,blossom,profiles);
+            }
             int kind=practice!=null || game.At(Kind.Boss)?2:game.At(Kind.Risk)?1:0;
             var frame=stage.Render(b,kind,cameraPosition,paused,castUntil,hitUntil);
             GUI.DrawTexture(new Rect(0,0,1280,720),frame,ScaleMode.StretchToFill,false);

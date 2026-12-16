@@ -1,3 +1,10 @@
+## G7 UI-03/04 — HOME view decomposition (UNVERIFIED)
+
+- DivePanel HOME dispatch now separates tab rendering, AI archive and Frame catalog views. AI-to-Frame navigation resolves stable Frame ID instead of assuming matching list indices. HomeNavigation centralizes page and archive-owner transitions.
+- Frame catalog handles empty definitions and clamps selected index. MOD archive displays matching count, actual storage/capacity and page count; null names are search-safe; Escape closes detail. Existing read-only permissions remain unchanged.
+- Shared IMGUI box restores previous color; button respects GUI.enabled. No gameplay or save schema changes.
+- User requested no new tests or test execution. Unity compilation and visual verification not performed; no gate or coverage increase. Views remain IMGUI methods in DivePanel; full presenter isolation and UI Toolkit migration pending.
+
 ## G7 UI-02/03/04 — incremental HOME separation (UNVERIFIED)
 
 - ArtLibrary asset context menu Validate Art Mappings reports mapping issues in Unity Console; empty artwork remains allowed.

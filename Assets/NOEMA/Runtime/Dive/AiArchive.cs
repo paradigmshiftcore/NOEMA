@@ -68,9 +68,10 @@ namespace NOEMA.Dive
             }).ToArray();
         }
 
-        internal static Expedition Begin(uint seed,bool branches,int lead,Expedition previous)
+        internal static Expedition Begin(uint seed,bool branches,int lead,Expedition previous,RegionRunPolicy testRegion=null)
         {
             var e=new Expedition(seed,branches,lead);
+            if(testRegion!=null) e.ConfigureTestRegion(testRegion);
             e.Record.personal=true;
             e.Record.bestDepth=previous?.BestDepth??0;
             e.Record.profiles=previous?.Snapshot();

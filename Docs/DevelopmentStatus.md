@@ -209,3 +209,8 @@ Windows 交付位置 Builds/Windows/NOEMA.exe。构建副本输出到 Builds/Rel
 - InfectionState：侵蚀、复制、阻塞独立叠层与组合标记，原子消耗；不定义伤害/传播公式。
 - ThermalHistory：有限温度历史及机体耐热阈值判断；不改变现有热结算或指定 VERA 倍率。
 - 三项 EditMode 测试覆盖状态约束，未运行 Unity。四款新增机体均有独立机制基础，尚不可出战。下一步统一运行时接入，不继续扩展孤立工具。
+
+## G6-Integration-01 · UNVERIFIED
+- Battle.Pilot 持有 FrameCatalog 身份，沿用现有 REI/AEGIS 选择与战斗数值；切换不改变身份。
+- HomePreview Frame 页面展示六机体及开放状态，仅已绑定机体读取现有硬件数值。
+- BattlePilotsUseStableCatalogIdentity 测试切换身份。未运行 Unity。尚未接入四款新机体技能或正式运行时 HOME；下一步拆分原生技能执行与目标验证，避免继续堆叠孤立数据类。

@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using NOEMA.Dive;
+using NOEMA.Combat;
 
 namespace NOEMA.Tests
 {
@@ -59,6 +60,41 @@ namespace NOEMA.Tests
             Assert.AreEqual(3,next.BestDepth);
             Assert.AreEqual(0,next.Depth);
             Assert.AreEqual(10,next.Chips.Count);
+        }
+
+        static RegionRunPolicy Region(string id)=>new RegionRunPolicy{regionId=id,rules=new[]{
+            new RegionRuleRecord{type=Mod.Boost,region="*",minimumDepth=0},
+            new RegionRuleRecord{type=Mod.Cool,region="*",minimumDepth=0},
+            new RegionRuleRecord{type=Mod.Regen,region="*",minimumDepth=0},
+            new RegionRuleRecord{type=Mod.Echo,region=id,minimumDepth=4}}};
+
+        [Test]
+        public void ModernRegionRouteArchivesAndReplaysAcrossRuns()
+        {
+            var e=Expedition.Begin(42,false,0,null,Region("NULL"));
+            Assert.True(e.Act("build/0/preset/1"));
+            Assert.True(e.Act("build/1/preset/1"));
+            Assert.True(e.Act("deploy"));
+            Assert.True(e.Act("0a"));
+            DemoTests.Win(e,true);
+            Assert.AreEqual(1,e.Depth);
+            Assert.AreEqual(1,e.Chips[8].Owner);
+            Assert.AreNotEqual(Mod.Echo,e.Chips[8].Type);
+            Assert.True(e.Act("1a"));
+            Assert.True(e.Act("barrier"));
+            Assert.True(e.Act("2a"));
+            Assert.True(e.Act("leave"));
+            Assert.True(e.Act("3a"));
+            while(e.Fight!=null) Assert.True(e.Act("end"));
+            Assert.AreEqual(3,e.Depth);
+            var loaded=Reload(e);
+            var next=Reload(Expedition.Begin(43,false,1,loaded,Region("ECHO")));
+            Assert.AreEqual(3,next.RegionBestDepth("AI-07","NULL"));
+            Assert.AreEqual(3,next.RegionBestDepth("AI-01","NULL"));
+            Assert.AreEqual(0,next.RegionBestDepth("AI-01","ECHO"));
+            Assert.AreEqual(loaded.Chips[8].Key,next.Chips[8].Key);
+            Assert.False(next.Chips[8].Equipped);
+            Assert.AreEqual(2,next.Record.version);
         }
 
         [Test]

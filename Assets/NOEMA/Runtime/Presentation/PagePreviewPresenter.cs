@@ -8,6 +8,8 @@ namespace NOEMA.Presentation
         readonly DivePanel session;
         readonly PageSceneRouter router;
         readonly Action legacy;
+        string aiId,frameId,modOwner;
+        int modSerial;
         internal PagePreviewPresenter(DivePanel session,PageSceneRouter router,Action legacy)
         { this.session=session; this.router=router; this.legacy=legacy; }
         internal void Bind(PageSceneLayout layout)
@@ -17,39 +19,98 @@ namespace NOEMA.Presentation
             var content=root.Q<VisualElement>("content");
             if(content==null) return;
             var nav=root.Q<VisualElement>("navigation") ?? content;
-            Add(nav,"首页",()=>router.Open("Home"));
-            Add(nav,"返回",()=>router.Back());
-            Add(nav,"返回原版游戏",legacy);
+            var rows=root.Q<VisualElement>("rows") ?? content;
+            Wire(root,nav,"home","首页",()=>router.Open("Home"));
+            Wire(root,nav,"back","返回",()=>router.Back());
+            Wire(root,nav,"legacy","返回原版游戏",legacy);
             var saved=session.SavedExpedition;
             switch(layout.PageId)
             {
                 case "Home":
                     foreach(var id in new[]{"DiveSetup","AIArchive","FrameCatalog","MODArchive","Research","Items","Settings","Region"})
-                    { var target=id; Add(content,target,()=>router.Open(target)); }
+                    { var target=id; Wire(root,content,"open-"+id,id,()=>router.Open(target)); }
                     break;
                 case "AIArchive":
                     foreach(var row in HomeRoster.Read(saved))
-                        content.Add(new Label(row.AiId+" / "+row.FrameId+" / "+row.Storage+" / "+row.Capacity+" GB"));
-                    if(saved==null) content.Add(new Label("尚无个人档案"));
+                    {
+                        var id=row.AiId;
+                        Add(rows,id+" / "+row.FrameId+" / "+row.Storage+" / "+row.Capacity+" GB",()=>{aiId=id;router.Open("AIDetail");});
+                    }
+                    if(saved==null) rows.Add(new Label("尚无个人档案"));
+                    break;
+                case "AIDetail":
+                    Detail(root,content,"AI 档案","请选择 AI");
+                    foreach(var row in HomeRoster.Read(saved))
+                        if(row.AiId==aiId)
+                        {
+                            Detail(root,content,row.AiId,"绑定机体："+row.FrameId+"\n归档模块："+row.ArchivedCount+"\n存储："+row.Storage+"/"+row.Capacity+" GB\n攻击加成："+row.AttackBonus+"%");
+                            var id=row.FrameId;
+                            Add(content,"查看绑定机体",()=>{frameId=id;router.Open("FrameDetail");});
+                            break;
+                        }
                     break;
                 case "FrameCatalog":
                     foreach(var frame in FrameCatalog.All())
-                        content.Add(new Label(frame.Name+" / "+frame.Id+" / "+frame.Mechanism));
+                    {
+                        var id=frame.Id;
+                        Add(rows,frame.Name+" / "+id+" / "+frame.Mechanism,()=>{frameId=id;router.Open("FrameDetail");});
+                    }
+                    break;
+                case "FrameDetail":
+                    Detail(root,content,"Frame 图鉴","请选择机体");
+                    foreach(var frame in FrameCatalog.All())
+                        if(frame.Id==frameId)
+                        { Detail(root,content,frame.Name+" / "+frame.Id,frame.Mechanism+"\n"+(frame.DemoPlayable?"当前深潜可用":"尚未开放正式深潜")); break; }
                     break;
                 case "MODArchive":
                     if(saved!=null && saved.Modern)
                         foreach(var build in saved.Builds)
                         {
-                            content.Add(new Label(build.AiId));
+                            var owner=build.AiId;
+                            rows.Add(new Label(owner));
                             foreach(var chip in build.Owned)
-                                if(chip.Serial>=8) content.Add(new Label(chip.Name+" / Lv."+chip.Level+" / "+chip.GB+" GB"));
+                                if(chip.Serial>=8)
+                                {
+                                    var serial=chip.Serial;
+                                    Add(rows,chip.Name+" / Lv."+chip.Level+" / "+chip.GB+" GB",()=>{modOwner=owner;modSerial=serial;router.Open("MODDetail");});
+                                }
                         }
-                    else content.Add(new Label("尚无归档"));
+                    else rows.Add(new Label("尚无归档"));
+                    break;
+                case "MODDetail":
+                    Detail(root,content,"MOD 详情","请选择模块");
+                    if(saved!=null && saved.Modern)
+                        foreach(var build in saved.Builds)
+                            if(build.AiId==modOwner)
+                                foreach(var chip in build.Owned)
+                                    if(chip.Serial==modSerial)
+                                        Detail(root,content,chip.Name,"所属 AI："+modOwner+"\n实例："+chip.Serial+"\n等级："+chip.Level+"\n存储："+chip.GB+" GB\n功耗："+chip.Watts+" W\n"+(chip.Equipped?"已搭载":"未搭载"));
                     break;
                 default: content.Add(new Label("布局预览：正式功能尚未迁移")); break;
             }
         }
+        static void Detail(VisualElement root,VisualElement parent,string title,string body)
+        {
+            SetLabel(root,parent,"detail-title",title);
+            SetLabel(root,parent,"detail-body",body);
+        }
+        static void SetLabel(VisualElement root,VisualElement parent,string name,string value)
+        {
+            var label=root.Q<Label>(name);
+            if(label==null){label=new Label{name=name};parent.Add(label);}
+            label.text=value;
+        }
+        static void Wire(VisualElement root,VisualElement parent,string name,string label,Action action)
+        {
+            var button=root.Q<Button>(name);
+            if(button!=null) button.clicked+=action;
+            else Add(parent,label,action);
+        }
         static void Add(VisualElement parent,string label,Action action)
-        { parent.Add(new Button(action){text=label}); }
+        {
+            var button=new Button(action){text=label};
+            button.AddToClassList("row-card");
+            parent.Add(button);
+        }
     }
 }

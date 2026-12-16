@@ -184,6 +184,38 @@ namespace NOEMA.Tests
             Assert.AreEqual(0,b.Team[1].DamageDealt);
         }
 
+        [Test] public void ReactionsAreOrderedBoundedAndKeepCausalSource()
+        {
+            var b=Arena();
+            var reply=new Card(200,900,"reply","test",1,0,
+                new CardRule(TargetRule.Enemy,(c,p,t,r)=>r.Damage=20));
+            Assert.True(b.RegisterReaction(new ReactionRule("first","Damage",1,e=>reply)));
+            Assert.False(b.RegisterReaction(new ReactionRule("first","Damage",1,e=>reply)));
+            Assert.True(b.RegisterReaction(new ReactionRule("second","Damage",1,e=>reply)));
+            Assert.True(b.Play(0));
+            Assert.AreEqual(2,b.Energy);
+            Assert.AreEqual(4980,b.Enemy);
+            var reaction=b.Trace.Single(e=>e.Kind=="ReactionCast");
+            Assert.AreEqual(1,reaction.Source);
+            Assert.AreEqual("Damage",b.Trace.Single(e=>e.Id==reaction.Cause).Kind);
+            Assert.True(b.RemoveReaction(1,"first"));
+            Assert.True(b.RemoveReaction(1,"second"));
+            Assert.False(b.RemoveReaction(1,"second"));
+        }
+
+        [Test] public void EnemyStatusExpiresWithoutChangingPilotState()
+        {
+            var b=Arena();
+            var c=new Card(200,900,"mark","test",0,0,new CardRule(TargetRule.Enemy,
+                (card,p,t,r)=>r.StatusGrants.Add(new StatusGrant("infection",2,5,StatusLifetime.Turn,1,true))));
+            b.Front.Hand.Add(c);
+            Assert.True(b.Play(200));
+            Assert.AreEqual(2,b.EnemyStatuses.Stacks("infection"));
+            Assert.AreEqual(0,b.Front.Statuses.Stacks("infection"));
+            Assert.True(b.End());
+            Assert.AreEqual(0,b.EnemyStatuses.Stacks("infection"));
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

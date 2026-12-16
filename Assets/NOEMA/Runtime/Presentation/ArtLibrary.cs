@@ -33,6 +33,7 @@ namespace NOEMA.Presentation
             var asset=Override<T>(key);
             if(asset!=null) return asset;
             string cacheKey=typeof(T).FullName+":"+fallback;
+            if(typeof(T)==typeof(Texture2D)) return null; // No implicit artwork binding in layout-only build.
             if(!defaults.TryGetValue(cacheKey,out var cached)) defaults[cacheKey]=cached=Resources.Load<T>(fallback);
             return cached as T;
         }

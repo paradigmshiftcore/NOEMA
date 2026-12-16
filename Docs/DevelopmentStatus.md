@@ -111,6 +111,12 @@
 - 无新增 Inspector 配置，无正式区域入口或地图。测试规则仍非正式平衡。Unity 编译及全部 EditMode/PlayMode 回归未运行；G2/G3 门禁仍未通过，覆盖率不变。
 - 下一步优先 Unity/Codex 验收，核对共享返电正式口径、区域规则及参与资格，再决定正式入口与 G4 扩展。
 
+## G4-Instruction-01 · UNVERIFIED
+- 用户明确要求继续推进后续 G，不因前序 Unity 验收阻塞而反复扩展同一模块。G2/G3 验收保留待办，G4 开始独立切片，不声称门禁通过。
+- InstructionCompiler.cs/.meta：将已有原生及 MOD 效果描述为 Trigger/Condition/Execute/Feedback 有序步骤，保留实例来源；仅预览元数据，不替换战斗执行，不引入新正式效果。
+- Battle Sandbox 增加四阶段指令预览；DemoTests.InstructionPreviewPreservesStageOrderAndSource 覆盖顺序、来源、无 MOD 原生副本。未运行 Unity。
+- 下一步 G4 可编辑条件与编译校验，随后 G5 HOME/AI/Frame 数据与入口。旧 23/40 是粗粒度功能检查项，不是代码工作量；不伪造新百分比，独立记录代码切片及验收。
+
 ## Demo 06 本次交付
 - 奖励页选择 MOD 后点人物卡，写入该人物绑定的 AI。显示容量变化、兼容性与接收人，双满时可回收为数据。归档不自动搭载。新开局试用件不占归档空间。旧存档保留原局预算规则。
 - AI-07 和 AI-01 的归档奖励、独立实例强化及培养记录跨局保存。与当前探索共用一个原子存档及备份。只有一个进行中的路线，重开替换路线。现为固定绑定，无自由换绑。试用件、搭载方案、材料和硬件改造不跨局。

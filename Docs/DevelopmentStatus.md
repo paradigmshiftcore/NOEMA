@@ -263,3 +263,8 @@ Windows 交付位置 Builds/Windows/NOEMA.exe。构建副本输出到 Builds/Rel
 - BattlePanel 依据实际 Trace 增加施法青色、受击红色、护盾冰蓝色边框脉冲；切换战斗清空计时。修正结算修复事件名为 post-battle-repair，飞剑使用总伤害避免重复飘字。
 - 可选音效 Resources/Combat/Audio/Hit、Shield、Cast（AudioClip），存在 AudioListener 时使用 AudioSource.PlayOneShot，缺失资源静默；未导入正式音频，未确认场景 AudioListener。
 - 仅 UI 脉冲，不是正式角色骨骼动画；Unity 编译、音频、末击显示仍待验证。
+
+## G7-SETTINGS-01 · UNVERIFIED
+- 用户要求优先完成 G7 界面；暂停其他 Gate 新机制扩展，先完善 HOME、档案、Frame、库存、战斗、结算、设置、移动端布局。
+- HOME 与战斗新增运行时设置入口，主音量滑杆、静音、恢复默认，PlayerPrefs 独立保存，显示当前分辨率及安全区域说明；不改变深潜存档。
+- 尚未实现独立音效/音乐音量、分辨率切换或正式移动端重排。未运行 Unity 编译或实际测试。

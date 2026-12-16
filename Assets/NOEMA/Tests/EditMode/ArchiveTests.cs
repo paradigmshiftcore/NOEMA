@@ -98,6 +98,45 @@ namespace NOEMA.Tests
         }
 
         [Test]
+        public void RegionSevenFloorRouteReplaysAndContinues()
+        {
+            var e=Expedition.Begin(42,false,0,null,Region("NULL"));
+            Assert.True(e.Act("build/0/preset/1"));
+            Assert.True(e.Act("build/1/preset/1"));
+            Assert.True(e.Act("deploy"));
+            for(int floor=0;floor<7;floor++)
+            {
+                Assert.True(e.Act(floor+"a"));
+                if(e.Fight!=null)
+                {
+                    DemoTests.Win(e,true);
+                    if(floor<4) Assert.AreNotEqual(Mod.Echo,e.Chips.Last().Type);
+                }
+                else if(floor==1) Assert.True(e.Act("barrier"));
+                else
+                {
+                    if(floor==4) Assert.True(e.Act("build/0/train/2"));
+                    Assert.True(e.Act("leave"));
+                }
+                e=Reload(e);
+                Assert.AreEqual(floor+1,e.Depth);
+                Assert.AreEqual(floor+1,e.RegionBestDepth("AI-07","NULL"));
+            }
+            Assert.True(e.BossChoice);
+            var exit=Reload(e);
+            Assert.True(exit.Act("return"));
+            var next=Reload(Expedition.Begin(43,false,1,exit,Region("ECHO")));
+            Assert.AreEqual(7,next.RegionBestDepth("AI-07","NULL"));
+            Assert.AreEqual(0,next.RegionBestDepth("AI-07","ECHO"));
+            Assert.True(e.Act("deeper"));
+            e=Reload(e);
+            Assert.AreEqual(7,e.Depth);
+            Assert.AreEqual("NULL",e.RegionId);
+            Assert.True(e.Act("0a"));
+            Assert.AreEqual(345,e.Fight.MaxHp);
+        }
+
+        [Test]
         public void BossAllowsReturnOrNextSector()
         {
             var e=Start();

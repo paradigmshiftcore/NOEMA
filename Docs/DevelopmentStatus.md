@@ -1,3 +1,7 @@
+## Art separation — incremental migration (UNVERIFIED)
+
+ArtLibrary and ArtProvider support typed overrides with legacy resource fallback and cached defaults. Tools/NOEMA/Art Library creates Resources/ArtLibrary.asset and standard mapping keys. CharacterArtProfile assets bind via character.REI-07 etc.; battle height and local offset are configurable. Individual card art uses card.code.N pending stable card definition IDs. Existing atlas and UI remain intact. Unity compilation, visual regression, UI Toolkit migration and full presenter isolation are pending. No gameplay balance changes.
+
 # NOEMA 开发进度 · Demo 07 本地验证
 2026-12-16 · dev/demo-07-combat-events · 远程基线 9f51357
 

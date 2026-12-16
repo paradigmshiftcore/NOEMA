@@ -271,6 +271,21 @@ namespace NOEMA.Tests
             Assert.False(loadout.BindDefinition(0,catalog,"test.slot"));
         }
 
+        [Test] public void CardLibraryAssetValidatesDuplicateDefinitions()
+        {
+            var asset=UnityEngine.ScriptableObject.CreateInstance<CardLibraryAsset>();
+            try
+            {
+                var definition=new CardDefinition{Key="asset.test",Name="test",Target=TargetRule.Enemy};
+                definition.Effects.Add(new EffectSpec{Operation=EffectOperation.Damage,Amount=10});
+                asset.definitions.Add(definition);
+                Assert.True(asset.BuildCatalog().Contains("asset.test"));
+                asset.definitions.Add(definition);
+                Assert.Throws<InvalidOperationException>(()=>asset.BuildCatalog());
+            }
+            finally { UnityEngine.Object.DestroyImmediate(asset); }
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

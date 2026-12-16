@@ -264,8 +264,8 @@ namespace NOEMA.Combat
 
         internal int EnemyCount=>Enemy>0?1:0;
         internal const int EnemyTarget=2;
-        internal static bool Attack(Card c) => c.Code==1 || c.Code==7 || c.Code==11;
-        internal static bool Support(Card c) => c.Code==3 || c.Code==6 || c.Code==9;
+        internal static bool Attack(Card c) => NativeSkillTargets.For(c.Code)==NativeTarget.Enemy;
+        internal static bool Support(Card c) => NativeSkillTargets.For(c.Code)==NativeTarget.Ally;
 
         internal bool Accepts(Card c,int target)
         {

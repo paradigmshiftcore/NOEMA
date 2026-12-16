@@ -42,6 +42,7 @@ namespace NOEMA.Combat
     {
         internal int Damage, Hits, OriginalHits;
         internal readonly List<Card> FollowUps=new List<Card>();
+        internal readonly List<StatusGrant> StatusGrants=new List<StatusGrant>();
         // 通用效果组合按声明顺序执行，不使用全局注册表。
         internal static Action<Card,Pilot,Pilot,EffectResult> Compose(params Action<Card,Pilot,Pilot,EffectResult>[] steps)
         {
@@ -119,8 +120,58 @@ namespace NOEMA.Combat
         }
     }
 
+    internal sealed class StatusGrant
+    {
+        internal readonly string Key;
+        internal readonly int Amount, Cap, Duration;
+        internal readonly StatusLifetime Lifetime;
+        internal readonly bool ToRecipient;
+        internal StatusGrant(string key,int amount,int cap,StatusLifetime lifetime,int duration=1,bool toRecipient=false)
+        {
+            if(string.IsNullOrWhiteSpace(key) || amount<=0 || cap<=0 || duration<=0)
+                throw new ArgumentException("Invalid status grant");
+            Key=key; Amount=amount; Cap=cap; Lifetime=lifetime; Duration=duration; ToRecipient=toRecipient;
+        }
+    }
+    internal enum StatusLifetime { Battle, Turn }
+    internal sealed class ProtocolStatus
+    {
+        internal readonly string Key;
+        internal readonly int Stacks, ExpiresAt;
+        internal ProtocolStatus(string key,int stacks,int expiresAt)
+        { Key=key; Stacks=stacks; ExpiresAt=expiresAt; }
+    }
+    // 状态容器只负责叠层与生命周期，不硬编码角色机制。
+    internal sealed class StatusSet
+    {
+        readonly Dictionary<string,ProtocolStatus> values=new Dictionary<string,ProtocolStatus>(StringComparer.Ordinal);
+        internal int Stacks(string key)=>values.TryGetValue(key,out var status)?status.Stacks:0;
+        internal void Add(string key,int amount,int cap,int turn,StatusLifetime lifetime,int duration=1)
+        {
+            if(string.IsNullOrWhiteSpace(key) || amount<=0 || cap<=0 || duration<=0 || turn<1)
+                throw new ArgumentException("Invalid status");
+            int expiry=lifetime==StatusLifetime.Battle?int.MaxValue:checked(turn+duration);
+            if(values.TryGetValue(key,out var old)) expiry=Math.Max(expiry,old.ExpiresAt);
+            values[key]=new ProtocolStatus(key,(int)Math.Min(cap,(long)Stacks(key)+amount),expiry);
+        }
+        internal bool Consume(string key,int amount)
+        {
+            if(amount<=0 || !values.TryGetValue(key,out var old) || old.Stacks<amount) return false;
+            if(old.Stacks==amount) values.Remove(key);
+            else values[key]=new ProtocolStatus(key,old.Stacks-amount,old.ExpiresAt);
+            return true;
+        }
+        internal void Expire(int turn)
+        {
+            var expired=new List<string>();
+            foreach(var pair in values) if(pair.Value.ExpiresAt<=turn) expired.Add(pair.Key);
+            foreach(var key in expired) values.Remove(key);
+        }
+    }
+
     internal sealed class Pilot
     {
+        internal readonly StatusSet Statuses=new StatusSet();
         internal int DamageDealt,Blocked,CardsPlayed;
         internal int MaxHp=1000,ResourceMax;
         internal int Hp, Heat=35, Shield, Resource, LockedUntil, Refunds, Generated;
@@ -365,6 +416,12 @@ namespace NOEMA.Combat
         {
             int damage=result.Damage, originalHits=result.OriginalHits;
             int hits=result.Hits;
+            foreach(var grant in result.StatusGrants)
+            {
+                var receiver=grant.ToRecipient?(target==EnemyTarget?null:Team[target]):p;
+                if(receiver!=null && receiver.Hp>0)
+                    receiver.Statuses.Add(grant.Key,grant.Amount,grant.Cap,Turn,grant.Lifetime,grant.Duration);
+            }
             int effect=Record("Effect",owner,target,c.Id,root);
             if(allowFeedback && c.Refund>0 && RefundedThisTurn<2)
             {
@@ -426,6 +483,7 @@ namespace NOEMA.Combat
             {
                 p.Shield=p.Generated=p.Refunds=0;
                 p.Field=false;
+                p.Statuses.Expire(Turn);
                 p.Heat=Math.Max(0,p.Heat-(p.LockedUntil>=Turn-1?30:p.Dissipation));
                 p.Deal(rng,false);
             }

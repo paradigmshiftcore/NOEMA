@@ -99,6 +99,12 @@
 - 新增 RegionPreflightRejectsPoolThatCanBecomeIncompatible、RegionRouteRewardsReplayAfterFirstBattle；调整此前 v2 测试夹具符合新预检。未运行 Unity，未验证完整七层或跨局持久化。G2/G3 正式验收未通过，覆盖率不变。
 - 下一步：完整路线回归、现代 AI 归档测试及区域入口；正式区域规则仍待确认。
 
+## G3-Reward-06 · UNVERIFIED
+- Expedition.Begin 可选测试区域策略，在 prepare 前捕获，保留原调用默认行为；现代 AI 归档与区域奖励共用 v2 重放。
+- Reward Sandbox 增加现代路线开关、推荐搭载、部署、按 AI 领取与回收按钮。仍独立于正式存档。
+- ArchiveTests 新增 ModernRegionRouteArchivesAndReplaysAcrossRuns，覆盖首战领取、后续失败、跨区域新局、AI 深度及 MOD key 保留。未执行 Unity，完整七层区域测试与正式区域选择仍待完成。
+- 无新增正式掉落规则，G2/G3 覆盖不变。
+
 ## Demo 06 本次交付
 - 奖励页选择 MOD 后点人物卡，写入该人物绑定的 AI。显示容量变化、兼容性与接收人，双满时可回收为数据。归档不自动搭载。新开局试用件不占归档空间。旧存档保留原局预算规则。
 - AI-07 和 AI-01 的归档奖励、独立实例强化及培养记录跨局保存。与当前探索共用一个原子存档及备份。只有一个进行中的路线，重开替换路线。现为固定绑定，无自由换绑。试用件、搭载方案、材料和硬件改造不跨局。

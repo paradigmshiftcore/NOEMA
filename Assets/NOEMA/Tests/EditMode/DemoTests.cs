@@ -133,6 +133,33 @@ namespace NOEMA.Tests
             Assert.True(b.History.SelectMany(g=>g).Any(e=>e.Kind=="victory"));
         }
 
+        [Test] public void DispatcherRejectsCyclesAndSharesBudget()
+        {
+            var d=new EffectDispatcher(2,2);
+            var order=new List<string>();
+            Assert.False(d.Dispatch("off",()=>false,null,()=>Assert.Fail(),null));
+            Assert.False(d.Dispatch("blocked",null,()=>false,()=>Assert.Fail(),null));
+            Assert.True(d.Dispatch("a",()=>true,()=>true,()=>{
+                order.Add("a");
+                Assert.False(d.Dispatch("a",null,null,()=>Assert.Fail(),null));
+                Assert.True(d.Dispatch("b",null,null,()=>{
+                    order.Add("b");
+                    Assert.False(d.Dispatch("a",null,null,()=>Assert.Fail(),null));
+                },()=>order.Add("feedback-b")));
+            },()=>order.Add("feedback-a")));
+            Assert.False(d.Dispatch("c",null,null,()=>Assert.Fail(),null));
+            CollectionAssert.AreEqual(new[]{"a","b","feedback-b","feedback-a"},order);
+        }
+
+        [Test] public void DispatcherDepthIsDerivedFromNestedCalls()
+        {
+            var d=new EffectDispatcher(10,0);
+            Assert.True(d.Dispatch("root",null,null,()=>{
+                Assert.False(d.Dispatch("child",null,null,()=>Assert.Fail(),null));
+            },null));
+            Assert.True(d.Dispatch("next",null,null,()=>{},null));
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

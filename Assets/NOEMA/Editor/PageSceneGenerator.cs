@@ -56,7 +56,23 @@ namespace NOEMA.Editor
                 AssetDatabase.SaveAssets();
             }
             finally { if(previous.Length>0) EditorSceneManager.RestoreSceneManagerSetup(previous); }
-            Debug.Log("NOEMA: Editable page scene scaffolds generated. Existing scenes and layouts preserved. Runtime routing is not connected.");
+            Debug.Log("NOEMA: Editable page scenes generated. Use Register Page Scenes to enable optional preview.");
+        }
+
+        [MenuItem("Tools/NOEMA/Pages/Register Page Scenes")]
+        static void Register()
+        {
+            var scenes=new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            foreach(var page in Pages)
+            {
+                string path=Folder+"/"+page+".unity";
+                if(!File.Exists(path)) continue;
+                int index=scenes.FindIndex(s=>s.path==path);
+                if(index<0) scenes.Add(new EditorBuildSettingsScene(path,true));
+                else if(!scenes[index].enabled) scenes[index]=new EditorBuildSettingsScene(path,true);
+            }
+            EditorBuildSettings.scenes=scenes.ToArray();
+            Debug.Log("NOEMA: Generated page scenes registered; existing build scene order preserved.");
         }
     }
 }

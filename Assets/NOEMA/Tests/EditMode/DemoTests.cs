@@ -273,6 +273,29 @@ namespace NOEMA.Tests
             Assert.Throws<ArgumentException>(()=>new RewardRule((Mod)999,"NULL",0));
         }
 
+        [Test] public void RegionDefinitionJsonRoundTripPreservesGates()
+        {
+            var a=UnityEngine.ScriptableObject.CreateInstance<RegionRewardDefinition>();
+            var b=UnityEngine.ScriptableObject.CreateInstance<RegionRewardDefinition>();
+            try
+            {
+                UnityEngine.JsonUtility.FromJsonOverwrite("{\"regionId\":\"ECHO\",\"entries\":[{\"mod\":\"Echo\",\"minimumDepth\":4,\"universal\":false},{\"mod\":\"Boost\",\"minimumDepth\":0,\"universal\":true}]}",a);
+                UnityEngine.JsonUtility.FromJsonOverwrite(UnityEngine.JsonUtility.ToJson(a),b);
+                Assert.AreEqual("ECHO",b.RegionId);
+                var rules=b.Snapshot();
+                Assert.False(rules[0].Allows("ECHO",3));
+                Assert.True(rules[0].Allows("ECHO",4));
+                Assert.False(rules[0].Allows("NULL",4));
+                Assert.True(rules[1].Allows("NULL",0));
+                Assert.IsNotEmpty(b.ValidateAt(4,new[]{Mod.Echo,Mod.Boost}));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(a);
+                UnityEngine.Object.DestroyImmediate(b);
+            }
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

@@ -80,6 +80,12 @@
 - 新增 GatedRewardPreviewNeverFallsBackToLockedTypes、GatedRewardPreviewIsDeterministicAndRejectsInvalidRules。未运行 Unity，无新增通过证据。无需 Inspector 配置。
 - 手动验收：将 Echo 设为 ECHO 深度4，其他规则保持通用；深度3不得进入候选，深度4可进入；删除至不足3条应拒绝预览。当前无持久化配置资产、Undo 或正式区域接入；G2 验收及正式规则仍待确认。覆盖率不变。
 
+## G3-Reward-03 · 预备切片 · UNVERIFIED
+- 新增 RegionRewardDefinition ScriptableObject 及 GUID，序列化区域 ID、MOD 名称、最低深度、通用标记；运行时生成独立规则快照，拒绝非法名称和区域。
+- 新增 RegionRewardDefinitionInspector，使用 Unity 默认序列化 Inspector 编辑/保存资产，按深度校验；Reward Sandbox 可读取资产到临时规则，不回写。
+- 配置：Project 窗口 Create > NOEMA > Region Reward Definition，填写稳定区域 ID 和 Entries，保存资产；Inspector Validate；Tools/NOEMA/Reward Sandbox 选择资产并读取，设置兼容性和 seed 预览。未创建正式区域资产，未指定正式掉落门槛。
+- 新增 RegionDefinitionJsonRoundTripPreservesGates；未运行 Unity，未验证真实 AssetDatabase 保存/重载。尚无区域最高深度持久化或 Expedition 区域接入；后续需版本化快照和 AI 深度记录。G2 仍待验收，覆盖率不变。
+
 ## Demo 06 本次交付
 - 奖励页选择 MOD 后点人物卡，写入该人物绑定的 AI。显示容量变化、兼容性与接收人，双满时可回收为数据。归档不自动搭载。新开局试用件不占归档空间。旧存档保留原局预算规则。
 - AI-07 和 AI-01 的归档奖励、独立实例强化及培养记录跨局保存。与当前探索共用一个原子存档及备份。只有一个进行中的路线，重开替换路线。现为固定绑定，无自由换绑。试用件、搭载方案、材料和硬件改造不跨局。

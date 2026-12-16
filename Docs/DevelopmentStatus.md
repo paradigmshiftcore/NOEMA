@@ -1,3 +1,6 @@
+
+
+第十批：新增 FrameDeckAsset 与 BattleSandbox EditorWindow，可配置种子、敌方数值、两组牌组资产、注入数据牌、切换、出牌、结束回合及查看事件父链/因果链。测试不写入正式资产或存档。机体资产仅覆盖牌组与稳定ID，仍固定八槽、两机体；不是完整 Frame/AI 定义。新增实际战斗资产测试，尚未运行 Unity；未实现 Sandbox 导出、MOD 配置、完整编辑器 CRUD 或正式存档接入。G2覆盖率不变。
 # Demo 07 · 开发中 / UNVERIFIED
 
 第九批：新增 CardLibraryAsset ScriptableObject、CardLibraryInspector 与 Unity meta；可通过 Create > NOEMA > Card Library 创建定义库，Inspector 编辑定义与效果列表，验证并编译全部定义，拒绝重复键。字段增加中文提示，新增资产验证测试。尚未生成正式卡牌资产、接入默认角色或存档，也未实现专用图形编辑器、MOD编辑器及Sandbox。所有测试 UNVERIFIED，覆盖率不变。

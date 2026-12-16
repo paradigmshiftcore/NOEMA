@@ -18,7 +18,7 @@ namespace NOEMA.Editor
         Vector2 scroll;
         string filter="", notice="";
         int target=Battle.EnemyTarget;
-        bool history=true;
+        bool history=true, showInstructions;
 
         [MenuItem("Tools/NOEMA/Battle Sandbox")]
         static void Open()=>GetWindow<BattleSandbox>("Battle Sandbox");
@@ -80,12 +80,19 @@ namespace NOEMA.Editor
                 EditorGUILayout.Space();
                 EditorGUILayout.LabelField($"回合 {battle.Turn} | 电量 {battle.Energy} Wh | 敌人 {battle.Enemy}/{battle.MaxHp} INT");
                 EditorGUILayout.LabelField($"前排 {battle.Active} | 敌方意图 {battle.Intent} | 已执行 {commands.Count} 条指令");
+                showInstructions=EditorGUILayout.Toggle("四阶段指令预览",showInstructions);
                 foreach(var p in battle.Team)
                 {
                     EditorGUILayout.LabelField(p.Rei?"白夜":"艾吉斯",EditorStyles.boldLabel);
                     EditorGUILayout.LabelField($"INT {p.Hp}/{p.MaxHp} | 温度 {p.Heat}/{p.Limit} °C | 盾 {p.Shield} | 资源 {p.Resource}/{p.ResourceMax}");
                     EditorGUILayout.LabelField($"手牌 {p.Hand.Count} / 抽牌 {p.Draw.Count} / 弃牌 {p.Discard.Count} / 消耗 {p.Exhaust.Count}");
-                    foreach(var c in p.Hand) EditorGUILayout.LabelField($"#{c.Id} {c.Name} ({c.Cost} Wh)");
+                    foreach(var c in p.Hand)
+                    {
+                        EditorGUILayout.LabelField($"#{c.Id} {c.Name} ({c.Cost} Wh)");
+                        if(showInstructions)
+                            foreach(var step in InstructionCompiler.Describe(c))
+                                EditorGUILayout.LabelField("    "+step.Stage+" / "+step.Operation+" / "+step.Source,EditorStyles.wordWrappedLabel);
+                    }
                 }
                 target=EditorGUILayout.Popup("出牌目标",target,new[]{"白夜","艾吉斯","敌人"});
                 using(new EditorGUI.DisabledScope(battle.Over))

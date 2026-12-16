@@ -1,3 +1,5 @@
+// Requires the separate experimental CardLibrary and ReactionRule implementation.
+#if NOEMA_EXPERIMENTAL_TRIGGER_LIBRARY
 using System;
 using UnityEngine;
 
@@ -33,3 +35,5 @@ namespace NOEMA.Combat
         }
     }
 }
+
+#endif

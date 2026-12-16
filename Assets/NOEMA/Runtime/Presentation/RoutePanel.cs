@@ -159,7 +159,7 @@ namespace NOEMA.Presentation
         void BossGate()
         {
             if(game.LastFight!=null && reviewedFight!=game.LastFight)
-            { settlementOpen=true; BattleSettlement(); return; }
+            { BattleSettlement(); return; }
             Text(44,127,$"第 {game.Depth} 层    /    首领已击破",33,Mint,1110,58);
             Text(44,214,$"下一个首领    第 {game.Depth+7} 层      ·      历史最深   {game.BestDepth} 层",21,White);
             Text(44,288,Health(0)+"          "+Health(1),18,Sky);
@@ -172,7 +172,7 @@ namespace NOEMA.Presentation
         void Report()
         {
             if(game.LastFight!=null && reviewedFight!=game.LastFight)
-            { settlementOpen=true; BattleSettlement(); return; }
+            { BattleSettlement(); return; }
             bool won=Run.Status==Phase.Victory;
             Text(44,119,"深潜报告    /    01",18,Soft);
             Text(44,183,won?"核心已击破，成功回归":"信号中断，深潜失败",38,won?Mint:Red,1100,62);

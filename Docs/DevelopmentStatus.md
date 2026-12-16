@@ -1,3 +1,10 @@
+# NOEMA 开发进度 · Demo 07 本地验证
+2026-12-16 · dev/demo-07-combat-events · 远程基线 9f51357
+
+**已完成**  Unity 6000.2.9f1 编辑器测试 77/77、场景测试 1/1、Windows 打包和启动检查。修复内置音频模块依赖、结算页面遗留变量和 Unity 将 v1 空区域策略反序列化为空对象导致的六项读档失败。保留 v2 策略校验。见 Logs/EditMode.xml、Logs/PlayMode.xml、Logs/Build07.log。
+
+**待完成**  实验性 TriggerModAsset 引用了当前分支缺失的 CardLibraryAsset 和 ReactionRule，暂用 NOEMA_EXPERIMENTAL_TRIGGER_LIBRARY 条件编译隔离，需集成依赖后再启用。未逐屏手动通关，未完成移动端验收。以下 57.5% 为上次按 40 项清单核对的基线，本轮未重新核算。
+
 # NOEMA 开发进度 · Demo 06
 更新于 2026-12-16。Windows 试玩入口为 [NOEMA.exe](../Builds/Windows/NOEMA.exe)。
 

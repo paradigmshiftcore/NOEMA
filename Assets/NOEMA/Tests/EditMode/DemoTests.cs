@@ -216,6 +216,39 @@ namespace NOEMA.Tests
             Assert.AreEqual(0,b.EnemyStatuses.Stacks("infection"));
         }
 
+        [Test] public void DataCardCompilesAndCatalogIsolatesDefinitions()
+        {
+            var b=Arena();
+            var definition=new CardDefinition{Key="test.combo",Name="combo",Code=900,Cost=1,Heat=5,Target=TargetRule.Enemy};
+            definition.Effects.Add(new EffectSpec{Operation=EffectOperation.SpendResource,Amount=2});
+            definition.Effects.Add(new EffectSpec{Operation=EffectOperation.Damage,Amount=80});
+            definition.Effects.Add(new EffectSpec{Operation=EffectOperation.Status,Amount=2,Cap=5,StatusKey="mark",ToRecipient=true});
+            var catalog=new CardCatalog();
+            Assert.True(catalog.Add(definition));
+            Assert.False(catalog.Add(definition));
+            definition.Effects[1].Amount=999;
+            var card=catalog.Create("test.combo",200);
+            b.Front.Hand.Add(card);
+            Assert.False(b.Play(200));
+            b.Front.Resource=2;
+            Assert.True(b.Play(200));
+            Assert.AreEqual(4920,b.Enemy);
+            Assert.AreEqual(0,b.Front.Resource);
+            Assert.AreEqual(2,b.EnemyStatuses.Stacks("mark"));
+            Assert.AreEqual("test.combo",card.DefinitionKey);
+            Assert.AreEqual(201,catalog.Create("test.combo",201).Id);
+        }
+
+        [Test] public void InvalidDataCardIsRejectedBeforeExecution()
+        {
+            var definition=new CardDefinition{Key="bad",Name="bad",Target=TargetRule.Self};
+            definition.Effects.Add(new EffectSpec{Operation=EffectOperation.Damage,Amount=10});
+            Assert.Throws<ArgumentException>(()=>definition.Create(200));
+            definition.Target=TargetRule.Enemy;
+            definition.Effects[0].Amount=-1;
+            Assert.Throws<ArgumentException>(()=>definition.Create(200));
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

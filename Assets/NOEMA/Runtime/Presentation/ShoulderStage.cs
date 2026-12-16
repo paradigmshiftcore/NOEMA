@@ -14,6 +14,7 @@ namespace NOEMA.Presentation
         readonly System.Collections.Generic.List<Sprite> sprites=new System.Collections.Generic.List<Sprite>();
         readonly Vector3 enemyAnchor=new Vector3(6.45f,1.3f,9);
         readonly Transform petals;
+        readonly Vector3[] offsets=new Vector3[2];
         float time;
         int lastFrame=-1;
 
@@ -37,7 +38,7 @@ namespace NOEMA.Presentation
             return mesh;
         }
 
-        internal ShoulderStage(Texture2D background,Texture2D forms,Texture2D[] actors,Texture2D leaves)
+        internal ShoulderStage(Texture2D background,Texture2D forms,Texture2D[] actors,Texture2D leaves,CharacterArtProfile[] profiles=null)
         {
             root.transform.position=new Vector3(0,1000,0);
             lens=Node("Shoulder camera",root.transform,Vector3.zero).gameObject.AddComponent<Camera>();
@@ -57,7 +58,10 @@ namespace NOEMA.Presentation
             {
                 slots[i]=Node(i==0?"REI-07":"AEGIS-01",root.transform,
                     i==0?new Vector3(0,-.62f,0):new Vector3(-2.15f,-.24f,.76f));
-                bodies[i]=Plane("Idle",slots[i],actors[i],Vector3.zero,i==0?3.85f:3.14f);
+                var profile=profiles?[i];
+                offsets[i]=profile!=null?profile.battleOffset:Vector3.zero;
+                float height=profile!=null && profile.battleHeight>0?profile.battleHeight:(i==0?3.85f:3.14f);
+                bodies[i]=Plane("Idle",slots[i],actors[i],offsets[i],height);
                 bodies[i].sortingOrder=2;
             }
             var fg=Plane("Petals",root.transform,leaves,new Vector3(.5f,.92f,-1),4.9f);
@@ -86,7 +90,7 @@ namespace NOEMA.Presentation
                 bodies[i].enabled=b.Team[i].Hp>0 && b.Team[i].Frame.DemoPlayable;
                 float phase=Mathf.Clamp01((cast[i]-Time.unscaledTime)/.22f);
                 float pulse=Mathf.Sin(phase*Mathf.PI);
-                bodies[i].transform.localPosition=new Vector3(0,.012f*Mathf.Sin(time*2.3f+i),0)+
+                bodies[i].transform.localPosition=offsets[i]+new Vector3(0,.012f*Mathf.Sin(time*2.3f+i),0)+
                     new Vector3(.14f,.015f,.19f)*pulse;
                 float away=Mathf.Abs(i-t);
                 bodies[i].sortingOrder=away<.5f?3:2;

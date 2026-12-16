@@ -8,3 +8,10 @@ Button:active { background-color: #396477; }
 .row-card { min-height: 72px; -unity-text-align: middle-left; }
 .detail { font-size: 22px; white-space: normal; margin: 8px; }
 #content { flex-grow: 1; }
+
+.panel { background-color: #132635; padding: 16px; margin: 8px; min-height: 64px; }
+.battle-stage { flex-direction: row; min-height: 230px; background-color: #0e1f2d; }
+.combat-side { flex-grow: 1; flex-basis: 0; margin: 8px; background-color: #132635; }
+.hand { min-height: 150px; margin-top: 8px; }
+.map-strip { min-height: 160px; background-color: #132635; }
+.art-slot { min-height: 180px; background-color: #132635; }

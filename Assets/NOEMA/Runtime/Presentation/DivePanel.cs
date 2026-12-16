@@ -19,7 +19,12 @@ namespace NOEMA.Presentation
         GUIStyle style;
         Expedition game,saved;
         uint seed;
-        int lead, homePage, homeFrame, archiveOwner, archiveOffset;
+        int lead;
+        readonly HomeNavigation homeNavigation=new HomeNavigation();
+        int homePage { get=>homeNavigation.Page; set=>homeNavigation.Page=value; }
+        int homeFrame { get=>homeNavigation.Frame; set=>homeNavigation.Frame=value; }
+        int archiveOwner { get=>homeNavigation.Owner; set=>homeNavigation.Owner=value; }
+        int archiveOffset { get=>homeNavigation.Offset; set=>homeNavigation.Offset=value; }
         bool settings;
         int researchTab, researchFrame;
         bool regionBrowser;
@@ -27,8 +32,8 @@ namespace NOEMA.Presentation
         static readonly string[] RegionIds={"NULL","ECHO","DISORDER","SUBCONSCIOUS","REFLECTION","BEYOND"};
         static readonly string[] RegionNames={"空白","残响","失序","潜识","镜相","彼端"};
         static readonly string[] RegionThemes={"结构","递归","规则重写","触发","镜像","因果"};
-        string archiveSearch="";
-        int archiveFilter;
+        string archiveSearch { get=>homeNavigation.Search; set=>homeNavigation.Search=value; }
+        int archiveFilter { get=>homeNavigation.Filter; set=>homeNavigation.Filter=value; }
         Chip archiveDetail;
         float masterVolume;
         const string VolumeKey="NOEMA.Settings.MasterVolume";
@@ -92,7 +97,7 @@ namespace NOEMA.Presentation
         static void Bar(float x,float y,float w,int value,int max,Color color)
         {
             Box(x,y,w,6,Edge);
-            Box(x,y,w*Mathf.Clamp01((float)value/max),6,color);
+            Box(x,y,w*(max>0?Mathf.Clamp01((float)value/max):0f),6,color);
         }
 
         void Save()
@@ -113,6 +118,8 @@ namespace NOEMA.Presentation
         {
             if(style==null) style=new GUIStyle(GUI.skin.label){font=font,clipping=TextClipping.Clip,padding=new RectOffset()};
             var old=GUI.matrix;
+            try
+            {
             var safe=Screen.safeArea;
             float s=Mathf.Min(safe.width/1280f,safe.height/720f);
             GUI.matrix=Matrix4x4.TRS(new Vector3(safe.x+(safe.width-1280*s)/2,Screen.height-safe.yMax+(safe.height-720*s)/2,0),Quaternion.identity,Vector3.one*s);
@@ -180,7 +187,8 @@ namespace NOEMA.Presentation
             else if(game.At(Kind.Event)) Encounter();
             else Rest();
             Text(44,672,notice!=""?notice:warning!=""?warning:receipt!="" && game!=null?receipt:game==null?"NOEMA    /    双 AI 档案    ·    每次行动自动保存":"已自动保存    /    退出后可继续本次深潜",15,notice!=""||warning!=""?Gold:Soft);
-            GUI.matrix=old;
+            }
+            finally { GUI.matrix=old; }
         }
 
         static void QuitGame()
@@ -330,16 +338,13 @@ namespace NOEMA.Presentation
                 if(Button(46+i*200,205,188,saved.Builds[i].AiId,archiveOwner==i))
                 { archiveOwner=i; archiveOffset=0; }
             var build=saved.Builds[archiveOwner];
-            var items=new System.Collections.Generic.List<Chip>();
             string query=GUI.TextField(new Rect(46,254,300,32),archiveSearch);
             if(query!=archiveSearch) { archiveSearch=query; archiveOffset=0; }
             string[] filters={"全部","已搭载","未搭载"};
             for(int f=0;f<filters.Length;f++)
                 if(Button(365+f*125,254,116,filters[f],archiveFilter==f,true,32)) { archiveFilter=f; archiveOffset=0; }
-            foreach(var chip in build.Owned)
-                if(chip.Serial>=8 && (archiveFilter==0 || chip.Equipped==(archiveFilter==1)) &&
-                    (string.IsNullOrWhiteSpace(archiveSearch) || chip.Name.IndexOf(archiveSearch,StringComparison.OrdinalIgnoreCase)>=0 || chip.Serial.ToString()==archiveSearch)) items.Add(chip);
-            archiveOffset=Mathf.Clamp(archiveOffset,0,Mathf.Max(0,((items.Count-1)/5)*5));
+            var items=homeNavigation.FilterArchive(build.Owned);
+            archiveOffset=HomeNavigation.ClampOffset(archiveOffset,items.Count);
             Text(460,210,$"归档 {items.Count} 件 / 容量 {build.Capacity} GB",20,Soft);
             Text(66,290,"模块",18,Mint,360);
             Text(480,290,"等级",18,Mint,120);
@@ -467,4 +472,25 @@ namespace NOEMA.Presentation
             for(int i=0;i<lines.Length;i++) Text(46,198+i*54,lines[i],19,i%2==0?Mint:White);
         }
     }
+    // View state and archive projection shared by future retained-mode HOME views.
+    internal sealed class HomeNavigation
+    {
+        internal int Page, Frame, Owner, Offset, Filter;
+        internal string Search="";
+        internal static int ClampOffset(int offset,int count)
+        {
+            int last=count<=0?0:((count-1)/5)*5;
+            return Math.Max(0,Math.Min(offset,last));
+        }
+        internal System.Collections.Generic.List<Chip> FilterArchive(System.Collections.Generic.IEnumerable<Chip> owned)
+        {
+            var items=new System.Collections.Generic.List<Chip>();
+            foreach(var chip in owned)
+                if(chip.Serial>=8 && (Filter==0 || chip.Equipped==(Filter==1)) &&
+                    (string.IsNullOrWhiteSpace(Search) || chip.Name.IndexOf(Search,StringComparison.OrdinalIgnoreCase)>=0 || chip.Serial.ToString()==Search))
+                    items.Add(chip);
+            return items;
+        }
+    }
+
 }

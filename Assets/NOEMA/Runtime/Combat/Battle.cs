@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using NOEMA.Core;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("NOEMA.Editor")]
+
 namespace NOEMA.Combat
 {
     internal enum Mod { Boost, Echo, Copy, Trim, Regen, Cool, Power }

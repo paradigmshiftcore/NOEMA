@@ -30,6 +30,12 @@
 - DemoTests.cs 新增 EffectBudgetRejectsExcessDepthAndCount、HistoryEvictsWholeCommands、CompiledModSourceBelongsToInstanceNotCopy。未执行 Unity，未新增通过证据。无需 Inspector 配置；64/128 为临时诊断容量。
 - 下一步：完整执行调度、共享返电规则与旧存档兼容审计、Sandbox 查看器、回合及战后事件。G2 覆盖率保持不变。
 
+## Demo 07 · G2-Trace-03 · UNVERIFIED
+- Battle.cs 增加敌方攻击后的冲击变化、死亡、自动换位、胜败、新回合、电量重置、护盾/返电重置、剑域结束、温度与冷却结束、两成员弃牌与抽牌追踪。新回合事件为结束回合命令的子事件；不新增随机调用。
+- DemoTests.cs 增加 TurnTraceRecordsBothDecksAndImpact、TerminalTraceDoesNotStartAnotherTurn。未执行 Unity，无编译或测试通过证据。无需新增 Inspector 配置。
+- 当前仍未追踪洗牌内部步骤、战后修复 MOD，未完成 Editor 查看器或全局执行调度。共享返电规则未修改，需先审计旧存档重放兼容性。覆盖率不变。
+- 下一步：战后结算事件与可查看的最后一场战斗历史，再接入独立 Sandbox 查看器。
+
 ## Demo 06 本次交付
 - 奖励页选择 MOD 后点人物卡，写入该人物绑定的 AI。显示容量变化、兼容性与接收人，双满时可回收为数据。归档不自动搭载。新开局试用件不占归档空间。旧存档保留原局预算规则。
 - AI-07 和 AI-01 的归档奖励、独立实例强化及培养记录跨局保存。与当前探索共用一个原子存档及备份。只有一个进行中的路线，重开替换路线。现为固定绑定，无自由换绑。试用件、搭载方案、材料和硬件改造不跨局。

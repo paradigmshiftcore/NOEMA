@@ -58,6 +58,9 @@ namespace NOEMA.Presentation
         string notice="",warning="";
         RunState Run=>game.Run;
         internal Expedition SavedExpedition=>saved;
+        internal float MasterVolume=>masterVolume;
+        internal void ChangeMasterVolume(float value)=>SetVolume(value);
+        internal void OpenLegacySetup() { if(game==null) { insideHome=true; homeNavigation.Navigate(0); } }
         internal DivePanel(uint initial,SaveSlot testSlot=null)
         {
             battlePresenter=new BattlePresenter(Do);

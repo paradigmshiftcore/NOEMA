@@ -35,6 +35,24 @@ namespace NOEMA.Tests
         }
 
         [Test]
+        public void FrameBindingsRejectConflictsAndPreserveExistingAssignment()
+        {
+            var bindings=new FrameBindings(new[]{"AI-07","AI-01"},new[]{"REI-07","AEGIS-01"});
+            Assert.True(bindings.TryBind("AI-07","REI-07",false,(ai,frame)=>true));
+            Assert.False(bindings.TryBind("AI-01","REI-07",false,(ai,frame)=>true));
+            Assert.False(bindings.TryBind("AI-07","AEGIS-01",true,(ai,frame)=>true));
+            Assert.False(bindings.TryBind("AI-07","AEGIS-01",false,(ai,frame)=>false));
+            Assert.AreEqual("REI-07",bindings.FrameOf("AI-07"));
+            Assert.True(bindings.TryBind("AI-07","AEGIS-01",false,(ai,frame)=>true));
+            Assert.IsNull(bindings.AiOf("REI-07"));
+            Assert.True(bindings.TryBind("AI-01","REI-07",false,(ai,frame)=>true));
+            Assert.False(bindings.TryUnbind("AI-01",true));
+            Assert.True(bindings.TryUnbind("AI-01",false));
+            Assert.IsNull(bindings.FrameOf("AI-01"));
+            Assert.AreEqual(1,bindings.Snapshot().Length);
+        }
+
+        [Test]
         public void HomeRosterSeparatesBorrowedAndArchivedModules()
         {
             var e=Start();

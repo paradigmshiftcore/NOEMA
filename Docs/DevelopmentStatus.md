@@ -122,6 +122,11 @@
 - ArchiveTests.HomeRosterSeparatesBorrowedAndArchivedModules 覆盖归档归属及跨局投影，未运行。
 - 当前仅数据层，尚无 HOME 正式页面、自由换绑或新 AI 创建；固定双机体沿用 Demo06，不代表最终绑定规则。下一步接入现有 UI，随后 Frame/AI 管理。G2/G3 验收仍待执行，G4 四阶段仅预览。
 
+## G5-Home-02 · UNVERIFIED
+- Editor/HomePreview.cs/.meta：Tools/NOEMA/Home Preview，HOME、AI 档案、Frame、研究四个导航；AI 与 Frame 可选择查看，显示永久 MOD、GB、供电 W、INT、耐热与散热。保留页面边距。
+- 使用独立 Expedition.Begin 测试数据，不读写正式存档；研究仅入口，换绑未开放。不是正式运行时 HOME 或独立 Build 主菜单。
+- 本轮尝试定位现有运行时 UI，GitHub 目录读取失败且代码搜索无结果，故未改启动场景。下一步定位 UI 后接入运行时模块，随后推进绑定数据与 G6。未执行 Unity，无验收结论。
+
 ## Demo 06 本次交付
 - 奖励页选择 MOD 后点人物卡，写入该人物绑定的 AI。显示容量变化、兼容性与接收人，双满时可回收为数据。归档不自动搭载。新开局试用件不占归档空间。旧存档保留原局预算规则。
 - AI-07 和 AI-01 的归档奖励、独立实例强化及培养记录跨局保存。与当前探索共用一个原子存档及备份。只有一个进行中的路线，重开替换路线。现为固定绑定，无自由换绑。试用件、搭载方案、材料和硬件改造不跨局。

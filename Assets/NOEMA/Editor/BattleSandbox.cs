@@ -33,8 +33,8 @@ namespace NOEMA.Editor
             if(echo) mods.Add(Mod.Echo);
             if(cool) mods.Add(Mod.Cool);
             if(power) mods.Add(Mod.Power);
-            bool nyx=testFrame==1, mirror=testFrame==2;
-            factory=()=>new Battle(s,hp,damage,front,1000,1000,new HashSet<Mod>(mods),testNyx:nyx,testEcho:mirror);
+            bool nyx=testFrame==1, mirror=testFrame==2, iris=testFrame==3;
+            factory=()=>new Battle(s,hp,damage,front,1000,1000,new HashSet<Mod>(mods),testNyx:nyx,testEcho:mirror,testIris:iris);
             battle=factory();
             commands.Clear();
             notice="已创建独立测试战斗";
@@ -54,7 +54,7 @@ namespace NOEMA.Editor
             return $"{b.Enemy}/{b.Turn}/{b.Active}/{b.Energy}/{b.Hits}/{b.TraceTruncated}/{b.HistoryTruncated}|"+
                 string.Join("|",pilots)+"|"+string.Join("|",events)+"|"+
                 string.Join(";",b.PendingPredictions.Select(p=>$"{p.Id}/{p.Source}/{p.Target}/{p.DueTurn}/{p.Damage}"))+"|"+
-                string.Join(";",b.Memories.Select(m=>$"{m.Source}/{m.Operation}/{m.Target}/{m.Amount}"));
+                string.Join(";",b.Memories.Select(m=>$"{m.Source}/{m.Operation}/{m.Target}/{m.Amount}"))+$"|{b.Erosion}/{b.Replication}/{b.Obstruction}";
         }
 
         void Replay()
@@ -73,8 +73,8 @@ namespace NOEMA.Editor
             seed=EditorGUILayout.IntField(new GUIContent("Seed","确定性随机种子（32位）"),seed);
             enemyHp=EditorGUILayout.IntField(new GUIContent("敌人完整度","INT，至少1"),enemyHp);
             attack=EditorGUILayout.IntField(new GUIContent("敌人基础攻击","INT，至少0"),attack);
-            testFrame=EditorGUILayout.Popup("第二机体（独立测试）",testFrame,new[]{"艾吉斯","妮克斯","艾可"});
-            lead=EditorGUILayout.Popup("初始前排",lead,new[]{"白夜",new[]{"艾吉斯","妮克斯","艾可"}[testFrame]});
+            testFrame=EditorGUILayout.Popup("第二机体（独立测试）",testFrame,new[]{"艾吉斯","妮克斯","艾可","伊莉丝"});
+            lead=EditorGUILayout.Popup("初始前排",lead,new[]{"白夜",new[]{"艾吉斯","妮克斯","艾可","伊莉丝"}[testFrame]});
             boost=EditorGUILayout.Toggle("数量增幅",boost);
             echo=EditorGUILayout.Toggle("递归释放",echo);
             cool=EditorGUILayout.Toggle("热优化",cool);
@@ -87,6 +87,8 @@ namespace NOEMA.Editor
                 EditorGUILayout.LabelField($"前排 {battle.Active} | 敌方意图 {battle.Intent} | 已执行 {commands.Count} 条指令");
                 foreach(var prediction in battle.PendingPredictions)
                     EditorGUILayout.LabelField($"预测 #{prediction.Id} / T{prediction.DueTurn} / {prediction.Damage}");
+                if(battle.Team.Any(p=>p.Frame.Mechanism==NativeMechanism.Infection))
+                    EditorGUILayout.LabelField($"感染：侵蚀 {battle.Erosion} / 复制 {battle.Replication} / 阻塞 {battle.Obstruction} / {battle.Infection}");
                 foreach(var memory in battle.Memories)
                     EditorGUILayout.LabelField($"记忆 {memory.Source} / {memory.Operation} / {memory.Amount}");
                 showInstructions=EditorGUILayout.Toggle("四阶段指令预览",showInstructions);

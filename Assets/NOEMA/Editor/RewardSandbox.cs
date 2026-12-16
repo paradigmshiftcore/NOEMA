@@ -55,6 +55,27 @@ namespace NOEMA.Editor
             catch(Exception e) { report=e.Message; }
         }
 
+        Expedition testRun;
+        void StartTestRun()
+        {
+            try
+            {
+                var policy=new RegionRunPolicy{regionId=region,rules=rows.Select(r=>new RegionRuleRecord{
+                    type=r.Type,region=r.Region,minimumDepth=r.Depth}).ToArray()};
+                var candidate=new Expedition(unchecked((uint)seed),false,0);
+                candidate.ConfigureTestRegion(policy);
+                testRun=candidate;
+                report="已建立独立测试路线，不写入正式存档。";
+            }
+            catch(Exception e) { report=e.Message; }
+        }
+
+        void RunCommand(string command)
+        {
+            report=testRun.Act(command)?"已执行 "+command:"拒绝 "+command;
+        }
+
+        string command="";
         void OnGUI()
         {
             scroll=EditorGUILayout.BeginScrollView(scroll);
@@ -105,6 +126,28 @@ namespace NOEMA.Editor
                 EditorGUILayout.EndHorizontal();
             }
             if(GUILayout.Button("Validate / Preview")) Preview();
+            EditorGUILayout.Space();
+            if(GUILayout.Button("Start isolated region route")) StartTestRun();
+            if(testRun!=null)
+            {
+                EditorGUILayout.LabelField("区域 "+testRun.RegionId+" / 深度 "+testRun.Depth+" / "+testRun.Run.Status);
+                EditorGUILayout.LabelField("AI-07: "+testRun.RegionBestDepth("AI-07",testRun.RegionId)+
+                    " / AI-01: "+testRun.RegionBestDepth("AI-01",testRun.RegionId));
+                if(testRun.Fight!=null)
+                {
+                    var battle=testRun.Fight;
+                    EditorGUILayout.LabelField("敌人 "+battle.Enemy+" / 电量 "+battle.Energy+" / 前排 "+battle.Active);
+                    foreach(var card in battle.Front.Hand.ToArray())
+                        using(new EditorGUI.DisabledScope(battle.Block(card)!=""))
+                            if(GUILayout.Button("Play "+card.Id+" "+card.Name)) RunCommand("play"+card.Id);
+                    if(GUILayout.Button("Swap")) RunCommand("swap");
+                    if(GUILayout.Button("End turn")) RunCommand("end");
+                }
+                for(int i=0;i<testRun.Offers.Count;i++)
+                    if(GUILayout.Button("Take "+testRun.Offers[i].Name)) { RunCommand("take"+i); break; }
+                command=EditorGUILayout.TextField("路线指令",command);
+                if(GUILayout.Button("Execute")) RunCommand(command);
+            }
             EditorGUILayout.HelpBox(report,MessageType.None);
             EditorGUILayout.EndScrollView();
         }

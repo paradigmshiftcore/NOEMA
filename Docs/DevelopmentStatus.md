@@ -203,3 +203,9 @@ Windows 交付位置 Builds/Windows/NOEMA.exe。构建副本输出到 Builds/Rel
 - FrameCatalog.cs/.meta：GDD 六机体 ID、名称、机制及 Demo 可玩标记；仅 REI/AEGIS 可玩，不添加未批准属性。
 - PredictionQueue.cs/.meta：NYX 延迟队列，记录来源、目标、到期回合、伤害，按到期回合及 ID 稳定取出且不重复。未接入战斗、资源或热结算。
 - ArchiveTests 新增六机体身份及队列顺序测试。未运行 Unity；下一步 ECHO/IRIS/VERA 独立机制与统一战斗接入。
+
+## G6-Frame-02 · UNVERIFIED
+- MemoryBuffer：显式允许重放的效果缓存、容量限制、单次取出；不复制 MOD 或卡组。满槽拒绝与取出语义为独立测试接口，非正式 ECHO 规则。
+- InfectionState：侵蚀、复制、阻塞独立叠层与组合标记，原子消耗；不定义伤害/传播公式。
+- ThermalHistory：有限温度历史及机体耐热阈值判断；不改变现有热结算或指定 VERA 倍率。
+- 三项 EditMode 测试覆盖状态约束，未运行 Unity。四款新增机体均有独立机制基础，尚不可出战。下一步统一运行时接入，不继续扩展孤立工具。

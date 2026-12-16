@@ -57,9 +57,11 @@ namespace NOEMA.Combat
         internal int Limit=100, Dissipation=12, AttackBonus;
         internal readonly List<Card> Hand=new List<Card>(), Draw=new List<Card>(), Discard=new List<Card>(), Exhaust=new List<Card>();
         internal readonly bool Rei;
+        internal readonly FrameIdentity Frame;
         internal Pilot(bool rei,int hp,HashSet<Mod> mods,Loadout build=null)
         {
             Rei=rei;
+            Frame=FrameCatalog.Find(rei?"REI-07":"AEGIS-01");
             ResourceMax=rei?12:500;
             Hp=hp;
             if(build!=null)

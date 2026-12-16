@@ -21,7 +21,7 @@ namespace NOEMA.Presentation
                 return shade;
             }
         }
-        readonly Texture2D aegisFace=Resources.Load<Texture2D>("Combat/Aegis");
+        Texture2D aegisFace=>art.Get<Texture2D>("portrait.aegis","Combat/Aegis");
         static readonly Color Ice=Hex("#A8DCFF"), Rose=Hex("#FFB5AA"), Night=Hex("#10162B"), Sky=Hex("#CCD9FB");
         static readonly Rect[] Targets={new Rect(18,485,267,68),new Rect(18,559,267,68),new Rect(776,8,488,379)};
         static readonly string[] Calls={"白夜","艾吉斯","敌方"};
@@ -226,9 +226,9 @@ namespace NOEMA.Presentation
             if(!audioLoaded)
             {
                 audioLoaded=true;
-                hitClip=Resources.Load<AudioClip>("Combat/Audio/Hit");
-                shieldClip=Resources.Load<AudioClip>("Combat/Audio/Shield");
-                castClip=Resources.Load<AudioClip>("Combat/Audio/Cast");
+                hitClip=art.Get<AudioClip>("audio.hit","Combat/Audio/Hit");
+                shieldClip=art.Get<AudioClip>("audio.shield","Combat/Audio/Shield");
+                castClip=art.Get<AudioClip>("audio.cast","Combat/Audio/Cast");
                 var listener=Object.FindFirstObjectByType<AudioListener>();
                 if(listener!=null) { combatAudio=listener.GetComponent<AudioSource>(); if(combatAudio==null) combatAudio=listener.gameObject.AddComponent<AudioSource>(); }
             }

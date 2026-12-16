@@ -1,3 +1,9 @@
+# Demo 07 · 开发中 / UNVERIFIED
+
+本分支第一批：Battle.cs 增加命令根事件及费用、效果、返电、伤害、温度、敌方攻击和回合开始快照；DemoTests.cs 增加确定性与非法命令回归测试。保留 Demo 06 结算行为及重放规则，无新增 Inspector 配置。每命令 64 条追踪记录为临时技术预算，不是通用效果执行预算；目前仅一层子事件，未实现递归分发、逐剑命中、全队返电修正、完整状态追踪或 Sandbox。G2 不提升覆盖率。长局追踪内存增长待处理。
+
+本环境无 Unity，编译、EditMode、PlayMode、构建均 UNVERIFIED。关闭 Unity 后在本地运行 Test-G0.ps1，核对 XML 和日志；再验证旧存档重放。下方测试通过记录仅属于历史 Demo 06，不适用于本分支。
+
 # NOEMA 开发进度 · Demo 06
 更新于 2026-12-16。Windows 试玩入口为 [NOEMA.exe](../Builds/Windows/NOEMA.exe)。
 

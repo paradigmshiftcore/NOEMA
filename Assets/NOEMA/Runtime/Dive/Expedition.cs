@@ -23,6 +23,7 @@ namespace NOEMA.Dive
         internal int Turns {get;private set;}
         internal bool Repaired {get;private set;}
         internal Battle Fight {get;private set;}
+        internal Battle LastFight {get;private set;}
         internal int Storage => Chips.Where(c=>c.Stored).Sum(c=>c.GB);
         internal int Power => 60+Chips.Where(c=>c.Equipped).Sum(c=>c.Watts);
         internal readonly Journal Record;
@@ -84,6 +85,7 @@ namespace NOEMA.Dive
                 {
                     Turns+=Fight.Turn;
                     for(int i=0;i<2;i++) Hp[i]=Fight.Team[i].Hp;
+                    LastFight=Fight;
                     Fight=null;
                     if(Hp[0]+Hp[1]==0) return Run.Resolve(Run.Current.Id,false);
                     Wins++;
@@ -95,6 +97,16 @@ namespace NOEMA.Dive
                         for(int i=0;i<2;i++) if(Hp[i]>0) Hp[i]=Math.Min(Builds[i].MaxHp,Hp[i]+Builds[i].Healing);
                     }
                     else if(Hp[0]>0 && Chips.Any(c=>c.Equipped && c.Type==Mod.Regen)) Hp[0]=Math.Min(1000,Hp[0]+50);
+                    var sources=new string[2];
+                    for(int i=0;i<2;i++)
+                    {
+                        var healing=Modern?Builds[i].Live.Where(c=>c.Type==Mod.Regen):
+                            Chips.Where(c=>i==0 && c.Equipped && c.Type==Mod.Regen);
+                        sources[i]=string.Join(",",healing.Select(c=>"mod:regen:"+
+                            (Modern?Builds[i].AiId:"legacy")+":"+
+                            (string.IsNullOrEmpty(c.Key)?"serial-"+c.Serial:c.Key)));
+                    }
+                    LastFight.TraceSettlement(Hp,sources);
                     Reward();
                 }
                 return true;

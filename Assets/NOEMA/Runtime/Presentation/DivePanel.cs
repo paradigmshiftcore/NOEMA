@@ -202,17 +202,35 @@ namespace NOEMA.Presentation
 
         void Home()
         {
-            string[] tabs={"深潜","AI 档案","Frame 图鉴","MOD 归档","研究","道具","设置"};
-            for(int i=0;i<tabs.Length;i++)
-                if(Button(46+i*170,94,160,tabs[i],homePage==i,true,36))
-                { if(i==6) settings=true; else homePage=i; }
-            if(homePage==0)
+            DrawHomeTabs();
+            switch(homePage)
             {
-                Setup();
-                return;
+                case 1: DrawHomeAi(); break;
+                case 2: DrawHomeFrames(); break;
+                case 3: HomeArchive(); break;
+                case 4: ResearchView(); break;
+                case 5: ItemView(); break;
+                default: Setup(); break;
             }
-            if(homePage==1)
-            {
+        }
+
+        static readonly string[] HomeTabs={"深潜","AI 档案","Frame 图鉴","MOD 归档","研究","道具","设置"};
+        void DrawHomeTabs()
+        {
+            for(int i=0;i<HomeTabs.Length;i++)
+                if(Button(46+i*170,94,160,HomeTabs[i],homePage==i,true,36))
+                { if(i==6) settings=true; else homeNavigation.Navigate(i); }
+        }
+
+        void OpenFrame(string id)
+        {
+            var frames=FrameCatalog.All();
+            for(int i=0;i<frames.Length;i++)
+                if(frames[i].Id==id) { homeFrame=i; homeNavigation.Navigate(2); return; }
+        }
+
+        void DrawHomeAi()
+        {
                 Text(46,145,"AI 档案",32,White);
                 var rows=HomeRoster.Read(saved);
                 if(rows.Length==0)
@@ -230,20 +248,21 @@ namespace NOEMA.Presentation
                     Text(x+24,330,$"归档模块  {row.ArchivedCount}",20,Soft);
                     Text(x+24,375,$"存储  {row.Storage} / {row.Capacity} GB",20,Soft);
                     Text(x+24,420,$"攻击加成  {row.AttackBonus}%",20,Soft);
-                    if(Button(x+24,477,250,"查看 MOD 归档")) { archiveOwner=i; archiveOffset=0; homePage=3; }
-                    if(Button(x+286,477,250,"查看绑定机体")) { homeFrame=i; homePage=2; }
+                    if(Button(x+24,477,250,"查看 MOD 归档")) { homeNavigation.OpenArchive(i); }
+                    if(Button(x+286,477,250,"查看绑定机体")) { OpenFrame(row.FrameId); }
                 }
-                return;
-            }
-            if(homePage==3) { HomeArchive(); return; }
-            if(homePage==4) { ResearchView(); return; }
-            if(homePage==5) { ItemView(); return; }
+        }
+
+        void DrawHomeFrames()
+        {
             var frames=FrameCatalog.All();
             for(int i=0;i<frames.Length;i++)
             {
                 var frame=frames[i];
                 if(Button(46,150+i*76,330,frame.Name+"  /  "+frame.Id,homeFrame==i,true,62)) homeFrame=i;
             }
+            if(frames.Length==0) { Text(46,210,"暂无机体定义。",20,Soft); return; }
+            homeFrame=Mathf.Clamp(homeFrame,0,frames.Length-1);
             var chosen=frames[homeFrame];
             Box(402,150,834,442,Panel);
             Text(434,180,chosen.Name+"  /  "+chosen.Id,34,White);
@@ -345,7 +364,7 @@ namespace NOEMA.Presentation
                 if(Button(365+f*125,254,116,filters[f],archiveFilter==f,true,32)) { archiveFilter=f; archiveOffset=0; }
             var items=homeNavigation.FilterArchive(build.Owned);
             archiveOffset=HomeNavigation.ClampOffset(archiveOffset,items.Count);
-            Text(460,210,$"归档 {items.Count} 件 / 容量 {build.Capacity} GB",20,Soft);
+            Text(460,210,$"匹配 {items.Count} 件 / 存储 {build.Storage}/{build.Capacity} GB",20,Soft);
             Text(66,290,"模块",18,Mint,360);
             Text(480,290,"等级",18,Mint,120);
             Text(650,290,"存储",18,Mint,120);
@@ -366,7 +385,7 @@ namespace NOEMA.Presentation
             if(items.Count==0) Text(66,325,"没有符合条件的归档模块。",20,Soft);
             if(Button(46,598,150,"上一页",false,archiveOffset>0)) archiveOffset=Mathf.Max(0,archiveOffset-5);
             if(Button(208,598,150,"下一页",false,archiveOffset+5<items.Count)) archiveOffset+=5;
-            Text(390,598,"只读归档；搭载操作仍在合法整备节点执行。",16,Soft);
+            Text(390,598,$"第 {archiveOffset/5+1} / {Math.Max(1,(items.Count+4)/5)} 页    ·    只读归档",16,Soft);
         }
 
         void DrawArchiveDetail()
@@ -477,6 +496,8 @@ namespace NOEMA.Presentation
     {
         internal int Page, Frame, Owner, Offset, Filter;
         internal string Search="";
+        internal void Navigate(int page) { if(page>=0 && page<=5) Page=page; }
+        internal void OpenArchive(int owner) { Owner=owner; Offset=0; Navigate(3); }
         internal static int ClampOffset(int offset,int count)
         {
             int last=count<=0?0:((count-1)/5)*5;

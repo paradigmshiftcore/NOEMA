@@ -302,7 +302,7 @@ namespace NOEMA.Tests
             var policy=new RegionRunPolicy{regionId="NULL",rules=new[]{
                 new RegionRuleRecord{type=Mod.Boost,region="*",minimumDepth=0},
                 new RegionRuleRecord{type=Mod.Cool,region="*",minimumDepth=0},
-                new RegionRuleRecord{type=Mod.Power,region="*",minimumDepth=0},
+                new RegionRuleRecord{type=Mod.Regen,region="*",minimumDepth=0},
                 new RegionRuleRecord{type=Mod.Echo,region="NULL",minimumDepth=4}}};
             e.ConfigureTestRegion(policy);
             policy.rules[3].minimumDepth=99;
@@ -333,6 +333,45 @@ namespace NOEMA.Tests
             Assert.AreEqual(3,e.RegionBestDepth("AI-01","NULL"));
             Assert.AreEqual(9,e.RegionBestDepth("AI-01","ECHO"));
             Assert.AreEqual(0,e.RegionBestDepth("AI-07","ECHO"));
+        }
+
+        [Test] public void RegionPreflightRejectsPoolThatCanBecomeIncompatible()
+        {
+            var e=new Expedition(42,false,0);
+            var policy=new RegionRunPolicy{regionId="NULL",rules=new[]{
+                new RegionRuleRecord{type=Mod.Boost,region="*",minimumDepth=0},
+                new RegionRuleRecord{type=Mod.Cool,region="*",minimumDepth=0},
+                new RegionRuleRecord{type=Mod.Power,region="*",minimumDepth=0}}};
+            Assert.Throws<InvalidOperationException>(()=>e.ConfigureTestRegion(policy));
+            Assert.AreEqual(1,e.Record.version);
+            Assert.IsNull(e.RegionId);
+        }
+
+        [Test] public void RegionRouteRewardsReplayAfterFirstBattle()
+        {
+            var e=new Expedition(42,false,0);
+            e.ConfigureTestRegion(new RegionRunPolicy{regionId="NULL",rules=new[]{
+                new RegionRuleRecord{type=Mod.Boost,region="*",minimumDepth=0},
+                new RegionRuleRecord{type=Mod.Cool,region="*",minimumDepth=0},
+                new RegionRuleRecord{type=Mod.Regen,region="*",minimumDepth=0},
+                new RegionRuleRecord{type=Mod.Echo,region="NULL",minimumDepth=4}}});
+            Assert.True(e.Act("0a"));
+            Win(e);
+            Assert.AreEqual(1,e.Depth);
+            Assert.AreNotEqual(Mod.Echo,e.Chips.Last().Type);
+            string file=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+            try
+            {
+                var slot=new SaveSlot(file);
+                slot.Write(e);
+                var restored=slot.Load(out var notice);
+                Assert.NotNull(restored,notice);
+                Assert.AreEqual(e.Depth,restored.Depth);
+                CollectionAssert.AreEqual(e.Chips.Select(c=>c.Type),restored.Chips.Select(c=>c.Type));
+                CollectionAssert.AreEqual(e.Hp,restored.Hp);
+                Assert.AreEqual(1,restored.RegionBestDepth("AI-07","NULL"));
+            }
+            finally { foreach(var suffix in new[]{"",".tmp",".bak"}) if(File.Exists(file+suffix)) File.Delete(file+suffix); }
         }
 
         [Test] public void SwordsAndSwitch()

@@ -212,6 +212,40 @@ namespace NOEMA.Tests
             }
         }
 
+        [Test] public void RewardGatesRequireRegionDepthAndCompatibility()
+        {
+            var rules=new[]{new RewardRule(Mod.Boost,"*",0),new RewardRule(Mod.Echo,"ECHO",3),
+                new RewardRule(Mod.Copy,"NULL",2),new RewardRule(Mod.Power,"ECHO",3)};
+            var compatible=new[]{Mod.Boost,Mod.Echo,Mod.Copy};
+            CollectionAssert.AreEqual(new[]{Mod.Boost},RewardService.Eligible(rules,"ECHO",2,compatible));
+            CollectionAssert.AreEqual(new[]{Mod.Boost,Mod.Echo},RewardService.Eligible(rules,"ECHO",3,compatible));
+            CollectionAssert.AreEqual(new[]{Mod.Boost,Mod.Copy},RewardService.Eligible(rules,"NULL",3,compatible));
+            Assert.Throws<InvalidOperationException>(()=>RewardService.Generate(42,true,
+                RewardService.Eligible(rules,"ECHO",3,compatible),new Mod[0]));
+        }
+
+        [Test] public void RewardServicePreservesLegacyRandomSequence()
+        {
+            var all=Enum.GetValues(typeof(Mod)).Cast<Mod>().ToArray();
+            foreach(bool modern in new[]{false,true})
+            foreach(uint seed in new uint[]{0,42,7919,uint.MaxValue})
+            foreach(var owned in new[]{new[]{Mod.Boost},all})
+            {
+                var pool=all.Where(m=>!owned.Contains(m)).ToList();
+                if(pool.Count<3) pool=all.ToList();
+                var rng=new NOEMA.Core.SeedStream(seed);
+                var expected=new List<string>();
+                while(expected.Count<3)
+                {
+                    var m=pool[rng.Next(pool.Count)];
+                    int roll=modern && m!=Mod.Copy && m!=Mod.Trim?rng.Next(3):0;
+                    expected.Add(m+"/"+roll);
+                    pool.Remove(m);
+                }
+                CollectionAssert.AreEqual(expected,RewardService.Generate(seed,modern,all,owned).Select(c=>c.Type+"/"+c.Roll));
+            }
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

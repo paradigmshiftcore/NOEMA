@@ -25,18 +25,74 @@ namespace NOEMA.Combat
         internal string Detail => Info[(int)Type];
     }
 
+    internal enum TargetRule { Self, Ally, Enemy }
+    // 每张指令绑定独立规则；新协议无需修改 Battle 的出牌分发。
+    internal sealed class EffectResult
+    {
+        internal int Damage, Hits, OriginalHits;
+    }
+    internal sealed class CardRule
+    {
+        internal readonly TargetRule Target;
+        internal readonly bool Exhaust, InjuredOnly;
+        internal readonly Func<Pilot,Pilot[],string> Check;
+        internal readonly Action<Card,Pilot,Pilot,EffectResult> Apply;
+        internal CardRule(TargetRule target,Action<Card,Pilot,Pilot,EffectResult> apply,
+            Func<Pilot,Pilot[],string> check=null,bool exhaust=false,bool injuredOnly=false)
+        {
+            Target=target; Apply=apply ?? throw new ArgumentNullException(nameof(apply));
+            Check=check ?? ((p,t)=>""); Exhaust=exhaust; InjuredOnly=injuredOnly;
+        }
+    }
+    internal static class NativeRules
+    {
+        static readonly Dictionary<int,CardRule> rules=new Dictionary<int,CardRule>
+        {
+            [0]=new CardRule(TargetRule.Self,(c,p,t,r)=>{
+                int count=3+c.Extra;
+                int extra=p.Field?(p.Generated+count)/3-p.Generated/3:0;
+                p.Generated+=count; p.Resource=Math.Min(p.ResourceMax,p.Resource+count+extra);
+            },(p,t)=>p.Resource>=p.ResourceMax?"飞剑已满":""),
+            [1]=new CardRule(TargetRule.Enemy,(c,p,t,r)=>{
+                r.OriginalHits=p.Resource; r.Hits=p.Resource+p.Resource*c.Repeat/100;
+                r.Damage=r.Hits*35; p.Resource=p.Recursive?p.Resource/2:0; p.Recursive=false;
+            },(p,t)=>p.Resource==0?"需要飞剑":""),
+            [2]=new CardRule(TargetRule.Self,(c,p,t,r)=>p.Recursive=true,(p,t)=>p.Recursive?"已生效":""),
+            [3]=new CardRule(TargetRule.Ally,(c,p,t,r)=>{p.Resource-=3;t.Shield+=150;},(p,t)=>p.Resource<3?"需要 3 剑":""),
+            [4]=new CardRule(TargetRule.Self,(c,p,t,r)=>{p.Field=true;p.Generated=0;},exhaust:true),
+            [5]=new CardRule(TargetRule.Self,(c,p,t,r)=>p.Resource-=2,(p,t)=>p.Resource<2?"需要 2 剑":""),
+            [6]=new CardRule(TargetRule.Ally,(c,p,t,r)=>t.Shield+=150+c.Extra),
+            [7]=new CardRule(TargetRule.Enemy,(c,p,t,r)=>{r.Damage=p.Resource+p.Resource*c.Repeat/100;p.Resource=0;},(p,t)=>p.Resource==0?"需要冲击":""),
+            [8]=new CardRule(TargetRule.Self,(c,p,t,r)=>p.Resource=Math.Min(p.ResourceMax,p.Resource+100)),
+            [9]=new CardRule(TargetRule.Ally,(c,p,t,r)=>{p.Resource-=50;t.Hp=Math.Min(t.MaxHp,t.Hp+100);},
+                (p,t)=>p.Resource<50 || Array.TrueForAll(t,x=>x.Hp==0 || x.Hp==x.MaxHp)?"需损伤及 50 冲击":"",injuredOnly:true),
+            [10]=new CardRule(TargetRule.Self,(c,p,t,r)=>{}),
+            [11]=new CardRule(TargetRule.Enemy,(c,p,t,r)=>r.Damage=80)
+        };
+        internal static CardRule Get(int code)=>rules[code];
+    }
+
     internal sealed class Card
     {
         internal readonly int Id, Code, Cost;
+        internal readonly CardRule Rule;
         internal int Heat, Extra, Repeat, Refund;
         internal string Effects="";
         internal string Description=>Info+(Effects==""?"":"   "+Effects);
         internal readonly string Name, Info;
+        // 独立定义入口：不依赖旧版 12 张原生牌数组。
+        internal Card(int id,int code,string name,string info,int cost,int heat,CardRule rule)
+        {
+            if(cost<0) throw new ArgumentOutOfRangeException(nameof(cost));
+            Id=id; Code=code; Name=name; Info=info; Cost=cost; Heat=heat;
+            Rule=rule ?? throw new ArgumentNullException(nameof(rule));
+        }
         internal Card(int id,int code,bool boost,bool echo,bool cool,bool power)
         {
             Extra=boost?2:0; Repeat=echo?50:0; Refund=power && code==5?1:0;
             Id=id;
             Code=code;
+            Rule=NativeRules.Get(code);
             Name=new[]{"剑影生成","万象归一","递归剑式","剑影护体","无限剑域","回收协议","防御协议","反制执行","冲击解析","装甲重构","紧急散热","重装打击"}[code];
             Cost=new[]{1,2,1,1,2,0,1,1,1,1,0,1}[code];
             Heat=new[]{8,cool?8:15,12,5,20,-10,8,12,8,5,-15,8}[code];
@@ -206,15 +262,15 @@ namespace NOEMA.Combat
 
         internal int EnemyCount=>Enemy>0?1:0;
         internal const int EnemyTarget=2;
-        internal static bool Attack(Card c) => c.Code==1 || c.Code==7 || c.Code==11;
-        internal static bool Support(Card c) => c.Code==3 || c.Code==6 || c.Code==9;
+        internal static bool Attack(Card c) => c.Rule.Target==TargetRule.Enemy;
+        internal static bool Support(Card c) => c.Rule.Target==TargetRule.Ally;
 
         internal bool Accepts(Card c,int target)
         {
             if(c==null || !Front.Hand.Contains(c)) return false;
             if(Attack(c)) return target==EnemyTarget;
             if(target<0 || target>=Team.Length || Team[target].Hp<=0) return false;
-            if(c.Code==9 && Team[target].Hp>=Team[target].MaxHp) return false;
+            if(c.Rule.InjuredOnly && Team[target].Hp>=Team[target].MaxHp) return false;
             return Support(c) || target==Active;
         }
 
@@ -225,17 +281,7 @@ namespace NOEMA.Combat
             if(Over || p.Hp<=0 || !p.Hand.Contains(c)) return "不可用";
             if(p.LockedUntil>=Turn) return "冷却中";
             if(Energy<c.Cost) return "电量不足";
-            switch(c.Code)
-            {
-                case 0: if(p.Resource>=p.ResourceMax) return "飞剑已满"; break;
-                case 1: if(p.Resource==0) return "需要飞剑"; break;
-                case 2: if(p.Recursive) return "已生效"; break;
-                case 3: if(p.Resource<3) return "需要 3 剑"; break;
-                case 5: if(p.Resource<2) return "需要 2 剑"; break;
-                case 7: if(p.Resource==0) return "需要冲击"; break;
-                case 9: if(p.Resource<50 || Array.TrueForAll(Team,t=>t.Hp==0 || t.Hp==t.MaxHp)) return "需损伤及 50 冲击"; break;
-            }
-            return "";
+            return c.Rule.Check(p,Team);
         }
 
         internal bool Play(int id,int target=-1)
@@ -250,39 +296,12 @@ namespace NOEMA.Combat
             p.CardsPlayed++;
             Energy-=c.Cost;
             p.Hand.Remove(c);
-            (c.Code==4 ? p.Exhaust : p.Discard).Add(c);
+            (c.Rule.Exhaust ? p.Exhaust : p.Discard).Add(c);
             Record("Cost",Active,target,c.Id,root);
-            int damage=0, originalHits=0;
-            Hits=0;
-            switch(c.Code)
-            {
-                case 0:
-                    int count=3+c.Extra;
-                    int extra=p.Field?(p.Generated+count)/3-p.Generated/3:0;
-                    p.Generated+=count;
-                    p.Resource=Math.Min(p.ResourceMax,p.Resource+count+extra);
-                    break;
-                case 1:
-                    // Only original blades trigger follow-ups. No recursive dispatch.
-                    originalHits=p.Resource;
-                    Hits=originalHits+originalHits*c.Repeat/100;
-                    damage=Hits*35;
-                    p.Resource=p.Recursive?p.Resource/2:0;
-                    p.Recursive=false;
-                    break;
-                case 2: p.Recursive=true; break;
-                case 3: p.Resource-=3; recipient.Shield+=150; break;
-                case 4: p.Field=true; p.Generated=0; break;
-                case 5:
-                    p.Resource-=2;
-                    
-                    break;
-                case 6: recipient.Shield+=150+c.Extra; break;
-                case 7: damage=p.Resource+p.Resource*c.Repeat/100; p.Resource=0; break;
-                case 8: p.Resource=Math.Min(p.ResourceMax,p.Resource+100); break;
-                case 9: p.Resource-=50; recipient.Hp=Math.Min(recipient.MaxHp,recipient.Hp+100); break;
-                case 11: damage=80; break;
-            }
+            var result=new EffectResult();
+            c.Rule.Apply(c,p,recipient,result);
+            int damage=result.Damage, originalHits=result.OriginalHits;
+            Hits=result.Hits;
             int effect=Record("Effect",Active,target,c.Id,root);
             if(c.Refund>0 && RefundedThisTurn<2)
             {

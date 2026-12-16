@@ -49,7 +49,7 @@ namespace NOEMA.Editor
                 EditorGUILayout.PropertyField(key);
                 EditorGUILayout.PropertyField(asset);
                 if(asset.objectReferenceValue==null) EditorGUILayout.HelpBox("未配置，使用默认资源（如存在）",MessageType.Info);
-                var preview=AssetPreview.GetAssetPreview(asset.objectReferenceValue);
+                var preview=asset.objectReferenceValue==null?null:AssetPreview.GetAssetPreview(asset.objectReferenceValue);
                 if(preview!=null) GUILayout.Label(preview,GUILayout.Width(96),GUILayout.Height(96));
                 if(GUILayout.Button("删除映射") && EditorUtility.DisplayDialog("删除映射","不会删除原始美术文件。","删除","取消")) remove=i;
                 EditorGUILayout.EndVertical();
@@ -58,6 +58,8 @@ namespace NOEMA.Editor
             if(GUILayout.Button("添加缺失的标准键"))
             {
                 foreach(var key in Keys) if(seen.Add(key)) Add(entries,key);
+                foreach(var id in new[]{"REI-07","AEGIS-01","NYX-02","ECHO-03","IRIS-09","VERA-05"})
+                    if(seen.Add("character."+id)) Add(entries,"character."+id);
                 for(int i=0;i<22;i++) if(seen.Add("card.code."+i)) Add(entries,"card.code."+i);
             }
             if(GUILayout.Button("添加自定义键")) Add(entries,"");

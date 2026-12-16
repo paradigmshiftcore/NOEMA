@@ -137,15 +137,36 @@ namespace NOEMA.Combat
         readonly List<CombatTrace> trace=new List<CombatTrace>();
         internal IReadOnlyList<CombatTrace> Trace => trace.AsReadOnly();
         internal const int EventBudget=64;
-        int sequence, remaining;
+        int sequence, remaining, rootIndex;
+        internal int RefundedThisTurn {get;private set;}
+        internal const int MaxEventDepth=4;
+        internal const int TraceLimit=4096;
         int Record(string kind,int source,int target,int cardId,int parent=0)
         {
-            if(parent==0) remaining=EventBudget;
+            if(parent==0)
+            {
+                // 保留完整命令链，避免无限深潜时日志无限增长。
+                while(trace.Count>TraceLimit-EventBudget)
+                {
+                    int next=trace.FindIndex(1,e=>e.Parent==0);
+                    trace.RemoveRange(0,next<0?trace.Count:next);
+                }
+                rootIndex=trace.Count;
+                remaining=EventBudget;
+            }
+            int depth=0;
+            if(parent!=0)
+            {
+                int index=trace.FindIndex(rootIndex,e=>e.Id==parent);
+                if(index<0) throw new InvalidOperationException("Unknown combat parent");
+                depth=trace[index].Depth+1;
+                if(depth>MaxEventDepth) throw new InvalidOperationException("Combat event depth exceeded");
+            }
             if(remaining<=0) throw new InvalidOperationException("Combat trace budget exceeded");
             remaining--;
             var p=Team[source==EnemyTarget?target:source];
             int id=++sequence;
-            trace.Add(new CombatTrace(id,parent,parent==0?0:1,Turn,source,target,cardId,kind,Energy,p.Heat,p.Resource,Enemy));
+            trace.Add(new CombatTrace(id,parent,depth,Turn,source,target,cardId,kind,Energy,p.Heat,p.Resource,Enemy));
             return id;
         }
 
@@ -231,7 +252,7 @@ namespace NOEMA.Combat
             p.Hand.Remove(c);
             (c.Code==4 ? p.Exhaust : p.Discard).Add(c);
             Record("Cost",Active,target,c.Id,root);
-            int damage=0;
+            int damage=0, originalHits=0;
             Hits=0;
             switch(c.Code)
             {
@@ -243,7 +264,8 @@ namespace NOEMA.Combat
                     break;
                 case 1:
                     // Only original blades trigger follow-ups. No recursive dispatch.
-                    Hits=p.Resource+p.Resource*c.Repeat/100;
+                    originalHits=p.Resource;
+                    Hits=originalHits+originalHits*c.Repeat/100;
                     damage=Hits*35;
                     p.Resource=p.Recursive?p.Resource/2:0;
                     p.Recursive=false;
@@ -261,15 +283,32 @@ namespace NOEMA.Combat
                 case 9: p.Resource-=50; recipient.Hp=Math.Min(recipient.MaxHp,recipient.Hp+100); break;
                 case 11: damage=80; break;
             }
-            Record("Effect",Active,target,c.Id,root);
-            if(c.Refund>0 && p.Refunds<2)
+            int effect=Record("Effect",Active,target,c.Id,root);
+            if(c.Refund>0 && RefundedThisTurn<2)
             {
-                p.Refunds++; Energy+=c.Refund;
+                int refund=Math.Min(c.Refund,2-RefundedThisTurn);
+                p.Refunds++; RefundedThisTurn+=refund; Energy+=refund;
                 Record("Refund",Active,target,c.Id,root);
             }
             damage=damage*(100+p.AttackBonus)/100;
-            p.DamageDealt+=Math.Min(Enemy,damage);
-            Enemy=Math.Max(0,Enemy-damage);
+            if(Hits>0)
+            {
+                // 保持总伤害的整数舍入规则；追加剑击不再触发追加。
+                int batch=Record("SwordBatch",Active,target,c.Id,effect);
+                int detailed=Math.Min(Hits,EventBudget-8);
+                for(int i=0;i<detailed;i++)
+                {
+                    int hitDamage=(int)((long)damage*(i+1)/Hits-(long)damage*i/Hits);
+                    ApplyDamage(p,hitDamage);
+                    Record(i<originalHits?"SwordHit":"AdditionalSwordHit",Active,target,c.Id,batch);
+                }
+                if(detailed<Hits)
+                {
+                    ApplyDamage(p,damage-(int)((long)damage*detailed/Hits));
+                    Record("RemainingSwordHits",Active,target,c.Id,batch);
+                }
+            }
+            else if(damage>0) ApplyDamage(p,damage);
             Record("Damage",Active,target,c.Id,root);
             p.Heat=Math.Max(0,p.Heat+c.Heat);
             if(p.Heat>=p.Limit) p.LockedUntil=Turn+2;
@@ -278,6 +317,12 @@ namespace NOEMA.Combat
             if(Support(c)) Log+=(recipient.Rei?"  →  白夜":"  →  艾吉斯");
             if(p.LockedUntil>=Turn) Log+="    过热！切换机体或等待冷却";
             return true;
+        }
+
+        void ApplyDamage(Pilot p,int damage)
+        {
+            p.DamageDealt+=Math.Min(Enemy,damage);
+            Enemy=Math.Max(0,Enemy-damage);
         }
 
         internal bool End()
@@ -296,6 +341,7 @@ namespace NOEMA.Combat
             if(Over) return true;
             Turn++;
             Energy=4;
+            RefundedThisTurn=0;
             foreach(var p in Team)
             {
                 p.Shield=p.Generated=p.Refunds=0;

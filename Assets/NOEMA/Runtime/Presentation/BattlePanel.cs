@@ -28,6 +28,10 @@ namespace NOEMA.Presentation
         static readonly string[] Calls={"白夜","艾吉斯","敌方"};
         Card chosen;
         bool dragging,pressed;
+        float pressedAt;
+        Card detailCard;
+        int detailOwner;
+        const float HoldSeconds=.55f;
         
         static bool SelfOnly(Card c)=>c!=null && !Battle.Attack(c) && !Battle.Support(c);
         static bool OpenField(Vector2 pos)=>pos.y>=65 && pos.y<363 && pos.x>=0 && pos.x<1280;
@@ -99,6 +103,7 @@ namespace NOEMA.Presentation
             dragging=false;
             feedbackUntil=0;
             pressed=true;
+            pressedAt=Time.unscaledTime;
         }
 
         void Drop(Battle b,int target)
@@ -155,6 +160,10 @@ namespace NOEMA.Presentation
                 else if(type==EventType.MouseUp)
                 {
                     pressed=false;
+                    if(!dragging && (pos-origin).sqrMagnitude<=25 && Time.unscaledTime-pressedAt>=HoldSeconds)
+                    {
+                        detailCard=chosen; detailOwner=b.Active; ClearChoice(); e.Use(); return;
+                    }
                     if(dragging && target<0 && OpenField(pos) && pos.y<origin.y)
                     {
                         if(SelfOnly(chosen)) target=b.Active;
@@ -253,14 +262,16 @@ namespace NOEMA.Presentation
         void CombatView()
         {
             var b=CurrentBattle;
-            if(shown!=b) { pileOwner=-1; shown=b; ClearChoice(); feedbackUntil=0; floating.Clear(); System.Array.Clear(hitUntil,0,3); System.Array.Clear(castUntil,0,2); System.Array.Clear(shieldUntil,0,2); lastVisualEvent=0; foreach(var entry in b.Trace) lastVisualEvent=System.Math.Max(lastVisualEvent,entry.Id); }
+            if(shown!=b) { detailCard=null; pileOwner=-1; shown=b; ClearChoice(); feedbackUntil=0; floating.Clear(); System.Array.Clear(hitUntil,0,3); System.Array.Clear(castUntil,0,2); System.Array.Clear(shieldUntil,0,2); lastVisualEvent=0; foreach(var entry in b.Trace) lastVisualEvent=System.Math.Max(lastVisualEvent,entry.Id); }
             int control=GUIUtility.GetControlID(FocusType.Passive);
+            if(detailCard!=null) { DrawCardDetail(b); return; }
             if(pileOwner>=0) { ShowPiles(b); return; }
             bool captured=pressed;
             if(!b.Over) HandleBattle(Event.current,Event.current.type);
             if(pressed) GUIUtility.hotControl=control;
             else if(captured) GUIUtility.hotControl=0;
             if(CurrentBattle==null) return;
+            if(detailCard!=null) { DrawCardDetail(b); return; }
             CaptureFeedback(b);
             Photo(field,new Rect(0,0,1280,535),0,0,1,.627f);
             Box(0,0,1280,535,Alpha(Night,.13f));
@@ -332,7 +343,7 @@ namespace NOEMA.Presentation
             for(int i=0;i<4;i++) Box(44+45*i,420,39,12,i<b.Energy?Mint:Edge);
             Box(244,366,788,89,Alpha(Night,.94f));
             string info=Time.unscaledTime<feedbackUntil?feedback:b.Log;
-            string hint="自身牌上拖至战场    ·    单敌攻击上拖    ·    支援拖至头像    ·    右键取消";
+            string hint="拖动出牌    ·    长按查看详情    ·    右键取消";
             if(preview!=null)
             {
                 info=b.Team[owner].Frame.Name+"    /    "+preview.Name+"    ·    "+preview.Description.Replace("\n","，");
@@ -340,7 +351,9 @@ namespace NOEMA.Presentation
                 hint=why!=""?"无法执行    /    "+why:Battle.Attack(preview)?"攻击   →   单个敌人时向上拖至战场即可":Battle.Support(preview)?"支援   →   拖至自身或队友头像":"自身   →   上拖到战场空白处，或拖至"+Calls[owner]+"头像";
             }
             Text(265,374,info,18,White,752);
-            Text(265,411,notice!=""?notice:hint,16,Gold,752);
+            Text(265,411,notice!=""?notice:hint,16,Gold,600);
+            if(preview!=null && !pressed && !dragging && Button(875,407,142,"卡牌详情",false,true,40))
+            { detailCard=preview; detailOwner=owner; ClearChoice(); return; }
             if(practice!=null && b.Over)
             {
                 Box(244,366,788,89,Night);
@@ -386,6 +399,31 @@ namespace NOEMA.Presentation
                 Frame(ghost,Accent(b.Active));
                 Text(ghost.x,ghost.y,chosen.Name,18,White,137,56,true);
             }
+        }
+
+        void DrawCardDetail(Battle b)
+        {
+            var c=detailCard;
+            if(c==null || !b.Team[detailOwner].Hand.Contains(c)) { detailCard=null; return; }
+            Box(0,0,1280,720,Ink);
+            Text(46,30,"战斗 / 卡牌详情",28,White);
+            if(Event.current.type==EventType.KeyDown && Event.current.keyCode==KeyCode.Escape)
+            { detailCard=null; Event.current.Use(); return; }
+            if(Button(1084,22,152,"返回",true,true,42)) { detailCard=null; return; }
+            Box(46,110,350,500,Panel);
+            Text(70,138,c.Name,32,Mint,302,54);
+            Text(70,205,b.Team[detailOwner].Frame.Name,20,White,302);
+            Text(70,265,$"电量 {c.Cost} Wh",24,White);
+            Text(70,315,$"温度 {c.Heat:+0;-0;0} °C",24,Gold);
+            Text(70,365,Battle.Attack(c)?"目标：敌方":Battle.Support(c)?"目标：自身或队友":"目标：自身",19,Soft);
+            Text(70,425,"实例编号  "+c.Id,18,Soft);
+            Box(420,110,816,500,Panel);
+            Text(448,135,"指令说明",25,Mint);
+            Text(448,190,c.Description,20,White,760,135);
+            Text(448,340,"MOD 效果",24,Mint);
+            Text(448,390,string.IsNullOrEmpty(c.Effects)?"无附加效果":c.Effects,19,White,760,95);
+            string reason=b.Block(c,detailOwner);
+            Text(448,525,string.IsNullOrEmpty(reason)?"当前资源满足执行条件；仍需选择合法目标。":"无法执行："+reason,18,string.IsNullOrEmpty(reason)?Mint:Rose,760,52);
         }
 
         void DrawCard(Rect r,int owner,Card c,bool focus,string reason)

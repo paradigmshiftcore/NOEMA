@@ -249,6 +249,28 @@ namespace NOEMA.Tests
             Assert.Throws<ArgumentException>(()=>definition.Create(200));
         }
 
+        [Test] public void DataLoadoutSlotsProduceIndependentUnmodifiedCopies()
+        {
+            var chips=new System.Collections.Generic.List<Chip>();
+            var loadout=new Loadout(0,chips);
+            var catalog=new CardCatalog();
+            var definition=new CardDefinition{Key="test.slot",Name="slot",Code=900,Cost=1,Heat=10,Target=TargetRule.Enemy};
+            definition.Effects.Add(new EffectSpec{Operation=EffectOperation.Damage,Amount=80});
+            Assert.True(catalog.Add(definition));
+            Assert.False(loadout.BindDefinition(0,catalog,"missing"));
+            Assert.True(loadout.BindDefinition(0,catalog,"test.slot"));
+            chips.Add(new Chip(Mod.Cool){Owner=0,Stored=true,Equipped=true,Target=0,Serial=10});
+            chips.Add(new Chip(Mod.Copy){Owner=0,Stored=true,Equipped=true,Target=0,Serial=11});
+            var deck=loadout.Deck();
+            var original=deck.Single(c=>c.Id==0);
+            var copy=deck.Single(c=>c.Id==111);
+            Assert.AreEqual("test.slot",original.DefinitionKey);
+            Assert.AreEqual(original.DefinitionKey,copy.DefinitionKey);
+            Assert.AreEqual(5,original.Heat);
+            Assert.AreEqual(10,copy.Heat);
+            Assert.False(loadout.BindDefinition(0,catalog,"test.slot"));
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

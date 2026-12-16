@@ -38,11 +38,12 @@ namespace NOEMA.Dive
             }).ToArray();
         }
 
-        // Depth zero must already offer three compatible types; later gates only add types.
+        // Conservative test policy: three types permitted by every current Loadout profile.
+        // Later depth gates only add types, so profile edits cannot exhaust the pool.
         internal void Validate()
         {
             var issues=RewardService.Validate(Snapshot(),regionId,0,
-                Enum.GetValues(typeof(Mod)).Cast<Mod>());
+                new[]{Mod.Boost,Mod.Cool,Mod.Regen});
             if(issues.Count>0) throw new InvalidOperationException(string.Join("; ",issues));
         }
     }

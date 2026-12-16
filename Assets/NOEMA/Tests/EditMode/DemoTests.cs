@@ -48,6 +48,46 @@ namespace NOEMA.Tests
             Assert.AreEqual(0,b.Enemy);
         }
 
+        [Test] public void EffectBudgetRejectsExcessDepthAndCount()
+        {
+            var budget=new EffectBudget(2,1);
+            int count=0;
+            Assert.True(budget.TryExecute(0,()=>{
+                count++;
+                Assert.False(budget.TryExecute(2,()=>count++));
+                Assert.True(budget.TryExecute(1,()=>count++));
+            }));
+            Assert.False(budget.TryExecute(0,()=>count++));
+            Assert.AreEqual(2,count);
+        }
+
+        [Test] public void HistoryEvictsWholeCommands()
+        {
+            var b=Arena();
+            Assert.True(b.Play(0));
+            for(int i=0;i<Battle.HistoryCommands+2;i++) Assert.True(b.Swap());
+            Assert.True(b.HistoryTruncated);
+            Assert.AreEqual(Battle.HistoryCommands,b.History.Count());
+            foreach(var group in b.History)
+            {
+                Assert.AreEqual(0,group[0].Parent);
+                Assert.True(group.All(e=>e.Parent==0 || group.Any(p=>p.Id==e.Parent)));
+            }
+        }
+
+        [Test] public void CompiledModSourceBelongsToInstanceNotCopy()
+        {
+            var chips=new List<Chip>{
+                new Chip(Mod.Echo){Owner=0,Stored=true,Equipped=true,Target=1,Serial=9,Key="echo-test"},
+                new Chip(Mod.Copy){Owner=0,Stored=true,Equipped=true,Target=1,Serial=10}
+            };
+            var loadout=new Loadout(0,chips);
+            var deck=loadout.Deck();
+            Assert.AreEqual("mod:echo:AI-07:echo-test",deck.Single(c=>c.Id==1).ModSource(Mod.Echo));
+            Assert.AreEqual(0,deck.Single(c=>c.Id==110).Repeat);
+            Assert.IsEmpty(deck.Single(c=>c.Id==110).ModSources);
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

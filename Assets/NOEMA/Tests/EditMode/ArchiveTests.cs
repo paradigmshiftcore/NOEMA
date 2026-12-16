@@ -35,6 +35,23 @@ namespace NOEMA.Tests
         }
 
         [Test]
+        public void HomeRosterSeparatesBorrowedAndArchivedModules()
+        {
+            var e=Start();
+            var rows=HomeRoster.Read(e);
+            Assert.AreEqual(2,rows.Length);
+            Assert.AreEqual("AI-07",rows[0].AiId);
+            Assert.AreEqual("AEGIS-01",rows[1].FrameId);
+            Assert.AreEqual(0,rows[0].ArchivedCount);
+            Assert.AreEqual(1,rows[1].ArchivedCount);
+            Assert.AreEqual(e.Chips[8].GB,rows[1].Storage);
+            Assert.True(rows[1].InExpedition);
+            var next=Expedition.Begin(43,false,0,e);
+            Assert.AreEqual(1,HomeRoster.Read(next)[1].ArchivedCount);
+            Assert.False(HomeRoster.Read(next)[1].InExpedition);
+        }
+
+        [Test]
         public void PersonalArchivesPersistThroughDefeatAndRestart()
         {
             var e=Start();

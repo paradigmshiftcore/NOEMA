@@ -152,7 +152,7 @@ namespace NOEMA.Presentation
             Icon(b.Active==0?Symbol.Blade:Symbol.Shield,204,659,19,Accent(b.Active));
             Text(229,650,ResourceLabel(after??b,b.Active),13,White,97);
             if(ActionKey(1100,607,164,"结束回合   "))
-            { ClearChoice(); feedbackUntil=0; Do("end"); return; }
+            { ClearChoice(); feedbackUntil=0; battlePresenter.EndTurn(); return; }
             Icon(Symbol.Arrow,1234,626,19,Ink);
             string note=Time.unscaledTime<feedbackUntil?feedback:"";
             if(focus!=null)

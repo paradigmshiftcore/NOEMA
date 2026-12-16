@@ -41,6 +41,13 @@ namespace NOEMA.Combat
             Extra=boost?2:0; Repeat=echo?50:0; Refund=power && code==5?1:0;
             Id=id;
             Code=code;
+            if(code==14 || code==15)
+            {
+                Name=code==14?"记忆读取":"镜像执行";
+                Cost=1; Heat=10;
+                Info=code==14?"记录队友最近直接伤害":"重放70%记录伤害";
+                return;
+            }
             if(code==12 || code==13)
             {
                 Name=code==12?"即时狙击":"未来坐标";
@@ -65,12 +72,18 @@ namespace NOEMA.Combat
         internal readonly List<Card> Hand=new List<Card>(), Draw=new List<Card>(), Discard=new List<Card>(), Exhaust=new List<Card>();
         internal readonly bool Rei;
         internal readonly FrameIdentity Frame;
-        internal Pilot(bool rei,int hp,HashSet<Mod> mods,Loadout build=null,bool testNyx=false)
+        internal Pilot(bool rei,int hp,HashSet<Mod> mods,Loadout build=null,bool testNyx=false,bool testEcho=false)
         {
             Rei=rei;
-            Frame=FrameCatalog.Find(testNyx?"NYX-02":rei?"REI-07":"AEGIS-01");
+            Frame=FrameCatalog.Find(testEcho?"ECHO-03":testNyx?"NYX-02":rei?"REI-07":"AEGIS-01");
             ResourceMax=rei?12:500;
             Hp=hp;
+            if(testEcho)
+            {
+                ResourceMax=0;
+                for(int i=0;i<8;i++) Draw.Add(new Card(i,i%2==0?14:15,false,false,false,false));
+                return;
+            }
             if(testNyx)
             {
                 ResourceMax=0;
@@ -241,18 +254,21 @@ namespace NOEMA.Combat
         internal int Intent => attack + (Turn%3==0 ? 65 : Turn%3==2 ? 25 : 0) + 10*((Turn-1)/4);
         internal string Log {get;private set;}
         internal int Hits {get;private set;}
+        readonly MemoryBuffer memory=new MemoryBuffer(4);
+        MemoryEffect lastAllyDamage;
+        internal MemoryEffect[] Memories=>memory.Snapshot();
         readonly PredictionQueue predictions=new PredictionQueue();
         internal Prediction[] PendingPredictions=>predictions.Snapshot();
 
-        internal Battle(uint seed,int hp,int damage,int lead,int rei,int aegis,HashSet<Mod> effects,int initialShield=0,Loadout[] builds=null,bool sharedRefund=false,bool testNyx=false)
+        internal Battle(uint seed,int hp,int damage,int lead,int rei,int aegis,HashSet<Mod> effects,int initialShield=0,Loadout[] builds=null,bool sharedRefund=false,bool testNyx=false,bool testEcho=false)
         {
-            if(testNyx && builds!=null) throw new ArgumentException("NYX test cannot use legacy loadout");
+            if((testNyx && testEcho) || ((testNyx || testEcho) && builds!=null)) throw new ArgumentException("NYX test cannot use legacy loadout");
             this.sharedRefund=sharedRefund;
             mods=effects;
             rng=new SeedStream(seed);
             MaxHp=Enemy=hp;
             attack=damage;
-            Team=new[]{new Pilot(true,rei,mods,builds?[0]),new Pilot(false,aegis,mods,builds?[1],testNyx)};
+            Team=new[]{new Pilot(true,rei,mods,builds?[0]),new Pilot(false,aegis,mods,builds?[1],testNyx,testEcho)};
             Active=Team[lead].Hp>0 ? lead : 1-lead;
             Front.Shield=initialShield;
             foreach(var p in Team) p.Deal(rng,true);
@@ -301,6 +317,8 @@ namespace NOEMA.Combat
             if(Energy<c.Cost) return "电量不足";
             switch(c.Code)
             {
+                case 14: if(lastAllyDamage==null || memory.Snapshot().Length>=4) return "无可读取记忆或缓存已满"; break;
+                case 15: if(memory.Snapshot().Length==0) return "需要记忆"; break;
                 case 0: if(p.Resource>=p.ResourceMax) return "飞剑已满"; break;
                 case 1: if(p.Resource==0) return "需要飞剑"; break;
                 case 2: if(p.Recursive) return "已生效"; break;
@@ -341,6 +359,7 @@ namespace NOEMA.Combat
                 ()=>Record(root,actor,actor,"refund",c.ModSource(Mod.Power),refund));
             damage=damage*(100+p.AttackBonus)/100;
             if(damage>0) Record(root,actor,EnemyTarget,"damage",source,Math.Min(Enemy,damage));
+            if(actor==0 && damage>0) lastAllyDamage=new MemoryEffect(p.Frame.Id,"damage","enemy",Math.Min(Enemy,damage));
             p.DamageDealt+=Math.Min(Enemy,damage);
             Enemy=Math.Max(0,Enemy-damage);
             dispatcher.Dispatch("protocol:heat",null,null,()=>{
@@ -409,6 +428,13 @@ namespace NOEMA.Combat
                 case 8: p.Resource=Math.Min(p.ResourceMax,p.Resource+100); break;
                 case 9: p.Resource-=50; recipient.Hp=Math.Min(recipient.MaxHp,recipient.Hp+100); break;
                 case 11: damage=80; break;
+                case 14:
+                    if(memory.TryRecord(lastAllyDamage,e=>e.Operation=="damage"))
+                        Record(root,actor,actor,"memory-record",source,lastAllyDamage.Amount);
+                    break;
+                case 15:
+                    if(memory.TryTake(0,out var remembered)) damage=(int)((long)remembered.Amount*70/100);
+                    break;
                 case 12: damage=180; break;
                 case 13:
                     predictions.Schedule(p.Frame.Id,"enemy",Turn,2,300);

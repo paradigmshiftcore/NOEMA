@@ -356,10 +356,12 @@ namespace NOEMA.Combat
         internal readonly string Key, Kind;
         internal readonly int Owner;
         internal readonly Func<CombatTrace,Card> Request;
-        internal ReactionRule(string key,string kind,int owner,Func<CombatTrace,Card> request)
+        internal readonly Func<Pilot,bool> Condition;
+        internal ReactionRule(string key,string kind,int owner,Func<CombatTrace,Card> request,Func<Pilot,bool> condition=null)
         {
             if(string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(kind) || owner<0 || owner>1)
                 throw new ArgumentException("Invalid reaction rule");
+            Condition=condition;
             Key=key; Kind=kind; Owner=owner; Request=request ?? throw new ArgumentNullException(nameof(request));
         }
     }
@@ -629,7 +631,7 @@ namespace NOEMA.Combat
                         if(Over) return;
                         if(rule.Kind!=entry.Kind || automaticOwners.Contains(rule.Owner)) continue;
                         var p=Team[rule.Owner];
-                        if(p.Hp<=0 || p.LockedUntil>=Turn) continue;
+                        if(p.Hp<=0 || p.LockedUntil>=Turn || (rule.Condition!=null && !rule.Condition(p))) continue;
                         var c=rule.Request(entry);
                         if(c==null || c.Cost>Energy || c.Rule.Check(p,Team)!="") continue;
                         int target=c.Rule.Target==TargetRule.Enemy?EnemyTarget:rule.Owner;

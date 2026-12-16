@@ -70,6 +70,45 @@ namespace NOEMA.Tests
             Assert.AreEqual(4,b.Energy);
         }
 
+        [Test] public void CustomCardRulesRequireNoBattleSwitch()
+        {
+            var b=Arena();
+            var custom=new Card(200,900,"test","test",1,0,
+                new CardRule(TargetRule.Ally,(c,p,t,r)=>t.Shield+=77,exhaust:true));
+            b.Front.Hand.Add(custom);
+            Assert.True(b.Play(200,1));
+            Assert.AreEqual(77,b.Team[1].Shield);
+            Assert.Contains(custom,b.Front.Exhaust);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AutomaticEffectPaysCostsAndRespectsHeat(bool overheated)
+        {
+            var b=Arena();
+            var follow=new Card(201,901,"follow","test",1,5,
+                new CardRule(TargetRule.Enemy,(c,p,t,r)=>{p.Resource--;r.Damage=30;r.FollowUps.Add(c);},
+                    (p,t)=>p.Resource<1?"resource":""));
+            var root=new Card(200,900,"root","test",1,overheated?65:0,
+                new CardRule(TargetRule.Self,(c,p,t,r)=>{p.Resource=2;r.FollowUps.Add(follow);r.FollowUps.Add(follow);}));
+            b.Front.Hand.Add(root);
+            Assert.True(b.Play(200));
+            Assert.AreEqual(overheated?3:2,b.Energy);
+            Assert.AreEqual(overheated?2:1,b.Front.Resource);
+            Assert.AreEqual(overheated?5000:4970,b.Enemy);
+            Assert.AreEqual(overheated?1:2,b.EffectsExecuted);
+            Assert.AreEqual(overheated?0:1,b.Trace.Count(e=>e.Kind=="AutomaticEffect"));
+        }
+
+        [Test] public void ExecutionBudgetRejectsExcessDepthAndCount()
+        {
+            var budget=new EffectBudget();
+            Assert.False(budget.TryEnter(EffectBudget.DepthLimit+1));
+            for(int i=0;i<EffectBudget.Limit;i++) Assert.True(budget.TryEnter(0));
+            Assert.False(budget.TryEnter(0));
+            Assert.AreEqual(EffectBudget.Limit,budget.Used);
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

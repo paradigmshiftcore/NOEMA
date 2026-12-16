@@ -39,6 +39,23 @@ namespace NOEMA.Dive
             Record=new Journal {seed=seed,branches=branches,lead=lead,id=Run.RunId.ToString()};
         }
 
+        RewardRule[] regionRules;
+        internal string RegionId=>Record.regionPolicy?.regionId;
+
+        internal void ConfigureTestRegion(RegionRunPolicy policy)
+        {
+            if(Record.steps.Count!=0 || regionRules!=null || policy==null)
+                throw new InvalidOperationException("Region must be configured before the first command");
+            // Copy the serialized policy so subsequent asset edits cannot alter replay.
+            var copy=new RegionRunPolicy{regionId=policy.regionId,
+                rules=policy.Snapshot().Select(r=>new RegionRuleRecord{
+                    type=r.Type,region=r.Region,minimumDepth=r.MinimumDepth}).ToArray()};
+            copy.Validate();
+            regionRules=copy.Snapshot();
+            Record.regionPolicy=copy;
+            Record.version=2;
+        }
+
         internal bool Act(string cmd)
         {
             if(!Apply(cmd)) return false;
@@ -173,7 +190,11 @@ namespace NOEMA.Dive
             var seed=Run.Domain.Seed+7919u*(uint)(Run.Cleared.Count+1);
             var allowed=Enum.GetValues(typeof(Mod)).Cast<Mod>().Where(m=>!Modern || Builds.Any(b=>b.Permitted(m)));
             var owned=Chips.Where(c=>!Modern || c.Serial>=FirstReward).Select(c=>c.Type);
-            Offers.AddRange(RewardService.Generate(seed,Modern,allowed,owned,3-Offers.Count));
+            if(Offers.Count>=3) return;
+            if(regionRules==null)
+                Offers.AddRange(RewardService.Generate(seed,Modern,allowed,owned,3-Offers.Count));
+            else
+                Offers.AddRange(RewardService.GenerateGated(seed,Modern,regionRules,RegionId,Depth,allowed,owned,3-Offers.Count));
         }
     }
 
@@ -181,6 +202,7 @@ namespace NOEMA.Dive
     internal sealed class Journal
     {
         public int version=1;
+        public RegionRunPolicy regionPolicy;
         public bool personal;
         public int bestDepth;
         public AiProfile[] profiles;

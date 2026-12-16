@@ -1,3 +1,9 @@
+## Page scene preview — navigation and read-only binding (UNVERIFIED)
+
+- Added additive PageSceneRouter and explicit registration menu; Bootstrap optional preview opens Home and keeps existing DivePanel session. PagePreviewPresenter binds navigation, AI roster, Frame catalog and MOD archive from the existing saved expedition; return to legacy closes page scene. No independent save or gameplay commands added.
+- Generator creates shared PageTheme.uss and navigation/scroll containers for new UXML only. Existing generated layouts remain untouched; dynamic controls are still code-created, not fully UI Builder editable. Other pages are placeholders. Scene assets must be generated locally.
+- User requested no tests; no compilation or visual verification. Gate coverage unchanged. Next: authored UXML controls and detail bindings, then gameplay session extraction and battle migration.
+
 ## Editable page scenes — authoring foundation (UNVERIFIED)
 
 - Added PageSceneLayout and Tools/NOEMA/Pages/Generate Editable Page Scenes. Generates 21 scene/UXML pairs and shared PanelSettings; preserves existing assets. Run locally and commit generated assets and meta files.

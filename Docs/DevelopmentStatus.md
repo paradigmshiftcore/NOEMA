@@ -1,5 +1,7 @@
 # Demo 07 · 开发中 / UNVERIFIED
 
+第九批：新增 CardLibraryAsset ScriptableObject、CardLibraryInspector 与 Unity meta；可通过 Create > NOEMA > Card Library 创建定义库，Inspector 编辑定义与效果列表，验证并编译全部定义，拒绝重复键。字段增加中文提示，新增资产验证测试。尚未生成正式卡牌资产、接入默认角色或存档，也未实现专用图形编辑器、MOD编辑器及Sandbox。所有测试 UNVERIFIED，覆盖率不变。
+
 第八批：Loadout 支持可选数据定义槽位绑定，保持原生槽位ID与独立副本ID；复制重新从定义创建，不继承原牌 MOD。未声明兼容性的数据牌拒绝 Boost/Echo/Power；Cool/Copy/Trim 仍沿用现有检查。旧 MOD 编译固定排序，先冷却后返电降温，可能改变旧存档中不同安装顺序的结果，需回归验证。新增槽位与干净副本测试。绑定目前仅运行时 API，尚无正式资产、编辑器、存档或完整四阶段 MOD 编译；现有默认牌组不变。所有测试 UNVERIFIED，覆盖率不变。
 
 第七批：新增可序列化 CardDefinition / EffectSpec / CardCatalog，支持稳定定义键、独立实例ID、定义快照、伤害/护盾/治疗/资源增减/状态六种数据效果、目标兼容与资源预检查。普通数据卡可不新增 Battle 分支。现有12张原生牌仍使用 NativeRules；尚未接入正式资源资产、Loadout、MOD编译、存档和编辑器。资源预检查采用保守的总消耗预付条件，不计同卡先生成的资源；单卡最多32个效果，均为暂定技术约束。新增数据卡与非法定义测试 UNVERIFIED，G2覆盖率不变。

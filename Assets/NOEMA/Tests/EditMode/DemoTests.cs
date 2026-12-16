@@ -160,6 +160,22 @@ namespace NOEMA.Tests
             Assert.True(d.Dispatch("next",null,null,()=>{},null));
         }
 
+        [Test] public void DispatcherGuardsPredicateAndFeedbackReentry()
+        {
+            var d=new EffectDispatcher(4,2);
+            int effects=0;
+            Assert.True(d.Dispatch("a",()=>{
+                Assert.False(d.Dispatch("a",null,null,()=>Assert.Fail(),null));
+                return true;
+            },()=>{
+                Assert.False(d.Dispatch("a",null,null,()=>Assert.Fail(),null));
+                return true;
+            },()=>effects++,()=>{
+                Assert.False(d.Dispatch("a",null,null,()=>Assert.Fail(),null));
+            }));
+            Assert.AreEqual(1,effects);
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

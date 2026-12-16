@@ -22,6 +22,7 @@ namespace NOEMA.Editor
         readonly HashSet<Mod> compatible=new HashSet<Mod>();
         readonly HashSet<Mod> owned=new HashSet<Mod>();
         string region="NULL", filter="", report="";
+        RegionRewardDefinition definition;
         int seed=42, depth;
         bool modern=true;
         Vector2 scroll;
@@ -58,6 +59,19 @@ namespace NOEMA.Editor
         {
             scroll=EditorGUILayout.BeginScrollView(scroll);
             EditorGUILayout.HelpBox("临时测试规则，* 表示通用区域。默认全部通用并非正式区域设计。",MessageType.Info);
+            definition=(RegionRewardDefinition)EditorGUILayout.ObjectField("配置资产",definition,typeof(RegionRewardDefinition),false);
+            if(definition!=null && GUILayout.Button("读取资产到临时规则"))
+            {
+                try
+                {
+                    var snapshot=definition.Snapshot();
+                    rows.Clear();
+                    region=definition.RegionId;
+                    rows.AddRange(snapshot.Select(r=>new Row{Type=r.Type,Region=r.Region,Depth=r.MinimumDepth}));
+                    report="已读取配置；编辑临时规则不会修改资产。";
+                }
+                catch(Exception e) { report=e.Message; }
+            }
             region=EditorGUILayout.TextField("区域 ID",region);
             depth=EditorGUILayout.IntField(new GUIContent("深度","非负整数"),depth);
             seed=EditorGUILayout.IntField("Seed",seed);

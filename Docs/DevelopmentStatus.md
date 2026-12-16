@@ -219,3 +219,8 @@ Windows 交付位置 Builds/Windows/NOEMA.exe。构建副本输出到 Builds/Rel
 - Battle.ExecuteNative 从 Play 拆出原有技能 switch，保留支付、触发预算、伤害、热量、反馈及追踪顺序；尚非可插拔六机体执行器。
 - NativeSkillTargets.cs/.meta：统一现有 12 个技能目标分类，Battle.Attack/Support 直接使用；未知编号拒绝。
 - NativeTargetsPreserveAllDemoCardRules 覆盖全部旧编号。未执行 Unity；新机体尚不可出战。下一步应实现实际新技能及运行时 UI，不将本次重构计作新机体完成。
+
+## G6-NYX-01 · UNVERIFIED
+- Battle 可选 testNyx 替换第二战斗成员，原有构筑/存档默认不变。即时狙击180、未来坐标两回合后300；使用真实出牌、支付、热量、回合与伤害路径。
+- 独立测试策略：两牌均2Wh/+20°C，8张交替测试牌，沿用默认硬件；后台到期执行，死亡取消；延迟伤害固定300，不额外支付。非正式平衡或权限规则。
+- Battle Sandbox 勾选 NYX 独立测试，显示队列。新增跨回合/切换测试，未运行 Unity。尚未接入 Expedition、正式构筑或存档；其他四个 NYX 技能待实现。

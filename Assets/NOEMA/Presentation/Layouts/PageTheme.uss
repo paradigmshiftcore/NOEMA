@@ -1,0 +1,10 @@
+#page-root { flex-grow: 1; background-color: #071620; color: #f3f7fa; padding: 24px; }
+.nav { flex-direction: row; flex-wrap: wrap; margin-bottom: 12px; }
+Button { min-height: 56px; min-width: 96px; margin: 4px; padding: 12px; background-color: #284355; color: #f3f7fa; font-size: 20px; white-space: normal; }
+Button:active { background-color: #396477; }
+.title { font-size: 32px; color: #69f0d1; margin-bottom: 12px; }
+.tiles { flex-direction: row; flex-wrap: wrap; }
+.tile { flex-basis: 30%; flex-grow: 1; min-height: 100px; }
+.row-card { min-height: 72px; -unity-text-align: middle-left; }
+.detail { font-size: 22px; white-space: normal; margin: 8px; }
+#content { flex-grow: 1; }

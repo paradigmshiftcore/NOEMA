@@ -1,3 +1,9 @@
+## G7 UI-02/03/04 — incremental HOME separation (UNVERIFIED)
+
+- ArtLibrary asset context menu Validate Art Mappings reports mapping issues in Unity Console; empty artwork remains allowed.
+- DivePanel extracts HOME navigation state, archive filtering and pagination into HomeNavigation; existing IMGUI layout and read-only permissions retained. GUI matrix restored in finally; zero-capacity progress bar guarded.
+- User requested skipping new tests and test execution for this batch. No Unity compile or visual verification; no coverage increase. HOME presenter extraction is partial, not a UI Toolkit migration. Next: separate HOME view rendering and command interfaces, then retained-mode UI integration.
+
 ## G7 UI-02 — Art mapping validation (UNVERIFIED)
 
 - ArtLibrary.ValidateMappings reports blank/duplicate keys, surrounding whitespace, incorrect character profile types and mismatched Frame IDs. Empty artwork references remain valid layout placeholders. ArtProvider skips empty fallback paths.

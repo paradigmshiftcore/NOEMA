@@ -41,6 +41,13 @@ namespace NOEMA.Combat
             Extra=boost?2:0; Repeat=echo?50:0; Refund=power && code==5?1:0;
             Id=id;
             Code=code;
+            if(code==12 || code==13)
+            {
+                Name=code==12?"即时狙击":"未来坐标";
+                Cost=2; Heat=20; // isolated NYX test policy, not formal balance
+                Info=code==12?"造成180伤害":"两回合后造成300伤害";
+                return;
+            }
             Name=new[]{"剑影生成","万象归一","递归剑式","剑影护体","无限剑域","回收协议","防御协议","反制执行","冲击解析","装甲重构","紧急散热","重装打击"}[code];
             Cost=new[]{1,2,1,1,2,0,1,1,1,1,0,1}[code];
             Heat=new[]{8,cool?8:15,12,5,20,-10,8,12,8,5,-15,8}[code];
@@ -58,12 +65,18 @@ namespace NOEMA.Combat
         internal readonly List<Card> Hand=new List<Card>(), Draw=new List<Card>(), Discard=new List<Card>(), Exhaust=new List<Card>();
         internal readonly bool Rei;
         internal readonly FrameIdentity Frame;
-        internal Pilot(bool rei,int hp,HashSet<Mod> mods,Loadout build=null)
+        internal Pilot(bool rei,int hp,HashSet<Mod> mods,Loadout build=null,bool testNyx=false)
         {
             Rei=rei;
-            Frame=FrameCatalog.Find(rei?"REI-07":"AEGIS-01");
+            Frame=FrameCatalog.Find(testNyx?"NYX-02":rei?"REI-07":"AEGIS-01");
             ResourceMax=rei?12:500;
             Hp=hp;
+            if(testNyx)
+            {
+                ResourceMax=0;
+                for(int i=0;i<8;i++) Draw.Add(new Card(i,i%2==0?12:13,false,false,false,false));
+                return;
+            }
             if(build!=null)
             {
                 AttackBonus=build.AttackBonus;
@@ -228,15 +241,18 @@ namespace NOEMA.Combat
         internal int Intent => attack + (Turn%3==0 ? 65 : Turn%3==2 ? 25 : 0) + 10*((Turn-1)/4);
         internal string Log {get;private set;}
         internal int Hits {get;private set;}
+        readonly PredictionQueue predictions=new PredictionQueue();
+        internal Prediction[] PendingPredictions=>predictions.Snapshot();
 
-        internal Battle(uint seed,int hp,int damage,int lead,int rei,int aegis,HashSet<Mod> effects,int initialShield=0,Loadout[] builds=null,bool sharedRefund=false)
+        internal Battle(uint seed,int hp,int damage,int lead,int rei,int aegis,HashSet<Mod> effects,int initialShield=0,Loadout[] builds=null,bool sharedRefund=false,bool testNyx=false)
         {
+            if(testNyx && builds!=null) throw new ArgumentException("NYX test cannot use legacy loadout");
             this.sharedRefund=sharedRefund;
             mods=effects;
             rng=new SeedStream(seed);
             MaxHp=Enemy=hp;
             attack=damage;
-            Team=new[]{new Pilot(true,rei,mods,builds?[0]),new Pilot(false,aegis,mods,builds?[1])};
+            Team=new[]{new Pilot(true,rei,mods,builds?[0]),new Pilot(false,aegis,mods,builds?[1],testNyx)};
             Active=Team[lead].Hp>0 ? lead : 1-lead;
             Front.Shield=initialShield;
             foreach(var p in Team) p.Deal(rng,true);
@@ -393,6 +409,11 @@ namespace NOEMA.Combat
                 case 8: p.Resource=Math.Min(p.ResourceMax,p.Resource+100); break;
                 case 9: p.Resource-=50; recipient.Hp=Math.Min(recipient.MaxHp,recipient.Hp+100); break;
                 case 11: damage=80; break;
+                case 12: damage=180; break;
+                case 13:
+                    predictions.Schedule(p.Frame.Id,"enemy",Turn,2,300);
+                    Record(root,actor,target,"prediction-scheduled",source,Turn+2);
+                    break;
             }
             return damage;
         }
@@ -426,7 +447,7 @@ namespace NOEMA.Combat
             Record(root,EnemyTarget,Active,"damage","enemy",Math.Min(target.Hp,Intent-absorbed));
             target.Blocked+=absorbed;
             int oldImpact=target.Resource;
-            if(!target.Rei) target.Resource=Math.Min(target.ResourceMax,target.Resource+absorbed);
+            if(target.Frame.Mechanism==NativeMechanism.Impact) target.Resource=Math.Min(target.ResourceMax,target.Resource+absorbed);
             if(target.Resource!=oldImpact) Record(root,Active,Active,"resource","protocol:impact",target.Resource-oldImpact);
             target.Hp=Math.Max(0,target.Hp-Intent+absorbed);
             Log=$"敌方攻击 {Intent}   /   护盾吸收 {absorbed}   /   损失 {Intent-absorbed} 完整度";
@@ -464,6 +485,17 @@ namespace NOEMA.Combat
                 foreach(int id in oldHand) Record(start,i,i,"discard","card:"+id,1);
                 foreach(var card in p.Hand) Record(start,i,i,"draw","card:"+card.Id,1);
                 },null);
+            }
+            foreach(var prediction in predictions.TakeDue(Turn))
+            {
+                if(Enemy==0) break;
+                // Test policy: resolve at turn start even while the source is in the rear.
+                int owner=Array.FindIndex(Team,p=>p.Frame.Id==prediction.Source);
+                if(owner<0 || Team[owner].Hp==0) continue;
+                int actual=Math.Min(Enemy,prediction.Damage);
+                Enemy-=actual; Team[owner].DamageDealt+=actual;
+                Record(start,owner,EnemyTarget,"prediction-damage",prediction.Source,actual);
+                if(Enemy==0) Record(start,owner,EnemyTarget,"victory","battle",0);
             }
             },null);
             return true;

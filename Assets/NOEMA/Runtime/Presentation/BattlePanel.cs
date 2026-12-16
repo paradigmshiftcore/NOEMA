@@ -72,7 +72,9 @@ namespace NOEMA.Presentation
 
         void Portrait(int owner,Rect r,bool wide=false)
         {
-            if(owner==0) Photo(seated,r,.445f,.053f,.265f,.177f);
+            var profile=art.Character(owner==0?"REI-07":"AEGIS-01");
+            if(profile!=null && profile.portrait!=null) GUI.DrawTexture(r,profile.portrait,ScaleMode.ScaleAndCrop);
+            else if(owner==0) Photo(seated,r,.445f,.053f,.265f,.177f);
             else Photo(aegisFace,r,.396f,.421f,.093f,.14f);
         }
 

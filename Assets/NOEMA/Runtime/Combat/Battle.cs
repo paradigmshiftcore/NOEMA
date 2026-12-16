@@ -93,6 +93,69 @@ namespace NOEMA.Combat
         internal static CardRule Get(int code)=>rules[code];
     }
 
+    // 数据定义与运行时实例分离；定义不保存战斗中的可变状态。
+    internal enum EffectOperation { Damage, Shield, Heal, GainResource, SpendResource, Status }
+    [Serializable]
+    internal sealed class EffectSpec
+    {
+        public EffectOperation Operation;
+        public int Amount, Cap=1, Duration=1;
+        public string StatusKey;
+        public bool ToRecipient;
+        internal Action<Card,Pilot,Pilot,EffectResult> Compile()
+        {
+            int amount=Amount, cap=Cap, duration=Duration;
+            string key=StatusKey;
+            bool recipient=ToRecipient;
+            if(amount<0) throw new ArgumentException("Negative effect amount");
+            switch(Operation)
+            {
+                case EffectOperation.Damage: return (c,p,t,r)=>r.Damage=checked(r.Damage+amount);
+                case EffectOperation.Shield: return (c,p,t,r)=>{var x=recipient?t:p;if(x!=null)x.Shield=checked(x.Shield+amount);};
+                case EffectOperation.Heal: return (c,p,t,r)=>{var x=recipient?t:p;if(x!=null)x.Hp=(int)Math.Min(x.MaxHp,(long)x.Hp+amount);};
+                case EffectOperation.GainResource: return (c,p,t,r)=>p.Resource=(int)Math.Min(p.ResourceMax,(long)p.Resource+amount);
+                case EffectOperation.SpendResource: return (c,p,t,r)=>p.Resource-=amount;
+                case EffectOperation.Status:
+                    var grant=new StatusGrant(key,amount,cap,StatusLifetime.Turn,duration,recipient);
+                    return (c,p,t,r)=>r.StatusGrants.Add(grant);
+                default: throw new ArgumentException("Unknown effect operation");
+            }
+        }
+    }
+    [Serializable]
+    internal sealed class CardDefinition
+    {
+        public string Key, Name, Description;
+        public int Code, Cost, Heat;
+        public TargetRule Target;
+        public bool Exhaust;
+        public List<EffectSpec> Effects=new List<EffectSpec>();
+        internal Card Create(int instanceId)
+        {
+            if(string.IsNullOrWhiteSpace(Key) || string.IsNullOrWhiteSpace(Name) || Cost<0 ||
+                Effects==null || Effects.Count==0 || Effects.Count>32 ||
+                !Enum.IsDefined(typeof(TargetRule),Target))
+                throw new ArgumentException("Invalid card definition");
+            var steps=new List<Action<Card,Pilot,Pilot,EffectResult>>();
+            int spend=0;
+            foreach(var spec in Effects)
+            {
+                if(spec==null) throw new ArgumentException("Missing effect");
+                steps.Add(spec.Compile());
+                if(spec.Operation==EffectOperation.SpendResource) spend=checked(spend+spec.Amount);
+                if(spec.Operation==EffectOperation.Damage && Target!=TargetRule.Enemy)
+                    throw new ArgumentException("Damage requires enemy target");
+                if(spec.ToRecipient && Target==TargetRule.Enemy &&
+                    (spec.Operation==EffectOperation.Heal || spec.Operation==EffectOperation.Shield))
+                    throw new ArgumentException("Invalid support target");
+            }
+            int required=spend;
+            var rule=new CardRule(Target,EffectResult.Compose(steps.ToArray()),
+                (p,t)=>p.Resource<required?"协议资源不足":"",exhaust:Exhaust);
+            return new Card(instanceId,Code,Name,Description??"",Cost,Heat,rule);
+        }
+    }
+
     internal sealed class Card
     {
         internal readonly int Id, Code, Cost;

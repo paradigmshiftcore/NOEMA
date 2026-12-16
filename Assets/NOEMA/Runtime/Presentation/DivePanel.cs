@@ -20,6 +20,9 @@ namespace NOEMA.Presentation
         uint seed;
         int lead, homePage, homeFrame, archiveOwner, archiveOffset;
         bool settings;
+        string archiveSearch="";
+        int archiveFilter;
+        Chip archiveDetail;
         float masterVolume;
         const string VolumeKey="NOEMA.Settings.MasterVolume";
         bool branches,confirm,help;
@@ -106,6 +109,12 @@ namespace NOEMA.Presentation
             float s=Mathf.Min(safe.width/1280f,safe.height/720f);
             GUI.matrix=Matrix4x4.TRS(new Vector3(safe.x+(safe.width-1280*s)/2,Screen.height-safe.yMax+(safe.height-720*s)/2,0),Quaternion.identity,Vector3.one*s);
             Box(0,0,1280,720,Ink);
+            if(archiveDetail!=null)
+            {
+                DrawArchiveDetail();
+                GUI.matrix=old;
+                return;
+            }
             if(modalAction!=null)
             {
                 DrawModal();
@@ -193,6 +202,8 @@ namespace NOEMA.Presentation
                     Text(x+24,330,$"归档模块  {row.ArchivedCount}",20,Soft);
                     Text(x+24,375,$"存储  {row.Storage} / {row.Capacity} GB",20,Soft);
                     Text(x+24,420,$"攻击加成  {row.AttackBonus}%",20,Soft);
+                    if(Button(x+24,477,250,"查看 MOD 归档")) { archiveOwner=i; archiveOffset=0; homePage=3; }
+                    if(Button(x+286,477,250,"查看绑定机体")) { homeFrame=i; homePage=2; }
                 }
                 return;
             }
@@ -234,30 +245,51 @@ namespace NOEMA.Presentation
                 { archiveOwner=i; archiveOffset=0; }
             var build=saved.Builds[archiveOwner];
             var items=new System.Collections.Generic.List<Chip>();
+            string query=GUI.TextField(new Rect(46,254,300,32),archiveSearch);
+            if(query!=archiveSearch) { archiveSearch=query; archiveOffset=0; }
+            string[] filters={"全部","已搭载","未搭载"};
+            for(int f=0;f<filters.Length;f++)
+                if(Button(365+f*125,254,116,filters[f],archiveFilter==f,true,32)) { archiveFilter=f; archiveOffset=0; }
             foreach(var chip in build.Owned)
-                if(chip.Serial>=8) items.Add(chip);
-            archiveOffset=Mathf.Clamp(archiveOffset,0,Mathf.Max(0,items.Count-6));
+                if(chip.Serial>=8 && (archiveFilter==0 || chip.Equipped==(archiveFilter==1)) &&
+                    (string.IsNullOrWhiteSpace(archiveSearch) || chip.Name.IndexOf(archiveSearch,StringComparison.OrdinalIgnoreCase)>=0 || chip.Serial.ToString()==archiveSearch)) items.Add(chip);
+            archiveOffset=Mathf.Clamp(archiveOffset,0,Mathf.Max(0,((items.Count-1)/5)*5));
             Text(460,210,$"归档 {items.Count} 件 / 容量 {build.Capacity} GB",20,Soft);
-            Text(66,270,"模块",18,Mint,360);
-            Text(480,270,"等级",18,Mint,120);
-            Text(650,270,"存储",18,Mint,120);
-            Text(820,270,"功耗",18,Mint,120);
-            Text(990,270,"状态",18,Mint,180);
-            for(int i=0;i<6 && archiveOffset+i<items.Count;i++)
+            Text(66,290,"模块",18,Mint,360);
+            Text(480,290,"等级",18,Mint,120);
+            Text(650,290,"存储",18,Mint,120);
+            Text(820,290,"功耗",18,Mint,120);
+            Text(990,290,"状态",18,Mint,180);
+            for(int i=0;i<5 && archiveOffset+i<items.Count;i++)
             {
                 var chip=items[archiveOffset+i];
-                int y=308+i*45;
+                int y=330+i*48;
                 Box(46,y,1190,41,i%2==0?Panel:Dim);
                 Text(66,y,chip.Name,19,White,390);
                 Text(480,y,chip.Level.ToString(),18,Soft,120);
                 Text(650,y,chip.GB+" GB",18,Soft,120);
                 Text(820,y,chip.Watts+" W",18,Soft,120);
                 Text(990,y,chip.Equipped?"已搭载":"已归档",18,Soft,180);
+                if(GUI.Button(new Rect(46,y,1190,41),GUIContent.none,GUIStyle.none)) archiveDetail=chip;
             }
-            if(items.Count==0) Text(66,325,"暂无归档模块。",20,Soft);
-            if(Button(46,598,150,"上一页",false,archiveOffset>0)) archiveOffset=Mathf.Max(0,archiveOffset-6);
-            if(Button(208,598,150,"下一页",false,archiveOffset+6<items.Count)) archiveOffset+=6;
+            if(items.Count==0) Text(66,325,"没有符合条件的归档模块。",20,Soft);
+            if(Button(46,598,150,"上一页",false,archiveOffset>0)) archiveOffset=Mathf.Max(0,archiveOffset-5);
+            if(Button(208,598,150,"下一页",false,archiveOffset+5<items.Count)) archiveOffset+=5;
             Text(390,598,"只读归档；搭载操作仍在合法整备节点执行。",16,Soft);
+        }
+
+        void DrawArchiveDetail()
+        {
+            var chip=archiveDetail;
+            Text(46,30,"MOD 归档 / 实例详情",28,White);
+            if(Button(1084,22,152,"返回",true,true,42)) { archiveDetail=null; return; }
+            Box(46,120,1190,490,Panel);
+            Text(76,150,chip.Name,34,Mint);
+            Text(76,220,"实例编号  "+chip.Serial,20,White);
+            Text(76,270,$"等级 {chip.Level}    存储 {chip.GB} GB    功耗 {chip.Watts} W",22,White);
+            Text(76,320,"所属 AI  "+saved.Builds[archiveOwner].AiId,20,Soft);
+            Text(76,370,chip.Equipped?"当前搭载":"未搭载",20,Soft);
+            Text(76,440,"实例只读；强化、压缩、优化及搭载仍通过合法整备操作。",18,Gold);
         }
 
         void SettingsView()

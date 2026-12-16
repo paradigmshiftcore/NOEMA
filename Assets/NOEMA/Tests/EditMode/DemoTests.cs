@@ -1,0 +1,184 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using NUnit.Framework;
+using NOEMA.Combat;
+using NOEMA.Dive;
+
+namespace NOEMA.Tests
+{
+    internal class DemoTests
+    {
+        static Battle Arena(params Mod[] mods)=>new Battle(42,5000,200,0,1000,1000,new HashSet<Mod>(mods));
+
+        [Test] public void SwordsAndSwitch()
+        {
+            var b=Arena();
+            Assert.False(b.Play(1));
+            Assert.AreEqual(4,b.Energy);
+            Assert.True(b.Play(0));
+            Assert.False(b.Play(0));
+            Assert.True(b.Swap());
+            Assert.AreEqual(3,b.Energy);
+            Assert.True(b.Swap());
+            Assert.True(b.Play(1));
+            Assert.AreEqual(3,b.Hits);
+            Assert.AreEqual(4895,b.Enemy);
+            Assert.False(b.Play(2) && b.Play(3));
+            Assert.AreEqual(0,b.Energy);
+        }
+
+        [Test] public void ShieldRecordsOnlyAbsorption()
+        {
+            var b=Arena();
+            b.Swap();
+            b.Play(0);
+            b.End();
+            Assert.AreEqual(150,b.Front.Resource);
+            Assert.AreEqual(950,b.Front.Hp);
+            for(int i=0;i<6;i++)
+            {
+                foreach(var p in b.Team)
+                    Assert.AreEqual(8,p.Hand.Concat(p.Draw).Concat(p.Discard).Concat(p.Exhaust).Select(c=>c.Id).Distinct().Count());
+                b.End();
+            }
+        }
+
+        [Test] public void HotLockCoversTwoFullTurns()
+        {
+            var b=Arena();
+            b.Front.Heat=92;
+            b.Play(0);
+            Assert.False(b.Play(1));
+            for(int i=0;i<2;i++)
+            {
+                b.End();
+                Assert.True(b.Front.Hand.All(c=>b.Block(c)=="冷却中"));
+            }
+            b.End();
+            Assert.True(b.Front.Hand.Any(c=>b.Block(c)==""));
+        }
+
+        [Test] public void EquippedEffectsAndCopy()
+        {
+            var b=Arena(Mod.Boost,Mod.Echo,Mod.Copy,Mod.Trim,Mod.Cool);
+            var cards=b.Front.Hand.Concat(b.Front.Draw).ToArray();
+            Assert.False(cards.Any(c=>c.Code==5));
+            Assert.AreEqual("生成 3 把飞剑",cards.Single(c=>c.Id==8).Info);
+            b.Play(0);
+            b.Play(1);
+            Assert.AreEqual(7,b.Hits);
+            Assert.AreEqual(51,b.Front.Heat);
+        }
+
+        internal static void Win(Expedition e,bool claim=false)
+        {
+            int limit=150;
+            while(e.Fight!=null && --limit>0)
+            {
+                var b=e.Fight;
+                for(int i=0;i<2 && e.Fight!=null;i++)
+                {
+                    if(b.Active!=i && !e.Act("swap")) continue;
+                    foreach(int code in i==0?new[]{0,0,1}:new[]{7,8,7,11,6})
+                    {
+                        if(e.Fight==null) break;
+                        var card=b.Front.Hand.FirstOrDefault(c=>c.Code==code && b.Block(c)=="");
+                        if(card!=null) Assert.True(e.Act("play"+card.Id));
+                    }
+                }
+                if(e.Fight!=null) Assert.True(e.Act("end"));
+            }
+            Assert.Greater(limit,0);
+            Assert.AreEqual(3,e.Offers.Count);
+            Assert.True(e.Act(claim?"claim/0/1":"take0"));
+            Assert.False(e.Act("take0"));
+        }
+
+        [TestCase(42u,false)]
+        [TestCase(0u,true)]
+        [TestCase(123u,true)]
+        public void FullDive(uint seed,bool branching)
+        {
+            var e=new Expedition(seed,branching,0);
+            for(int i=0;i<7;i++)
+            {
+                Assert.True(e.Act(i+"a"));
+                if(e.Fight!=null)
+                {
+                    Assert.AreEqual(e.Hp[0],e.Fight.Team[0].Hp);
+                    Assert.AreEqual(e.Hp[1],e.Fight.Team[1].Hp);
+                    Assert.False(e.Act("chip0"));
+                    Win(e);
+                }
+                else if(e.At(Kind.Event)) Assert.True(e.Act("barrier"));
+                else
+                {
+                    if(e.At(Kind.Repair))
+                    {
+                        Assert.False(e.Act("chip0"));
+                        int n=e.Hp[0]<1000?0:1;
+                        int before=e.Hp[n];
+                        if(before<1000)
+                        {
+                            Assert.True(e.Act("fix"+n));
+                            Assert.AreEqual(Math.Min(1000,before+300),e.Hp[n]);
+                            Assert.False(e.Act("fix"+n));
+                        }
+                    }
+                    else
+                    {
+                        Assert.False(e.Act("fix0"));
+                        Assert.True(e.Act("chip0"));
+                        Assert.False(e.Chips[0].Equipped);
+                        Assert.True(e.Act("chip0"));
+                        Assert.True(e.Chips[0].Equipped);
+                        Assert.LessOrEqual(e.Power,96);
+                    }
+                    Assert.True(e.Act("leave"));
+                }
+            }
+            Assert.AreEqual(Phase.Victory,e.Run.Status);
+            Assert.GreaterOrEqual(e.Wins,3);
+            Assert.False(e.Act("0a"));
+        }
+
+        [Test] public void DefeatAndRestart()
+        {
+            var e=new Expedition(42,false,1);
+            e.Act("0a");
+            for(int i=0;i<50 && !e.Finished;i++) Assert.True(e.Act("end"));
+            Assert.AreEqual(Phase.Defeat,e.Run.Status);
+            Assert.False(e.Act("end"));
+            Assert.True(new Expedition(42,false,0).Act("0a"));
+        }
+
+        [Test] public void ResumeMidFightAndRecoverBackup()
+        {
+            string file=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".save");
+            try
+            {
+                var slot=new SaveSlot(file);
+                var e=new Expedition(42,false,0);
+                e.Act("0a");
+                e.Act("play0");
+                slot.Write(e);
+                e.Act("end");
+                slot.Write(e);
+                var loaded=slot.Load(out var notice);
+                Assert.AreEqual("",notice);
+                Assert.AreEqual(e.Run.RunId,loaded.Run.RunId);
+                Assert.AreEqual(e.Fight.Front.Hp,loaded.Fight.Front.Hp);
+                CollectionAssert.AreEqual(e.Fight.Front.Hand.Select(c=>c.Id),loaded.Fight.Front.Hand.Select(c=>c.Id));
+                File.WriteAllText(file,"bad");
+                var backup=slot.Load(out notice);
+                Assert.AreEqual(3,backup.Fight.Front.Resource);
+                Assert.IsNotEmpty(notice);
+            }
+            finally { File.Delete(file); File.Delete(file+".bak"); }
+        }
+    }
+}
+
+

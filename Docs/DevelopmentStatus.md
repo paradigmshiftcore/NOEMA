@@ -1,0 +1,86 @@
+# NOEMA 开发进度 · Demo 06
+更新于 2026-12-16。Windows 试玩入口为 [NOEMA.exe](../Builds/Windows/NOEMA.exe)。
+
+**全项目功能覆盖 57.5%（23/40） · 深潜核心 G0–G3 覆盖 90%（18/20） · 其余 17 项待完成**
+
+依据 NOEMA_Development.md 第 6 节，将每个阶段归纳成 5 项。下表每个分号分隔的项目算 1 项，达到试玩目标计 1，部分完成和未开始均计 0。各项等权，未按预计工时加权。比例用于跟踪功能范围，不代表正式验收、工期或质量。后续版本沿用这份清单，范围变化时另行注明。
+
+| 阶段 | 覆盖率 | 已完成或可试玩 | 尚未完成（含部分实现） |
+|---|---:|---|---|
+| G0 工程基础 | 100% · 5/5 | 工程与目录；程序集隔离；启动场景；随机与日志；测试框架 | 无 |
+| G1 深潜骨架 | 100% · 5/5 | 测试意识域与出战；固定路线；种子分支；节点状态与权限；报告和重开 | 无，更多意识域计入 G6 |
+| G2 双人战斗 | 80% · 4/5 | 牌堆循环与费用；意图、目标与胜败；温度、死亡与切换；白夜和艾吉斯协议 | 通用事件父链、预算与完整追踪 |
+| G3 深潜闭环 | 80% · 4/5 | 三选一与待归档；修复、重构与首发调整；七种基础 MOD 与预算校验；本地续局与胜败路线 | 区域专属掉落和深度门槛 |
+| G4 构筑工具 | 60% · 3/5 | 实例、兼容与可逆结构；强化、优化与压缩试玩；全局效果与构筑试战 | 四阶段编译及正式演化规则；无代码内容编辑与验证工具 |
+| G5 局外管理 | 20% · 1/5 | 跨局持久化与权限 | HOME；Frame 详情和换绑；AI 档案与记忆（已有个人归档，缺记忆）；研究与道具 |
+| G6 内容扩展 | 0% · 0/5 | 当前双角色计入 G2 | NYX；ECHO；IRIS；VERA；多意识域、深度记录与剧情 |
+| G7 表现与设备 | 20% · 1/5 | PC 战斗界面、头像目标与拖牌 | 正式角色、场景与卡图；动画和音效；移动触控与安全区；实机性能与稳定性 |
+
+**验收状态**　G0 有完整基础验证记录。G1–G4 有实现与局部证据，尚未逐条完成技术文档全部验收。G5–G7 尚未通过。当前 39 项 EditMode 和 1 项 PlayMode 全部通过，详见 [EditMode](../Logs/EditMode.xml)、[PlayMode](../Logs/PlayMode.xml) 和 [构建日志](../Logs/Build.log)。测试数量单独统计。
+
+## Demo 06 本次交付
+- 奖励页选择 MOD 后点人物卡，写入该人物绑定的 AI。显示容量变化、兼容性与接收人，双满时可回收为数据。归档不自动搭载。新开局试用件不占归档空间。旧存档保留原局预算规则。
+- AI-07 和 AI-01 的归档奖励、独立实例强化及培养记录跨局保存。与当前探索共用一个原子存档及备份。只有一个进行中的路线，重开替换路线。现为固定绑定，无自由换绑。试用件、搭载方案、材料和硬件改造不跨局。
+- 深渊无预设终层，每 7 层一场首领，结算后入口可继续或回归。保留最深记录；每轮敌人完整度增加 45，攻击增加 3，数值为试玩设定。单敌攻击牌可上拖到战场空白处，不覆盖错误头像目标。
+- Runtime/Dive/AiArchive.cs、Expedition、SaveSlot、Workshop，Combat/Loadout、Battle，Presentation/ArchivePanel 和相关面板。Tests/EditMode/ArchiveTests、CombatInputWindow 等覆盖两人归档、重复领取、失败重开、首领分支、读档进入第八层和拖牌输入。Unity 6000.2.9f1 同源副本 Test-G0.ps1 通过，39 EditMode + 1 PlayMode，DemoBuilder.Build 成功，已核对交付 DLL。未手动逐屏验证本版 UI，也未做超长局压力测试。
+
+## Demo 05 历史交付
+- 起手与卡组页可分别调整两人首回合三张固定牌，其余两张随机。剔除卡自动跳过，生成的副本只参与随机抽牌。战斗中可查看双方队员的手牌、抽牌堆、弃牌堆和消耗区。排序不透露后续抽取顺序。
+- 重构站硬件升级按文档原型成本每级 40 元件。试玩暂定普通胜利 +40、高危 +80，全队共享。每项每人本局最多 3 级，供电 +30 W、耐热 +10°C、散热 +5°C、完整度上限 +200、飞剑上限 +3 或冲击上限 +100。提高上限不会修复当前伤势。
+- 变更涉及 Runtime/Combat 的 Battle、Loadout，Runtime/Dive 的 Expedition、Workshop，Presentation 的 DeckPanel、WorkshopPanel、RoutePanel、DivePanel、BattlePanel。Tests/EditMode/HardwareTests.cs 覆盖独立起手、剔除、权限、硬件预算、温度、资源上限及跨存档重放。
+- Unity 6000.2.9f1 同源副本执行 Test-G0.ps1 和 DemoBuilder.Build，退出码均为 0，交付 DLL 哈希匹配。尚未手动逐屏验证新增界面。
+- 下一优先项为 G2 事件链验证、G3 区域掉落限制和新增界面操作回归。
+
+## 历史版本与验收记录
+以下内容按当时状态保留，当前进度以顶部表格为准。
+
+### G0 初始化记录
+
+初始目录为空，资料包无工程、Git、场景、Prefab 或测试。使用本机 Unity 6000.2.9f1、内置渲染管线和 Unity Test Framework 1.6.0。参考图保留在 Assets 外。
+
+## 启动
+打开 Assets/NOEMA/Scenes/Bootstrap.unity 后按 Play。选中 NOEMA 对象，在 Bootstrap 组件修改 Seed 后重新运行。Replay seed 重置，Next batch 继续，Next seed 换种子。Console 搜索 [NOEMA/G0]。Tools/NOEMA/工程检查 可定位目录并验证工程。
+
+## 实现和验证
+Assets/NOEMA 下 Runtime/Core/SeedStream.cs、Runtime/Presentation/Bootstrap.cs、Editor/Foundation.cs、Content、Scenes、Tests 及四个 asmdef。Packages 和 ProjectSettings 位于根目录。
+- Unity -batchmode -nographics -projectPath H:\game\NOEMA -quit -executeMethod NOEMA.Editor.Foundation.Initialize -logFile H:\game\NOEMA\Logs\init.log 退出 0。编译、目录、首场景和 Player 程序集检查通过。
+- 关闭编辑器后在项目目录执行 .\Test-G0.ps1。Logs/EditMode.log 和 EditMode.xml 退出 0，5/5。StreamTests 验证种子 42 得到 24 56 31 17 59 85 67 22，边界种子重放、恢复、非法上限不改变状态。
+- Logs/PlayMode.log 和 PlayMode.xml 退出 0，1/1。StartupTests 连续加载场景两次，入口唯一、相机存在、序列一致。
+- 无图形模式未验证按钮点击及画面。未构建独立 Player。无新增美术或正式玩法假设。
+
+下一项 G1 固定深潜地图，验证相邻节点、重复进入和 Boss 可达性。
+
+## G1-01 深潜骨架 · 自动测试通过，界面待手动验证
+Bootstrap 默认进入 G1。打开 Scenes/Bootstrap.unity，按 Ctrl+P，选择机体与路线，点击开始深潜，再点青色节点。模拟胜利或完成节点推进到首领，模拟失败提前出报告。返回出战准备可重开。播放前勾选 NOEMA 对象的 Diagnostics 可使用旧入口。Tools/NOEMA/区域地图 可预览种子分支。
+新增 Runtime/Dive/Dive.cs、Runtime/Presentation/DivePanel.cs、Editor/RoutePreview.cs、Tests/EditMode/DiveTests.cs，修改 Bootstrap.cs。
+Unity 6000.2.9f1，工程副本运行 .\Test-G0.ps1，EditMode 8/8，PlayMode 1/1，均退出 0。结果在 Logs/EditMode.xml、PlayMode.xml 及对应日志。固定路线、32 个种子的全部分支、重复结算、失败重开通过。PlayMode 仅覆盖场景重载和启动，未模拟鼠标。
+仅测试意识域、深度 01、单机体。无锚点、正式战斗、节点效果及存档。下一步验证界面后接入 G2 战斗。
+
+## 2026-12-16 · Windows Demo 01 · 可玩版本
+使用 Builds/Windows/NOEMA.exe，保留整个目录。编辑器打开 Assets/NOEMA/Scenes/Bootstrap.unity 按 Play，关闭 Diagnostics。Tools/NOEMA/构建 Windows Demo 可重新打包。旧 G1 模拟胜败按钮已移除。
+- Runtime/Combat/Battle.cs 实现两套六指令、牌堆、切换、伤害、过热、首领和七种 MOD。Runtime/Dive/Expedition.cs 管理战斗、奖励、维修、整备和结算。Dive.cs 允许恢复 RunId。SaveSlot.cs 写入 v1 操作记录及校验和，以备份回退。Runtime/Presentation 的 DivePanel、BattlePanel、RoutePanel 提供中文操作界面。
+- Demo 暂定共享 4 Wh、每人 8 张初始牌抽 5 张、首轮保证基础组合、35°C 起始、100°C 过热。白夜采用 7.10 每剑 35 伤害。首发可调，两人固定，单敌方。修复可重启停机机体。七类 MOD 仅强化白夜，固定目标，32 GB、基础 60 W、上限 96 W。局末清空，无跨局继承。只提供一个测试意识域和深度。以上参数供试玩。
+- 存档为 Application.persistentDataPath 下 noema-demo-v1.save，附 .bak。重放依赖规则版本，未来改变规则需迁移或另开版本。无云同步。
+- 在 H:\game\.g1check 同源副本运行 .\Test-G0.ps1，Unity 6000.2.9f1 EditMode 17/17、PlayMode 1/1，退出码均为 0。详见 Logs/EditMode.xml、PlayMode.xml。Tests/EditMode/DemoTests.cs 覆盖固定 42、分支 0 与 123 完整通关，战败重开，战斗中恢复与损坏备份，过热、护盾、牌堆、奖励和节点权限。PlayMode 验证启动重载。
+- Unity -batchmode -nographics -quit -projectPath H:\game\.g1check -executeMethod NOEMA.Editor.DemoBuilder.Build 退出 0，Logs/Build.log 结果 Success。实际启动交付目录 EXE，验证中文、固定路线、第一场连续生成两次再释放，6 次命中共 210，敌人余 90，保存返回出现继续入口。未手动逐屏通关。
+- 当前是可玩演示。G2/G3 尚未逐条验收的部分包括通用事件追踪、内容编辑器、自由编队、回归后长期归档及更多协议边界。未制作正式美术、音效或移动版。
+
+## Demo 02 · 双手牌与目标拖动
+BattlePanel 复用 ArtReferences 的白夜 Battle_View、Portrait 和艾吉斯 Character_Sheet，运行时通过 Resources/Combat 读取。战场底图固定为白夜视角，头像、前排标记与敌人目标随选牌变化。每人最多五张牌。自身牌向上拖到战场非目标区域或自身头像，护盾与维修可指定存活队员，攻击仅对敌。无效拖动不消耗手牌电量，选牌引起的前排切换保留。旧 play 命令仍可读，新 cast 命令记录目标。
+Windows 交付位置 Builds/Windows/NOEMA.exe。构建副本输出到 Builds/Release 后同步。Logs/Build.log Success，EditMode 22/22，PlayMode 1/1。TargetTests 验证对象校验，CombatInputTests 直接输入按下、移动、释放事件类型与坐标，覆盖切人、队友加盾、上拖自身、错误目标、攻击。独立 QA 存档实机检查了前一构建的战场与手牌显示，最终上拖空白处由自动测试验证。
+
+## Demo 03 · 人物与卡牌构筑试玩
+新深潜进入构筑页；旧存档仍按旧命令重放。每个新局使用两组固定 AI 与机体，初始四件为试用配置，非永久成长。架构、功耗增量、48 GB、每次战斗 140 / 高危 210 数据、4 种硬件模式与数值均为测试设定。判定优先采用 GDD 第 16 章，7.5 兼容矩阵只用作试玩提案。暂不实现换体、长期继承、正式演化树、优化压缩概率或完整 G4 内容编辑器。
+- Runtime/Combat/Loadout.cs、Battle.cs 按原生槽位派生指令，结构副本无继承，白夜与艾吉斯分别处理增幅、追加、返电、热优化和战后修复。供电、耐热和散热改造直接影响战斗或搭载预算。
+- Runtime/Dive/Workshop.cs、Expedition.cs 处理权限、按 AI 归档、架构限制、推荐搭载、掉落实例、强化与确定性重放。出战后锁定架构；重构可改造和强化，修复不可编辑。强化满级 10，失败扣费累计 5 个百分点，成功清零，超供电拒绝。回归暂不保留本局配置。
+- Runtime/Presentation/WorkshopPanel.cs、DivePanel.cs、BattlePanel.cs、RoutePanel.cs 提供出战、地图只读与重构入口。Tools/NOEMA/机体构筑预览（Editor/BuildPreview.cs）在独立会话中试算。
+- Unity 6000.2.9f1 同源测试目录 H:\game\.g1check 运行 .\Test-G0.ps1，EditMode 30/30，PlayMode 1/1，退出 0。Tests/EditMode/WorkshopTests.cs 覆盖四套架构首战、双角色实效、结构还原、非法权限、预算、强化失败补偿、读档后通关。Logs/EditMode.xml、PlayMode.xml。PlayMode 为启动测试，新页面尚未手动逐项验收。
+- 执行 NOEMA.Editor.DemoBuilder.Build，退出 0，Logs/Build.log Success。构建副本输出 Builds/Release，再同步到 NOEMA/Builds/Windows。
+
+## Demo 04 · 试战、AI 培养和 MOD 优化压缩
+- Runtime/Combat/Battle.cs、Loadout.cs 与 Runtime/Dive/Expedition.cs、Workshop.cs 共享战斗命令，独立试战使用当前构筑、两台满状态机体、900 完整度训练目标。试战不消耗数据、不推进地图、不覆盖正式战斗，返回后保留原有伤势。统计出牌、有效伤害与实际抵挡。
+- Runtime/Presentation/TrainingPanel.cs、WorkshopPanel.cs、DivePanel.cs、BattlePanel.cs 新增出战和重构试战入口、重构培养面板与试战结算。Editor/BuildPreview.cs 读取实际容量。
+- 沿用 GDD 原型成本。每个 AI 扩容 +8 GB 花费 60 数据，基础功耗 −5 W、攻击 +5% 各 80 数据。试玩每项上限 3 次，伤害按单次指令合计向下取整。已归档实例优化 50 数据最多降低 3 W，压缩 40 数据降低 1 GB，最低 1 W、1 GB。两项试玩暂定必成，非正式概率设计。仅本局有效。
+- Tests/EditMode/TrainingTests.cs 验证权限、试战隔离、伤害加成、统计、预算下限、材料不足、重放恢复。Unity 6000.2.9f1 同源副本执行 Test-G0.ps1，EditMode 34/34、PlayMode 1/1，退出均为 0，详见 Logs 下对应 XML。DemoBuilder.Build 成功，Logs/Build.log，已核对交付 DLL 哈希。新版界面未逐屏手动验收。
+
+

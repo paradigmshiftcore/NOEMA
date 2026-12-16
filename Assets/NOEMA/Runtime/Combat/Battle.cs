@@ -1,0 +1,274 @@
+using System;
+using System.Collections.Generic;
+using NOEMA.Core;
+
+namespace NOEMA.Combat
+{
+    internal enum Mod { Boost, Echo, Copy, Trim, Regen, Cool, Power }
+    internal sealed class Chip
+    {
+        internal static readonly string[] Names = {"数量增幅","递归释放","指令复制","指令剔除","自我修复","热优化","能源回收"};
+        internal static readonly string[] Info = {"主剑影生成额外生成 2 把","主万象归一追加 50% 剑击","复制一张无强化的剑影生成","移除一张回收协议","白夜每次胜利恢复 50 完整度","主万象归一温升减半","回收协议返 1 Wh，每回合至多两次"};
+        internal readonly Mod Type;
+        internal string Key;
+        internal bool Stored, Equipped;
+        internal int Owner=-1, Target=-1, Level=1, Pity, Serial, Roll;
+        internal bool Structural=>Type==Mod.Copy || Type==Mod.Trim;
+        internal int Value=>Level-1+Roll;
+        internal int Rate=>Level>=10?0:Math.Min(100,new[]{100,95,85,75,60,45,30,20,10}[Level-1]+Pity);
+        internal int Cost=>Level>=10?0:new[]{50,80,120,180,260,360,500,700,1000}[Level-1];
+        internal Chip(Mod type) => Type=type;
+        internal int Compressed,Optimized;
+        internal int GB => new[]{3,8,10,5,4,4,5}[(int)Type]-Compressed;
+        internal int Watts => new[]{8,16,12,6,12,8,8}[(int)Type]+Level-1-Optimized;
+        internal string Name => Names[(int)Type];
+        internal string Detail => Info[(int)Type];
+    }
+
+    internal sealed class Card
+    {
+        internal readonly int Id, Code, Cost;
+        internal int Heat, Extra, Repeat, Refund;
+        internal string Effects="";
+        internal string Description=>Info+(Effects==""?"":"   "+Effects);
+        internal readonly string Name, Info;
+        internal Card(int id,int code,bool boost,bool echo,bool cool,bool power)
+        {
+            Extra=boost?2:0; Repeat=echo?50:0; Refund=power && code==5?1:0;
+            Id=id;
+            Code=code;
+            Name=new[]{"剑影生成","万象归一","递归剑式","剑影护体","无限剑域","回收协议","防御协议","反制执行","冲击解析","装甲重构","紧急散热","重装打击"}[code];
+            Cost=new[]{1,2,1,1,2,0,1,1,1,1,0,1}[code];
+            Heat=new[]{8,cool?8:15,12,5,20,-10,8,12,8,5,-15,8}[code];
+            Info=new[]{boost?"生成 5 把飞剑":"生成 3 把飞剑",echo?"全释放，每剑 35\n追加一半剑击":"释放所有飞剑\n每把造成 35 伤害","下次释放后\n保留一半飞剑","消耗 3 剑\n获得 150 护盾","本回合每生成 3 剑\n额外生成 1 剑 · 消耗",power?"消耗 2 剑\n返还 1 Wh":"消耗 2 剑\n降低温度","获得 150 护盾","清空冲击\n造成等量伤害","记录 100 冲击","消耗 50 冲击\n修复目标 100","立即降温 15°C","造成 80 伤害"}[code];
+        }
+    }
+
+    internal sealed class Pilot
+    {
+        internal int DamageDealt,Blocked,CardsPlayed;
+        internal int MaxHp=1000,ResourceMax;
+        internal int Hp, Heat=35, Shield, Resource, LockedUntil, Refunds, Generated;
+        internal bool Recursive, Field;
+        internal int Limit=100, Dissipation=12, AttackBonus;
+        internal readonly List<Card> Hand=new List<Card>(), Draw=new List<Card>(), Discard=new List<Card>(), Exhaust=new List<Card>();
+        internal readonly bool Rei;
+        internal Pilot(bool rei,int hp,HashSet<Mod> mods,Loadout build=null)
+        {
+            Rei=rei;
+            ResourceMax=rei?12:500;
+            Hp=hp;
+            if(build!=null)
+            {
+                AttackBonus=build.AttackBonus;
+                Limit=build.Limit;
+                Dissipation=build.Cooling;
+                MaxHp=build.MaxHp;
+                ResourceMax=build.ResourceMax;
+                var cards=build.Deck();
+                foreach(int id in build.Opening())
+                {
+                    var opening=cards.Find(c=>c.Id==id);
+                    Draw.Add(opening);
+                    cards.Remove(opening);
+                }
+                Draw.AddRange(cards);
+                return;
+            }
+            var codes=rei ? new[]{0,1,0,2,3,4,5,1} : new[]{6,7,8,9,10,11,6,11};
+            for(int i=0;i<codes.Length;i++)
+            {
+                if(rei && i==6 && mods.Contains(Mod.Trim)) continue;
+                Draw.Add(new Card(i,codes[i],i==0 && mods.Contains(Mod.Boost),i==1 && mods.Contains(Mod.Echo),
+                    i==1 && mods.Contains(Mod.Cool),mods.Contains(Mod.Power)));
+            }
+            if(rei && mods.Contains(Mod.Copy)) Draw.Add(new Card(8,0,false,false,false,false));
+        }
+
+        internal void Deal(IRandomSource rng,bool first)
+        {
+            Discard.AddRange(Hand);
+            Hand.Clear();
+            if(Hp==0) return;
+            while(Hand.Count<5)
+            {
+                if(Draw.Count==0)
+                {
+                    Draw.AddRange(Discard);
+                    Discard.Clear();
+                }
+                if(Draw.Count==0) break;
+                int index=first && Hand.Count<3 ? 0 : rng.Next(Draw.Count);
+                Hand.Add(Draw[index]);
+                Draw.RemoveAt(index);
+            }
+        }
+    }
+
+    // Demo 规则：单目标，共享电量，敌方攻击前排，护盾在敌方行动后清空。
+    internal sealed class Battle
+    {
+        readonly SeedStream rng;
+        readonly HashSet<Mod> mods;
+        readonly int attack;
+        internal readonly int MaxHp;
+        internal readonly Pilot[] Team;
+        internal int Enemy {get;private set;}
+        internal int Turn {get;private set;}=1;
+        internal int Energy {get;private set;}=4;
+        internal int Active {get;private set;}
+        internal Pilot Front => Team[Active];
+        internal bool Over => Enemy==0 || (Team[0].Hp==0 && Team[1].Hp==0);
+        internal int Intent => attack + (Turn%3==0 ? 65 : Turn%3==2 ? 25 : 0) + 10*((Turn-1)/4);
+        internal string Log {get;private set;}
+        internal int Hits {get;private set;}
+
+        internal Battle(uint seed,int hp,int damage,int lead,int rei,int aegis,HashSet<Mod> effects,int initialShield=0,Loadout[] builds=null)
+        {
+            mods=effects;
+            rng=new SeedStream(seed);
+            MaxHp=Enemy=hp;
+            attack=damage;
+            Team=new[]{new Pilot(true,rei,mods,builds?[0]),new Pilot(false,aegis,mods,builds?[1])};
+            Active=Team[lead].Hp>0 ? lead : 1-lead;
+            Front.Shield=initialShield;
+            foreach(var p in Team) p.Deal(rng,true);
+            Log="先生成飞剑再释放，或让艾吉斯防御后反击。";
+        }
+
+        internal bool Execute(string cmd)
+        {
+            var parts=cmd.Split('/');
+            if(parts.Length==3 && parts[0]=="cast" && int.TryParse(parts[1],out int id) && int.TryParse(parts[2],out int target) && target>=0)
+                return Play(id,target);
+            if(cmd=="swap") return Swap();
+            if(cmd=="end") return End();
+            return cmd.StartsWith("play") && int.TryParse(cmd.Substring(4),out var card) && Play(card);
+        }
+
+        internal bool Swap()
+        {
+            if(Over || Team[1-Active].Hp<=0) return false;
+            Active=1-Active;
+            Log="已切换前排，剩余电量由两人共享。";
+            return true;
+        }
+
+        internal int EnemyCount=>Enemy>0?1:0;
+        internal const int EnemyTarget=2;
+        internal static bool Attack(Card c) => c.Code==1 || c.Code==7 || c.Code==11;
+        internal static bool Support(Card c) => c.Code==3 || c.Code==6 || c.Code==9;
+
+        internal bool Accepts(Card c,int target)
+        {
+            if(c==null || !Front.Hand.Contains(c)) return false;
+            if(Attack(c)) return target==EnemyTarget;
+            if(target<0 || target>=Team.Length || Team[target].Hp<=0) return false;
+            if(c.Code==9 && Team[target].Hp>=Team[target].MaxHp) return false;
+            return Support(c) || target==Active;
+        }
+
+        internal string Block(Card c) => Block(c,Active);
+        internal string Block(Card c,int owner)
+        {
+            var p=Team[owner];
+            if(Over || p.Hp<=0 || !p.Hand.Contains(c)) return "不可用";
+            if(p.LockedUntil>=Turn) return "冷却中";
+            if(Energy<c.Cost) return "电量不足";
+            switch(c.Code)
+            {
+                case 0: if(p.Resource>=p.ResourceMax) return "飞剑已满"; break;
+                case 1: if(p.Resource==0) return "需要飞剑"; break;
+                case 2: if(p.Recursive) return "已生效"; break;
+                case 3: if(p.Resource<3) return "需要 3 剑"; break;
+                case 5: if(p.Resource<2) return "需要 2 剑"; break;
+                case 7: if(p.Resource==0) return "需要冲击"; break;
+                case 9: if(p.Resource<50 || Array.TrueForAll(Team,t=>t.Hp==0 || t.Hp==t.MaxHp)) return "需损伤及 50 冲击"; break;
+            }
+            return "";
+        }
+
+        internal bool Play(int id,int target=-1)
+        {
+            var p=Front;
+            var c=p.Hand.Find(item=>item.Id==id);
+            if(c==null || Block(c)!="") return false;
+            if(target==-1) target=Attack(c)?EnemyTarget:Active;
+            if(!Accepts(c,target)) return false;
+            var recipient=target==EnemyTarget?null:Team[target];
+            p.CardsPlayed++;
+            Energy-=c.Cost;
+            p.Hand.Remove(c);
+            (c.Code==4 ? p.Exhaust : p.Discard).Add(c);
+            int damage=0;
+            Hits=0;
+            switch(c.Code)
+            {
+                case 0:
+                    int count=3+c.Extra;
+                    int extra=p.Field?(p.Generated+count)/3-p.Generated/3:0;
+                    p.Generated+=count;
+                    p.Resource=Math.Min(p.ResourceMax,p.Resource+count+extra);
+                    break;
+                case 1:
+                    // Only original blades trigger follow-ups. No recursive dispatch.
+                    Hits=p.Resource+p.Resource*c.Repeat/100;
+                    damage=Hits*35;
+                    p.Resource=p.Recursive?p.Resource/2:0;
+                    p.Recursive=false;
+                    break;
+                case 2: p.Recursive=true; break;
+                case 3: p.Resource-=3; recipient.Shield+=150; break;
+                case 4: p.Field=true; p.Generated=0; break;
+                case 5:
+                    p.Resource-=2;
+                    
+                    break;
+                case 6: recipient.Shield+=150+c.Extra; break;
+                case 7: damage=p.Resource+p.Resource*c.Repeat/100; p.Resource=0; break;
+                case 8: p.Resource=Math.Min(p.ResourceMax,p.Resource+100); break;
+                case 9: p.Resource-=50; recipient.Hp=Math.Min(recipient.MaxHp,recipient.Hp+100); break;
+                case 11: damage=80; break;
+            }
+            if(c.Refund>0 && p.Refunds<2) { p.Refunds++; Energy+=c.Refund; }
+            damage=damage*(100+p.AttackBonus)/100;
+            p.DamageDealt+=Math.Min(Enemy,damage);
+            Enemy=Math.Max(0,Enemy-damage);
+            p.Heat=Math.Max(0,p.Heat+c.Heat);
+            if(p.Heat>=p.Limit) p.LockedUntil=Turn+2;
+            Log=c.Name+"   /   "+(damage>0 ? (Hits>0?$"{Hits} 次命中   ·   ":"")+$"造成 {damage} 伤害" : c.Info.Replace("\n","，"));
+            if(Support(c)) Log+=(recipient.Rei?"  →  白夜":"  →  艾吉斯");
+            if(p.LockedUntil>=Turn) Log+="    过热！切换机体或等待冷却";
+            return true;
+        }
+
+        internal bool End()
+        {
+            if(Over) return false;
+            var target=Front;
+            int absorbed=Math.Min(Intent,target.Shield);
+            target.Blocked+=absorbed;
+            if(!target.Rei) target.Resource=Math.Min(target.ResourceMax,target.Resource+absorbed);
+            target.Hp=Math.Max(0,target.Hp-Intent+absorbed);
+            Log=$"敌方攻击 {Intent}   /   护盾吸收 {absorbed}   /   损失 {Intent-absorbed} 完整度";
+            if(target.Hp==0) Active=1-Active;
+            if(Over) return true;
+            Turn++;
+            Energy=4;
+            foreach(var p in Team)
+            {
+                p.Shield=p.Generated=p.Refunds=0;
+                p.Field=false;
+                p.Heat=Math.Max(0,p.Heat-(p.LockedUntil>=Turn-1?30:p.Dissipation));
+                p.Deal(rng,false);
+            }
+            return true;
+        }
+    }
+}
+
+
+
+
+
+

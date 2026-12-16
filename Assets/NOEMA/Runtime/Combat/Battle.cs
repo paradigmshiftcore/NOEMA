@@ -278,9 +278,11 @@ namespace NOEMA.Combat
     internal sealed class CombatTrace
     {
         internal readonly int Id, Parent, Depth, Turn, Source, Target, CardId, Energy, Heat, Resource, EnemyHp;
+        internal readonly int Cause;
         internal readonly string Kind;
-        internal CombatTrace(int id,int parent,int depth,int turn,int source,int target,int cardId,string kind,int energy,int heat,int resource,int enemyHp)
+        internal CombatTrace(int id,int parent,int depth,int turn,int source,int target,int cardId,string kind,int energy,int heat,int resource,int enemyHp,int cause=0)
         {
+            Cause=cause;
             Id=id; Parent=parent; Depth=depth; Turn=turn; Source=source; Target=target;
             CardId=cardId; Kind=kind; Energy=energy; Heat=heat; Resource=resource; EnemyHp=enemyHp;
         }
@@ -294,6 +296,7 @@ namespace NOEMA.Combat
         readonly int attack;
         internal readonly int MaxHp;
         internal readonly Pilot[] Team;
+        internal readonly StatusSet EnemyStatuses=new StatusSet();
         internal int Enemy {get;private set;}
         internal int Turn {get;private set;}=1;
         internal int Energy {get;private set;}=4;
@@ -324,7 +327,7 @@ namespace NOEMA.Combat
         internal int EffectsExecuted {get;private set;}
         internal const int MaxEventDepth=4;
         internal const int TraceLimit=4096;
-        int Record(string kind,int source,int target,int cardId,int parent=0)
+        int Record(string kind,int source,int target,int cardId,int parent=0,int cause=0)
         {
             if(parent==0)
             {
@@ -349,7 +352,7 @@ namespace NOEMA.Combat
             remaining--;
             var p=Team[source==EnemyTarget?target:source];
             int id=++sequence;
-            var entry=new CombatTrace(id,parent,depth,Turn,source,target,cardId,kind,Energy,p.Heat,p.Resource,Enemy);
+            var entry=new CombatTrace(id,parent,depth,Turn,source,target,cardId,kind,Energy,p.Heat,p.Resource,Enemy,cause);
             trace.Add(entry);
             if(!resolvingReactions && reactions.Count>0) reactionEvents.Add(entry);
             return id;
@@ -469,7 +472,9 @@ namespace NOEMA.Combat
             foreach(var grant in result.StatusGrants)
             {
                 var receiver=grant.ToRecipient?(target==EnemyTarget?null:Team[target]):p;
-                if(receiver!=null && receiver.Hp>0)
+                if(grant.ToRecipient && target==EnemyTarget && Enemy>0)
+                    EnemyStatuses.Add(grant.Key,grant.Amount,grant.Cap,Turn,grant.Lifetime,grant.Duration);
+                else if(receiver!=null && receiver.Hp>0)
                     receiver.Statuses.Add(grant.Key,grant.Amount,grant.Cap,Turn,grant.Lifetime,grant.Duration);
             }
             if(allowFeedback)
@@ -542,7 +547,7 @@ namespace NOEMA.Combat
                         int target=c.Rule.Target==TargetRule.Enemy?EnemyTarget:rule.Owner;
                         var recipient=target==EnemyTarget?null:p;
                         if(c.Rule.InjuredOnly && recipient!=null && recipient.Hp>=recipient.MaxHp) continue;
-                        int root=Record("ReactionCast",rule.Owner,target,c.Id);
+                        int root=Record("ReactionCast",rule.Owner,target,c.Id,cause:entry.Id);
                         automaticOwners.Add(rule.Owner);
                         Energy-=c.Cost;
                         Record("Cost",rule.Owner,target,c.Id,root);
@@ -599,6 +604,7 @@ namespace NOEMA.Combat
             ResolveReactions();
             if(Over) return true;
             Turn++;
+            EnemyStatuses.Expire(Turn);
             Energy=4;
             RefundedThisTurn=0;
             automaticOwners.Clear();

@@ -66,8 +66,30 @@ namespace NOEMA.Presentation
             return false;
         }
 
+        Battle reviewedFight;
+        void BattleSettlement()
+        {
+            var fight=game.LastFight;
+            Text(44,119,fight.Enemy==0?"战斗胜利 / 战斗报告":"战斗失败 / 战斗报告",32,fight.Enemy==0?Mint:Red,1100,52);
+            Text(44,185,$"战斗回合 {fight.Turn}    敌方损伤 {fight.MaxHp-fight.Enemy} / {fight.MaxHp}",21,White);
+            for(int i=0;i<2;i++)
+            {
+                var p=fight.Team[i]; int x=44+i*600;
+                Box(x,250,576,290,Panel);
+                Text(x+24,270,p.Frame.Name+" / "+p.Frame.Id,25,Accent(i));
+                Text(x+24,325,$"出牌次数 {p.CardsPlayed}    有效伤害 {p.DamageDealt}",20,White);
+                Text(x+24,375,$"抵挡伤害 {p.Blocked}",20,Soft);
+                Text(x+24,425,$"战斗结束完整度 {p.Hp} / {p.MaxHp}",20,White);
+                Bar(x+24,472,528,p.Hp,p.MaxHp,Mint);
+                Text(x+24,490,$"结算后完整度 {game.Hp[i]}",18,Soft);
+            }
+            if(Button(932,590,304,"继续",true)) { reviewedFight=fight; }
+        }
+
         void Rewards()
         {
+            if(game.LastFight!=null && reviewedFight!=game.LastFight && !game.At(Kind.Event))
+            { BattleSettlement(); return; }
             if(game.Modern) { ArchiveRewards(); return; }
             Text(44,122,game.At(Kind.Event)?"数据回收成功":"战斗胜利",32,Mint,1100,52);
             Text(44,199,"选择一枚 MOD 放入待归档区。仅在重构节点归档并搭载后生效，本局结束时清空。",18,Soft);
@@ -136,6 +158,8 @@ namespace NOEMA.Presentation
 
         void BossGate()
         {
+            if(game.LastFight!=null && reviewedFight!=game.LastFight)
+            { settlementOpen=true; BattleSettlement(); return; }
             Text(44,127,$"第 {game.Depth} 层    /    首领已击破",33,Mint,1110,58);
             Text(44,214,$"下一个首领    第 {game.Depth+7} 层      ·      历史最深   {game.BestDepth} 层",21,White);
             Text(44,288,Health(0)+"          "+Health(1),18,Sky);
@@ -147,6 +171,8 @@ namespace NOEMA.Presentation
 
         void Report()
         {
+            if(game.LastFight!=null && reviewedFight!=game.LastFight)
+            { settlementOpen=true; BattleSettlement(); return; }
             bool won=Run.Status==Phase.Victory;
             Text(44,119,"深潜报告    /    01",18,Soft);
             Text(44,183,won?"核心已击破，成功回归":"信号中断，深潜失败",38,won?Mint:Red,1100,62);

@@ -317,7 +317,7 @@ namespace NOEMA.Combat
             var result=new EffectResult();
             c.Rule.Apply(c,p,recipient,result);
             Hits=result.Hits;
-            int damage=Settle(c,p,result,Active,target,root,9,true);
+            int damage=Settle(c,p,result,Active,target,root,result.FollowUps.Count>0?9:0,true);
             // 自动指令不移动牌堆；每机体每回合一次，追加不得再次追加。
             foreach(var follow in result.FollowUps)
             {
@@ -328,7 +328,7 @@ namespace NOEMA.Combat
                 var autoRecipient=autoTarget==EnemyTarget?null:Team[autoTarget];
                 if(autoRecipient!=null && (autoRecipient.Hp<=0 ||
                     (follow.Rule.InjuredOnly && autoRecipient.Hp>=autoRecipient.MaxHp))) continue;
-                if(!budget.TryEnter(1)) break;
+                if(remaining<9 || !budget.TryEnter(1)) break;
                 automaticOwners.Add(Active);
                 Energy-=follow.Cost;
                 int automatic=Record("AutomaticEffect",Active,autoTarget,follow.Id,root);
@@ -361,7 +361,7 @@ namespace NOEMA.Combat
             {
                 // 保持总伤害的整数舍入规则；追加剑击不再触发追加。
                 int batch=Record("SwordBatch",owner,target,c.Id,effect);
-                int detailed=Math.Min(hits,Math.Max(0,remaining-4-reserve));
+                int detailed=Math.Min(hits,Math.Max(0,remaining-3-reserve));
                 for(int i=0;i<detailed;i++)
                 {
                     int hitDamage=(int)((long)damage*(i+1)/hits-(long)damage*i/hits);

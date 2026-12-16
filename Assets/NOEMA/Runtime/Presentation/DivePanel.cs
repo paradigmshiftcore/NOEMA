@@ -21,6 +21,11 @@ namespace NOEMA.Presentation
         int lead, homePage, homeFrame, archiveOwner, archiveOffset;
         bool settings;
         int researchTab, researchFrame;
+        bool regionBrowser;
+        int selectedRegion;
+        static readonly string[] RegionIds={"NULL","ECHO","DISORDER","SUBCONSCIOUS","REFLECTION","BEYOND"};
+        static readonly string[] RegionNames={"空白","残响","失序","潜识","镜相","彼端"};
+        static readonly string[] RegionThemes={"结构","递归","规则重写","触发","镜像","因果"};
         string archiveSearch="";
         int archiveFilter;
         Chip archiveDetail;
@@ -110,6 +115,12 @@ namespace NOEMA.Presentation
             float s=Mathf.Min(safe.width/1280f,safe.height/720f);
             GUI.matrix=Matrix4x4.TRS(new Vector3(safe.x+(safe.width-1280*s)/2,Screen.height-safe.yMax+(safe.height-720*s)/2,0),Quaternion.identity,Vector3.one*s);
             Box(0,0,1280,720,Ink);
+            if(regionBrowser)
+            {
+                RegionView();
+                GUI.matrix=old;
+                return;
+            }
             if(archiveDetail!=null)
             {
                 DrawArchiveDetail();
@@ -233,6 +244,33 @@ namespace NOEMA.Presentation
             }
             else Text(434,370,"尚无可读取的正式机体配置。",18,Soft);
             Text(434,548,"图鉴只读；不会改变 AI 绑定或当前存档。",16,Soft);
+        }
+
+        void RegionView()
+        {
+            Text(46,30,"深潜 / 区域图鉴",28,White);
+            if(Button(1084,22,152,"返回",true,true,42)) { regionBrowser=false; return; }
+            Box(44,83,1192,1,Edge);
+            for(int i=0;i<RegionIds.Length;i++)
+            {
+                int y=120+i*78;
+                if(Button(46,y,345,RegionNames[i]+" / "+RegionIds[i],selectedRegion==i,true,64)) selectedRegion=i;
+            }
+            Box(415,120,821,468,Panel);
+            Text(445,145,RegionNames[selectedRegion]+" / "+RegionIds[selectedRegion],32,Mint);
+            Text(445,210,"区域机制方向  "+RegionThemes[selectedRegion],22,White);
+            Text(445,260,"候选区域 · 正式深潜入口尚未开放",19,Gold);
+            Text(445,310,"AI 独立深度记录",22,White);
+            if(saved!=null && saved.Modern)
+                for(int i=0;i<2;i++)
+                {
+                    var ai=saved.Builds[i];
+                    int depth=saved.RegionBestDepth(ai.AiId,RegionIds[selectedRegion]);
+                    Text(445,350+i*44,ai.AiId+"    "+(depth>0?depth+" 层":"暂无记录"),20,Soft);
+                }
+            else Text(445,350,"尚无 AI 档案。",20,Soft);
+            Text(445,465,"区域掉落与深度门槛待正式配置。",18,Soft);
+            if(Button(445,520,320,"返回现有深潜路线",true)) regionBrowser=false;
         }
 
         void ResearchView()
@@ -374,6 +412,7 @@ namespace NOEMA.Presentation
                 if(Button(x+20,388,294,lead==i?"首发机体":"设为首发",lead==i)) lead=i;
             }
             Text(46,488,"航线选择",18,Mint);
+            if(Button(490,478,243,"区域图鉴",false,true,38)) regionBrowser=true;
             if(Button(46,538,196,"固定路线",!branches)) branches=false;
             if(Button(254,538,196,"种子分支",branches)) branches=true;
             if(Button(462,538,271,$"更换种子   /   {seed}")) seed++;

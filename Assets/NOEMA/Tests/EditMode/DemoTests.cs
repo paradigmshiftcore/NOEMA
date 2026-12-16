@@ -5,12 +5,46 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using NOEMA.Combat;
 using NOEMA.Dive;
+using NOEMA.Presentation;
 
 namespace NOEMA.Tests
 {
     internal class DemoTests
     {
         static Battle Arena(params Mod[] mods)=>new Battle(42,5000,200,0,1000,1000,new HashSet<Mod>(mods));
+
+        [Test] public void PresenterSnapshotsAndCommandsAreIndependent()
+        {
+            var b=Arena();
+            var commands=new List<string>();
+            var presenter=new BattlePresenter(commands.Add);
+            var snapshot=presenter.Read(b);
+            presenter.Swap();
+            presenter.EndTurn();
+            CollectionAssert.AreEqual(new[]{"swap","end"},commands);
+            Assert.AreEqual(0,b.Active);
+            Assert.AreEqual(1,snapshot.Turn);
+            Assert.True(b.Swap());
+            Assert.AreEqual(0,snapshot.Active);
+            Assert.AreEqual(1,presenter.Read(b).Active);
+        }
+
+        [Test] public void ArtAndLayoutProfilesPreserveDefaultGeometry()
+        {
+            var layout=UnityEngine.ScriptableObject.CreateInstance<UiLayoutProfile>();
+            var background=UnityEngine.ScriptableObject.CreateInstance<BackgroundArtProfile>();
+            try
+            {
+                Assert.AreEqual(new UnityEngine.Rect(8,8,56,56),layout.pauseButton);
+                Assert.AreEqual(35,background.height);
+                Assert.IsNull(new ArtProvider().Override<UnityEngine.Texture2D>("missing"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(layout);
+                UnityEngine.Object.DestroyImmediate(background);
+            }
+        }
 
         [Test] public void CombatTraceHasDeterministicParentsAndRejectsInvalidCommands()
         {

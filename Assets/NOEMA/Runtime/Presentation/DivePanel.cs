@@ -19,6 +19,9 @@ namespace NOEMA.Presentation
         Expedition game,saved;
         uint seed;
         int lead, homePage, homeFrame, archiveOwner, archiveOffset;
+        bool settings;
+        float masterVolume;
+        const string VolumeKey="NOEMA.Settings.MasterVolume";
         bool branches,confirm,help;
         string notice="",warning="";
         RunState Run=>game.Run;
@@ -26,6 +29,8 @@ namespace NOEMA.Presentation
         {
             slot=testSlot??new SaveSlot(Path.Combine(Application.persistentDataPath,"noema-demo-v1.save"));
             seed=initial;
+            masterVolume=Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey,1f));
+            AudioListener.volume=masterVolume;
             saved=slot.Load(out notice);
             if(saved!=null) seed=saved.Record.seed;
         }
@@ -84,6 +89,12 @@ namespace NOEMA.Presentation
             float s=Mathf.Min(safe.width/1280f,safe.height/720f);
             GUI.matrix=Matrix4x4.TRS(new Vector3(safe.x+(safe.width-1280*s)/2,Screen.height-safe.yMax+(safe.height-720*s)/2,0),Quaternion.identity,Vector3.one*s);
             Box(0,0,1280,720,Ink);
+            if(settings)
+            {
+                SettingsView();
+                GUI.matrix=old;
+                return;
+            }
             if((practice!=null || game?.Fight!=null) && !help)
             {
                 CombatView();
@@ -126,9 +137,10 @@ namespace NOEMA.Presentation
 
         void Home()
         {
-            string[] tabs={"深潜","AI 档案","Frame 图鉴","MOD 归档"};
+            string[] tabs={"深潜","AI 档案","Frame 图鉴","MOD 归档","设置"};
             for(int i=0;i<tabs.Length;i++)
-                if(Button(46+i*174,94,164,tabs[i],homePage==i,true,36)) homePage=i;
+                if(Button(46+i*174,94,164,tabs[i],homePage==i,true,36))
+                { if(i==4) settings=true; else homePage=i; }
             if(homePage==0)
             {
                 Setup();
@@ -218,6 +230,34 @@ namespace NOEMA.Presentation
             if(Button(46,598,150,"上一页",false,archiveOffset>0)) archiveOffset=Mathf.Max(0,archiveOffset-6);
             if(Button(208,598,150,"下一页",false,archiveOffset+6<items.Count)) archiveOffset+=6;
             Text(390,598,"只读归档；搭载操作仍在合法整备节点执行。",16,Soft);
+        }
+
+        void SettingsView()
+        {
+            Text(46,30,"N O E M A    /    设置",28,White);
+            if(Button(1084,22,152,"返回",true,true,42)) { settings=false; return; }
+            Box(44,83,1192,1,Edge);
+            Box(46,120,1190,220,Panel);
+            Text(70,142,"音频",28,Mint);
+            Text(70,205,"主音量",22,White);
+            float value=GUI.HorizontalSlider(new Rect(310,221,630,30),masterVolume,0f,1f);
+            Text(980,205,Mathf.RoundToInt(masterVolume*100)+"%",22,White);
+            if(!Mathf.Approximately(value,masterVolume)) SetVolume(value);
+            if(Button(70,270,170,"静音",masterVolume==0)) SetVolume(0);
+            if(Button(252,270,170,"恢复默认")) SetVolume(1);
+            Box(46,360,1190,220,Panel);
+            Text(70,382,"显示",28,Mint);
+            Text(70,445,$"当前分辨率  {Screen.width} × {Screen.height}",20,White);
+            Text(70,490,"安全区域适配已启用；界面按比例缩放。",18,Soft);
+            Text(46,650,"设置独立于深潜存档，不改变战斗状态。",16,Soft);
+        }
+
+        void SetVolume(float value)
+        {
+            masterVolume=Mathf.Clamp01(value);
+            AudioListener.volume=masterVolume;
+            PlayerPrefs.SetFloat(VolumeKey,masterVolume);
+            PlayerPrefs.Save();
         }
 
         void Setup()

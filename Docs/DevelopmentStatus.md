@@ -74,6 +74,12 @@
 - DemoTests.cs 新增 RewardGatesRequireRegionDepthAndCompatibility、RewardServicePreservesLegacyRandomSequence。未运行 Unity；无新增通过证据。无需 Inspector 配置。
 - G2 仍待正式验收，本切片仅为 G3 基础准备，不宣称跨门禁通过。下一步：可编辑区域规则与验证工具、测试区域接入及存档版本审计。覆盖率不变。
 
+## G3-Reward-02 · 预备切片 · UNVERIFIED
+- RewardService 增加 Validate/GenerateGated，拒绝重复规则、无效 MOD、候选不足；已拥有回退仅限合格池，不绕过区域/深度。
+- Editor/RewardSandbox.cs 与 .meta：Tools/NOEMA/Reward Sandbox，临时规则增删复制、勾选批量删除确认、筛选、区域/深度/seed、兼容与已拥有开关、验证及三选一预览。默认通用规则仅测试，不保存资产、不接入正式路线。
+- 新增 GatedRewardPreviewNeverFallsBackToLockedTypes、GatedRewardPreviewIsDeterministicAndRejectsInvalidRules。未运行 Unity，无新增通过证据。无需 Inspector 配置。
+- 手动验收：将 Echo 设为 ECHO 深度4，其他规则保持通用；深度3不得进入候选，深度4可进入；删除至不足3条应拒绝预览。当前无持久化配置资产、Undo 或正式区域接入；G2 验收及正式规则仍待确认。覆盖率不变。
+
 ## Demo 06 本次交付
 - 奖励页选择 MOD 后点人物卡，写入该人物绑定的 AI。显示容量变化、兼容性与接收人，双满时可回收为数据。归档不自动搭载。新开局试用件不占归档空间。旧存档保留原局预算规则。
 - AI-07 和 AI-01 的归档奖励、独立实例强化及培养记录跨局保存。与当前探索共用一个原子存档及备份。只有一个进行中的路线，重开替换路线。现为固定绑定，无自由换绑。试用件、搭载方案、材料和硬件改造不跨局。

@@ -307,6 +307,10 @@ namespace NOEMA.Tests
             e.ConfigureTestRegion(policy);
             policy.rules[3].minimumDepth=99;
             Assert.AreEqual(4,e.Record.regionPolicy.rules[3].minimumDepth);
+            e.Record.regionPolicy.regionId="CHANGED";
+            e.Record.regionPolicy.rules[3].minimumDepth=99;
+            Assert.AreEqual("NULL",e.RegionId);
+            Assert.AreEqual(4,e.CaptureRegionPolicy().rules[3].minimumDepth);
             Assert.Throws<InvalidOperationException>(()=>e.ConfigureTestRegion(policy));
             string file=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
             try

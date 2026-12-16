@@ -166,10 +166,64 @@ namespace NOEMA.Presentation
             }
         }
 
+        // Presentation-only feedback. Never consumes RNG or modifies battle state.
+        sealed class FloatingFeedback
+        {
+            internal int Target;
+            internal string Text;
+            internal Color Tint;
+            internal float Started;
+        }
+        readonly System.Collections.Generic.List<FloatingFeedback> floating=new System.Collections.Generic.List<FloatingFeedback>();
+        long lastVisualEvent;
+        void CaptureFeedback(Battle b)
+        {
+            foreach(var entry in b.Trace)
+            {
+                if(entry.Id<=lastVisualEvent) continue;
+                lastVisualEvent=entry.Id;
+                if(entry.Amount==0 || entry.Target<0 || entry.Target>2) continue;
+                string label=null;
+                Color tint=White;
+                switch(entry.Kind)
+                {
+                    case "damage":
+                    case "sword-hit":
+                    case "prediction-damage":
+                    case "infection-tick":
+                        label="-"+System.Math.Abs((long)entry.Amount); tint=Red; break;
+                    case "repair":
+                    case "settlement-repair":
+                        label="+"+entry.Amount+" INT"; tint=Mint; break;
+                    case "shield":
+                        label="盾 "+entry.Amount; tint=Ice; break;
+                    case "heat":
+                        label=entry.Amount.ToString("+0;-0")+"°C"; tint=Gold; break;
+                }
+                if(label==null) continue;
+                if(floating.Count>=12) floating.RemoveAt(0);
+                floating.Add(new FloatingFeedback{Target=entry.Target,Text=label,Tint=tint,Started=Time.unscaledTime});
+            }
+        }
+        void DrawFeedback()
+        {
+            float now=Time.unscaledTime;
+            floating.RemoveAll(f=>now-f.Started>=1.2f);
+            int[] offsets=new int[3];
+            foreach(var f in floating)
+            {
+                float age=Mathf.Clamp01((now-f.Started)/1.2f);
+                var r=Targets[f.Target];
+                float x=f.Target==2?r.center.x-85:r.xMax+12;
+                float y=(f.Target==2?180:r.y+18)-age*30+offsets[f.Target]++*24;
+                Text(x,y,f.Text,21,Alpha(f.Tint,1-age),170,28,true);
+            }
+        }
+
         void CombatView()
         {
             var b=CurrentBattle;
-            if(shown!=b) { pileOwner=-1; shown=b; ClearChoice(); feedbackUntil=0; }
+            if(shown!=b) { pileOwner=-1; shown=b; ClearChoice(); feedbackUntil=0; floating.Clear(); lastVisualEvent=0; foreach(var entry in b.Trace) lastVisualEvent=System.Math.Max(lastVisualEvent,entry.Id); }
             int control=GUIUtility.GetControlID(FocusType.Passive);
             if(pileOwner>=0) { ShowPiles(b); return; }
             bool captured=pressed;
@@ -177,6 +231,7 @@ namespace NOEMA.Presentation
             if(pressed) GUIUtility.hotControl=control;
             else if(captured) GUIUtility.hotControl=0;
             if(CurrentBattle==null) return;
+            CaptureFeedback(b);
             Photo(field,new Rect(0,0,1280,535),0,0,1,.627f);
             Box(0,0,1280,535,Alpha(Night,.13f));
             GUI.DrawTexture(new Rect(0,0,1280,455),Shade);
@@ -291,6 +346,7 @@ namespace NOEMA.Presentation
                     DrawCard(rect,k,c,focus,b.Block(c,k));
                 }
             }
+            DrawFeedback();
             if(dragging && chosen!=null)
             {
                 var pos=Event.current.mousePosition;

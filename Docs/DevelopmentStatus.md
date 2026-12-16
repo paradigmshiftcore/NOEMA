@@ -68,6 +68,12 @@
 - 本次修复 EffectDispatcher 在不同来源的触发/条件回调间可绕过深度限制的问题；四阶段共享祖先深度，退出时恢复状态。新增 DispatcherBoundsCrossSourcePredicateDepth、SharedRefundPolicyCapsWhAndResetsWithoutChangingLegacyDefault 两项测试。
 - 无新增 Inspector 配置。未执行 Unity 编译或测试；共享返电正式单位仍待确认，旧存档回归未验证。覆盖率保持 23/40、18/20。下一步优先 G2 回归与规则确认，随后 G3 区域掉落和深度门槛。
 
+## G3-Reward-01 · 预备切片 · UNVERIFIED
+- Runtime/Dive/RewardService.cs 与 .meta：独立确定性奖励生成及区域、最低深度、兼容性联合过滤；去重并保持枚举顺序。池不足时拒绝生成，不绕过门槛。Expedition.Reward 接入旧规则生成路径，保留 seed、随机调用、未拥有优先及强化 Roll 规则。
+- GDD 第16章区域为候选，未指定七种现有 MOD 的正式归属或最低深度；ECHO/NULL 门槛仅在测试夹具中使用，不写入正式掉落。未修改 Journal 或正式区域路线。
+- DemoTests.cs 新增 RewardGatesRequireRegionDepthAndCompatibility、RewardServicePreservesLegacyRandomSequence。未运行 Unity；无新增通过证据。无需 Inspector 配置。
+- G2 仍待正式验收，本切片仅为 G3 基础准备，不宣称跨门禁通过。下一步：可编辑区域规则与验证工具、测试区域接入及存档版本审计。覆盖率不变。
+
 ## Demo 06 本次交付
 - 奖励页选择 MOD 后点人物卡，写入该人物绑定的 AI。显示容量变化、兼容性与接收人，双满时可回收为数据。归档不自动搭载。新开局试用件不占归档空间。旧存档保留原局预算规则。
 - AI-07 和 AI-01 的归档奖励、独立实例强化及培养记录跨局保存。与当前探索共用一个原子存档及备份。只有一个进行中的路线，重开替换路线。现为固定绑定，无自由换绑。试用件、搭载方案、材料和硬件改造不跨局。

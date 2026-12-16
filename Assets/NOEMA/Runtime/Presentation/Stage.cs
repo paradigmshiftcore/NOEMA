@@ -7,12 +7,14 @@ namespace NOEMA.Presentation
     internal sealed partial class DivePanel
     {
         bool insideHome;
-        static Texture2D Art(string path)=>Resources.Load<Texture2D>("Library/"+path);
-        readonly Texture2D seated=Art("Home/Characters/Rei"),
-            blossom=Art("Home/Foreground/Blossom"), arena=Art("Battle/Background/Arena"),
-            observer=Art("Battle/Enemies/Forms");
-        readonly Texture2D[] actors={Art("Battle/Characters/Rei"),Art("Battle/Characters/Aegis")};
-        readonly Texture2D[] illustrations={Art("Cards/Rei/Native"),Art("Cards/Aegis/Native")};
+        readonly ArtProvider art=new ArtProvider(Resources.Load<ArtLibrary>("ArtLibrary"));
+        Texture2D Art(string key,string path)=>art.Get<Texture2D>(key,"Library/"+path);
+        Texture2D seated=>Art("home.rei","Home/Characters/Rei");
+        Texture2D blossom=>Art("home.foreground","Home/Foreground/Blossom");
+        Texture2D arena=>Art("battle.arena","Battle/Background/Arena");
+        Texture2D observer=>Art("battle.enemies","Battle/Enemies/Forms");
+        Texture2D[] actors=>new[]{Art("battle.rei","Battle/Characters/Rei"),Art("battle.aegis","Battle/Characters/Aegis")};
+        Texture2D[] illustrations=>new[]{Art("card.rei.default","Cards/Rei/Native"),Art("card.aegis.default","Cards/Aegis/Native")};
 
         static void Layer(Texture2D image,float x,float y,float w,float h)
         {

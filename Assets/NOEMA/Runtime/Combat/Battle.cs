@@ -41,6 +41,13 @@ namespace NOEMA.Combat
             Extra=boost?2:0; Repeat=echo?50:0; Refund=power && code==5?1:0;
             Id=id;
             Code=code;
+            if(code>=16 && code<=18)
+            {
+                Name=new[]{"程序注入","自我复制","逻辑阻塞"}[code-16];
+                Cost=1; Heat=10;
+                Info=new[]{"施加3层侵蚀","施加2层复制","施加2层阻塞"}[code-16];
+                return;
+            }
             if(code==14 || code==15)
             {
                 Name=code==14?"记忆读取":"镜像执行";
@@ -72,12 +79,18 @@ namespace NOEMA.Combat
         internal readonly List<Card> Hand=new List<Card>(), Draw=new List<Card>(), Discard=new List<Card>(), Exhaust=new List<Card>();
         internal readonly bool Rei;
         internal readonly FrameIdentity Frame;
-        internal Pilot(bool rei,int hp,HashSet<Mod> mods,Loadout build=null,bool testNyx=false,bool testEcho=false)
+        internal Pilot(bool rei,int hp,HashSet<Mod> mods,Loadout build=null,bool testNyx=false,bool testEcho=false,bool testIris=false)
         {
             Rei=rei;
-            Frame=FrameCatalog.Find(testEcho?"ECHO-03":testNyx?"NYX-02":rei?"REI-07":"AEGIS-01");
+            Frame=FrameCatalog.Find(testIris?"IRIS-09":testEcho?"ECHO-03":testNyx?"NYX-02":rei?"REI-07":"AEGIS-01");
             ResourceMax=rei?12:500;
             Hp=hp;
+            if(testIris)
+            {
+                ResourceMax=0;
+                for(int i=0;i<8;i++) Draw.Add(new Card(i,16+i%3,false,false,false,false));
+                return;
+            }
             if(testEcho)
             {
                 ResourceMax=0;
@@ -254,21 +267,26 @@ namespace NOEMA.Combat
         internal int Intent => attack + (Turn%3==0 ? 65 : Turn%3==2 ? 25 : 0) + 10*((Turn-1)/4);
         internal string Log {get;private set;}
         internal int Hits {get;private set;}
+        readonly InfectionState infection=new InfectionState();
+        internal int Erosion=>infection.Erosion;
+        internal int Replication=>infection.Replication;
+        internal int Obstruction=>infection.Obstruction;
+        internal InfectionCombination Infection=>infection.Combination;
         readonly MemoryBuffer memory=new MemoryBuffer(4);
         MemoryEffect lastAllyDamage;
         internal MemoryEffect[] Memories=>memory.Snapshot();
         readonly PredictionQueue predictions=new PredictionQueue();
         internal Prediction[] PendingPredictions=>predictions.Snapshot();
 
-        internal Battle(uint seed,int hp,int damage,int lead,int rei,int aegis,HashSet<Mod> effects,int initialShield=0,Loadout[] builds=null,bool sharedRefund=false,bool testNyx=false,bool testEcho=false)
+        internal Battle(uint seed,int hp,int damage,int lead,int rei,int aegis,HashSet<Mod> effects,int initialShield=0,Loadout[] builds=null,bool sharedRefund=false,bool testNyx=false,bool testEcho=false,bool testIris=false)
         {
-            if((testNyx && testEcho) || ((testNyx || testEcho) && builds!=null)) throw new ArgumentException("NYX test cannot use legacy loadout");
+            if((testNyx?1:0)+(testEcho?1:0)+(testIris?1:0)>1 || ((testNyx || testEcho || testIris) && builds!=null)) throw new ArgumentException("NYX test cannot use legacy loadout");
             this.sharedRefund=sharedRefund;
             mods=effects;
             rng=new SeedStream(seed);
             MaxHp=Enemy=hp;
             attack=damage;
-            Team=new[]{new Pilot(true,rei,mods,builds?[0]),new Pilot(false,aegis,mods,builds?[1],testNyx,testEcho)};
+            Team=new[]{new Pilot(true,rei,mods,builds?[0]),new Pilot(false,aegis,mods,builds?[1],testNyx,testEcho,testIris)};
             Active=Team[lead].Hp>0 ? lead : 1-lead;
             Front.Shield=initialShield;
             foreach(var p in Team) p.Deal(rng,true);
@@ -428,6 +446,9 @@ namespace NOEMA.Combat
                 case 8: p.Resource=Math.Min(p.ResourceMax,p.Resource+100); break;
                 case 9: p.Resource-=50; recipient.Hp=Math.Min(recipient.MaxHp,recipient.Hp+100); break;
                 case 11: damage=80; break;
+                case 16: infection.Add(3,0,0); Record(root,actor,target,"infection-erosion",source,3); break;
+                case 17: infection.Add(0,2,0); Record(root,actor,target,"infection-replication",source,2); break;
+                case 18: infection.Add(0,0,2); Record(root,actor,target,"infection-obstruction",source,2); break;
                 case 14:
                     if(memory.TryRecord(lastAllyDamage,e=>e.Operation=="damage"))
                         Record(root,actor,actor,"memory-record",source,lastAllyDamage.Amount);
@@ -467,6 +488,16 @@ namespace NOEMA.Combat
             var target=Front;
             long root=BeginTrace("end-turn",EnemyTarget,Active,"enemy");
             var dispatcher=new EffectDispatcher(CommandEffectBudget,CommandEffectDepth);
+            // Isolated IRIS policy: erosion ticks before enemy action, 10 damage per stack.
+            if(infection.Erosion>0)
+            {
+                int actual=(int)Math.Min(Enemy,10L*infection.Erosion);
+                Enemy-=actual;
+                int owner=Array.FindIndex(Team,p=>p.Frame.Mechanism==NativeMechanism.Infection);
+                if(owner>=0) Team[owner].DamageDealt+=actual;
+                Record(root,owner,EnemyTarget,"infection-tick","protocol:erosion",actual);
+                if(Enemy==0) { Record(root,owner,EnemyTarget,"victory","battle",0); return true; }
+            }
             dispatcher.Dispatch("enemy:attack",null,null,()=>{
             int absorbed=Math.Min(Intent,target.Shield);
             Record(root,EnemyTarget,Active,"shield-absorbed","enemy",absorbed);

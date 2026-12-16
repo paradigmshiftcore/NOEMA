@@ -127,6 +127,7 @@ namespace NOEMA.Combat
             if(c.Type==Mod.Regen) return Live.Any(t=>t.Type==Mod.Regen)?"已搭载自我修复":"";
             if(id<0 || id>=Native.Length) return "请选择原生指令";
             int code=Native[id];
+            if(definitionSlots.ContainsKey(id) && (c.Type==Mod.Boost || c.Type==Mod.Echo || c.Type==Mod.Power)) return "数据指令尚未声明此 MOD 兼容性";
             if(Removed(id)) return "该指令已剔除";
             if(Live.Any(t=>t.Target==id && t.Type==c.Type)) return "该牌已有同类 MOD";
             if(c.Structural && Live.Count(t=>t.Structural)>=2) return "结构槽已满（2）";
@@ -146,7 +147,19 @@ namespace NOEMA.Combat
             return "";
         }
 
-        internal Card NativeCard(int id)=>new Card(id,Native[id],false,false,false,false);
+        // 数据定义可替换原生槽位，槽位ID保持稳定，复制始终重新实例化。
+        readonly Dictionary<int,string> definitionSlots=new Dictionary<int,string>();
+        CardCatalog catalog;
+        internal bool BindDefinition(int slot,CardCatalog source,string key)
+        {
+            if(slot<0 || slot>=Native.Length || source==null || Live.Any(c=>c.Target==slot)) return false;
+            if(catalog!=null && catalog!=source) return false;
+            if(!source.Contains(key)) return false;
+            catalog=source; definitionSlots[slot]=key; return true;
+        }
+        internal Card NativeCard(int id)=>CreateNative(id,id);
+        Card CreateNative(int slot,int instanceId)=>definitionSlots.TryGetValue(slot,out var key)?
+            catalog.Create(key,instanceId):new Card(instanceId,Native[slot],false,false,false,false);
         internal Card Compile(int id)
         {
             var card=NativeCard(id);
@@ -169,7 +182,7 @@ namespace NOEMA.Combat
             var cards=new List<Card>();
             for(int id=0;id<Native.Length;id++) if(!Removed(id)) cards.Add(Compile(id));
             foreach(var c in Live.Where(t=>t.Type==Mod.Copy))
-                cards.Add(new Card(100+c.Serial,Native[c.Target],false,false,false,false));
+                cards.Add(CreateNative(c.Target,100+c.Serial));
             return cards;
         }
     }

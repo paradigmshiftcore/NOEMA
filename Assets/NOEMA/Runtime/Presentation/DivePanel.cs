@@ -20,6 +20,7 @@ namespace NOEMA.Presentation
         uint seed;
         int lead, homePage, homeFrame, archiveOwner, archiveOffset;
         bool settings;
+        int researchTab, researchFrame;
         string archiveSearch="";
         int archiveFilter;
         Chip archiveDetail;
@@ -174,10 +175,10 @@ namespace NOEMA.Presentation
 
         void Home()
         {
-            string[] tabs={"深潜","AI 档案","Frame 图鉴","MOD 归档","设置"};
+            string[] tabs={"深潜","AI 档案","Frame 图鉴","MOD 归档","研究","道具","设置"};
             for(int i=0;i<tabs.Length;i++)
-                if(Button(46+i*174,94,164,tabs[i],homePage==i,true,36))
-                { if(i==4) settings=true; else homePage=i; }
+                if(Button(46+i*170,94,160,tabs[i],homePage==i,true,36))
+                { if(i==6) settings=true; else homePage=i; }
             if(homePage==0)
             {
                 Setup();
@@ -208,6 +209,8 @@ namespace NOEMA.Presentation
                 return;
             }
             if(homePage==3) { HomeArchive(); return; }
+            if(homePage==4) { ResearchView(); return; }
+            if(homePage==5) { ItemView(); return; }
             var frames=FrameCatalog.All();
             for(int i=0;i<frames.Length;i++)
             {
@@ -230,6 +233,43 @@ namespace NOEMA.Presentation
             }
             else Text(434,370,"尚无可读取的正式机体配置。",18,Soft);
             Text(434,548,"图鉴只读；不会改变 AI 绑定或当前存档。",16,Soft);
+        }
+
+        void ResearchView()
+        {
+            Text(46,145,"研究",32,White);
+            if(Button(46,205,260,"新 AI 开发",researchTab==0)) researchTab=0;
+            if(Button(318,205,260,"Frame 蓝图与制造",researchTab==1)) researchTab=1;
+            if(researchTab==0)
+            {
+                Box(46,275,1190,315,Panel);
+                Text(76,300,"新 AI 开发",28,Mint);
+                Text(76,360,"新开发的 AI 初始不持有 MOD。",20,White);
+                Text(76,410,"开发成本、解锁条件与正式开发流程尚未接入。",18,Soft);
+                Button(76,500,250,"开发尚未开放",false,false);
+                return;
+            }
+            var frames=FrameCatalog.All();
+            researchFrame=Mathf.Clamp(researchFrame,0,frames.Length-1);
+            for(int i=0;i<frames.Length;i++)
+                if(Button(46,270+i*55,330,frames[i].Name+" / "+frames[i].Id,researchFrame==i,true,48)) researchFrame=i;
+            var frame=frames[researchFrame];
+            Box(402,270,834,323,Panel);
+            Text(430,294,frame.Name+" / "+frame.Id,28,Mint);
+            Text(430,354,"原生机制  "+frame.Mechanism,20,White);
+            Text(430,406,"蓝图获取、制造成本及解锁条件尚未接入。",18,Soft);
+            Button(430,480,250,"制造尚未开放",false,false);
+        }
+
+        void ItemView()
+        {
+            Text(46,145,"道具库存",32,White);
+            Box(46,205,1190,385,Panel);
+            Text(76,230,"个人道具",26,Mint);
+            Text(76,315,"当前版本尚未接入正式道具库存。",22,White);
+            Text(76,370,"深层稀有道具将受区域及深度限制。",18,Soft);
+            Text(76,420,"此页面不将本局数据、组件或 MOD 误列为局外道具。",18,Soft);
+            if(Button(76,505,250,"查看 MOD 归档")) homePage=3;
         }
 
         void HomeArchive()

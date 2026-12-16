@@ -176,27 +176,50 @@ namespace NOEMA.Presentation
         }
         readonly System.Collections.Generic.List<FloatingFeedback> floating=new System.Collections.Generic.List<FloatingFeedback>();
         long lastVisualEvent;
+        readonly float[] hitUntil=new float[3];
+        readonly float[] castUntil=new float[2];
+        readonly float[] shieldUntil=new float[2];
+        AudioSource combatAudio;
+        AudioClip hitClip, shieldClip, castClip;
+        bool audioLoaded;
+        void PlayCue(string cue)
+        {
+            if(!audioLoaded)
+            {
+                audioLoaded=true;
+                hitClip=Resources.Load<AudioClip>("Combat/Audio/Hit");
+                shieldClip=Resources.Load<AudioClip>("Combat/Audio/Shield");
+                castClip=Resources.Load<AudioClip>("Combat/Audio/Cast");
+                var listener=Object.FindFirstObjectByType<AudioListener>();
+                if(listener!=null) { combatAudio=listener.GetComponent<AudioSource>(); if(combatAudio==null) combatAudio=listener.gameObject.AddComponent<AudioSource>(); }
+            }
+            var clip=cue=="hit"?hitClip:cue=="shield"?shieldClip:castClip;
+            if(combatAudio!=null && clip!=null) combatAudio.PlayOneShot(clip,.6f);
+        }
         void CaptureFeedback(Battle b)
         {
             foreach(var entry in b.Trace)
             {
                 if(entry.Id<=lastVisualEvent) continue;
                 lastVisualEvent=entry.Id;
+                if(entry.Kind=="cast" && entry.Actor>=0 && entry.Actor<2)
+                { castUntil[entry.Actor]=Time.unscaledTime+.22f; PlayCue("cast"); }
                 if(entry.Amount==0 || entry.Target<0 || entry.Target>2) continue;
                 string label=null;
                 Color tint=White;
                 switch(entry.Kind)
                 {
                     case "damage":
-                    case "sword-hit":
                     case "prediction-damage":
                     case "infection-tick":
-                        label="-"+System.Math.Abs((long)entry.Amount); tint=Red; break;
+                        label="-"+System.Math.Abs((long)entry.Amount); tint=Red;
+                        hitUntil[entry.Target]=Time.unscaledTime+.25f; PlayCue("hit"); break;
                     case "repair":
-                    case "settlement-repair":
+                    case "post-battle-repair":
                         label="+"+entry.Amount+" INT"; tint=Mint; break;
                     case "shield":
-                        label="盾 "+entry.Amount; tint=Ice; break;
+                        label="盾 "+entry.Amount; tint=Ice;
+                        if(entry.Target<2 && entry.Amount>0) { shieldUntil[entry.Target]=Time.unscaledTime+.35f; PlayCue("shield"); } break;
                     case "heat":
                         label=entry.Amount.ToString("+0;-0")+"°C"; tint=Gold; break;
                 }
@@ -208,6 +231,13 @@ namespace NOEMA.Presentation
         void DrawFeedback()
         {
             float now=Time.unscaledTime;
+            for(int i=0;i<3;i++)
+            {
+                var rect=Targets[i];
+                if(hitUntil[i]>now) Frame(rect,Alpha(Red,Mathf.Clamp01((hitUntil[i]-now)/.25f)),5);
+                if(i<2 && castUntil[i]>now) Frame(rect,Alpha(Mint,Mathf.Clamp01((castUntil[i]-now)/.22f)),3);
+                if(i<2 && shieldUntil[i]>now) Frame(rect,Alpha(Ice,Mathf.Clamp01((shieldUntil[i]-now)/.35f)),6);
+            }
             floating.RemoveAll(f=>now-f.Started>=1.2f);
             int[] offsets=new int[3];
             foreach(var f in floating)
@@ -223,7 +253,7 @@ namespace NOEMA.Presentation
         void CombatView()
         {
             var b=CurrentBattle;
-            if(shown!=b) { pileOwner=-1; shown=b; ClearChoice(); feedbackUntil=0; floating.Clear(); lastVisualEvent=0; foreach(var entry in b.Trace) lastVisualEvent=System.Math.Max(lastVisualEvent,entry.Id); }
+            if(shown!=b) { pileOwner=-1; shown=b; ClearChoice(); feedbackUntil=0; floating.Clear(); System.Array.Clear(hitUntil,0,3); System.Array.Clear(castUntil,0,2); System.Array.Clear(shieldUntil,0,2); lastVisualEvent=0; foreach(var entry in b.Trace) lastVisualEvent=System.Math.Max(lastVisualEvent,entry.Id); }
             int control=GUIUtility.GetControlID(FocusType.Passive);
             if(pileOwner>=0) { ShowPiles(b); return; }
             bool captured=pressed;

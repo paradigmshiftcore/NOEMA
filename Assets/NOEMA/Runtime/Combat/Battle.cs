@@ -333,8 +333,8 @@ namespace NOEMA.Combat
                         ()=>Hits+=original*c.Repeat/100,null);
                     if(release!=0)
                     {
-                        for(int i=0;i<original;i++) Record(release,actor,target,"blade-hit",source,35);
-                        for(int i=original;i<Hits;i++) Record(release,actor,target,"blade-hit",c.ModSource(Mod.Echo),35);
+                        for(int i=0;i<original && !TraceTruncated;i++) Record(release,actor,target,"blade-hit",source,35);
+                        for(int i=original;i<Hits && !TraceTruncated;i++) Record(release,actor,target,"blade-hit",c.ModSource(Mod.Echo),35);
                     }
                     damage=Hits*35;
                     p.Resource=p.Recursive?p.Resource/2:0;
@@ -392,10 +392,12 @@ namespace NOEMA.Combat
                 finalHp.Length!=Team.Length || sources.Length!=Team.Length || settlementTraced) return;
             settlementTraced=true;
             long root=BeginTrace("victory-settlement",Active,Active,"battle");
+            var dispatcher=new EffectDispatcher(CommandEffectBudget,CommandEffectDepth);
             for(int i=0;i<Team.Length;i++)
             {
                 int delta=finalHp[i]-Team[i].Hp;
-                if(delta>0) Record(root,i,i,"post-battle-repair",sources[i],delta);
+                dispatcher.Dispatch("settlement:repair:"+i,null,()=>delta>0,
+                    ()=>Record(root,i,i,"post-battle-repair",sources[i],delta),null);
             }
         }
         bool settlementTraced;
@@ -405,6 +407,8 @@ namespace NOEMA.Combat
             if(Over) return false;
             var target=Front;
             long root=BeginTrace("end-turn",EnemyTarget,Active,"enemy");
+            var dispatcher=new EffectDispatcher(CommandEffectBudget,CommandEffectDepth);
+            dispatcher.Dispatch("enemy:attack",null,null,()=>{
             int absorbed=Math.Min(Intent,target.Shield);
             Record(root,EnemyTarget,Active,"shield-absorbed","enemy",absorbed);
             Record(root,EnemyTarget,Active,"damage","enemy",Math.Min(target.Hp,Intent-absorbed));
@@ -420,7 +424,9 @@ namespace NOEMA.Combat
                 Active=1-Active;
                 if(!Over) Record(root,1-Active,Active,"forced-swap","command",0);
             }
+            },null);
             if(Over) { Record(root,EnemyTarget,Active,"defeat","battle",0); return true; }
+            dispatcher.Dispatch("turn:reset",null,null,()=>{
             Turn++;
             long start=Record(root,Active,Active,"turn-start","command",Turn);
             int oldEnergy=Energy;
@@ -429,6 +435,7 @@ namespace NOEMA.Combat
             for(int i=0;i<Team.Length;i++)
             {
                 var p=Team[i];
+                dispatcher.Dispatch("turn:pilot:"+i,null,null,()=>{
                 int oldShield=p.Shield, oldHeat=p.Heat, oldRefunds=p.Refunds;
                 bool wasField=p.Field, wasLocked=p.LockedUntil>=Turn-1;
                 int[] oldHand=p.Hand.ConvertAll(c=>c.Id).ToArray();
@@ -443,7 +450,9 @@ namespace NOEMA.Combat
                 if(wasLocked && p.LockedUntil<Turn) Record(start,i,i,"cooldown-ended","turn",0);
                 foreach(int id in oldHand) Record(start,i,i,"discard","card:"+id,1);
                 foreach(var card in p.Hand) Record(start,i,i,"draw","card:"+card.Id,1);
+                },null);
             }
+            },null);
             return true;
         }
     }

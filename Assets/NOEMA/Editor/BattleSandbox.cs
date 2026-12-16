@@ -11,6 +11,8 @@ namespace NOEMA.Editor
         int seed=1, enemyHp=5000, enemyAttack=50;
         CardLibraryAsset library;
         FrameDeckAsset first, second;
+        TriggerModAsset triggerMod;
+        int modOwner;
         string definitionKey="", error="";
         Battle battle;
         Vector2 scroll;
@@ -67,6 +69,15 @@ namespace NOEMA.Editor
                         else if(GUILayout.Button("出牌")) Run(()=>Check(battle.Play(card.Id)));
                     }
                 }
+            }
+            triggerMod=(TriggerModAsset)EditorGUILayout.ObjectField("测试触发MOD",triggerMod,typeof(TriggerModAsset),false);
+            modOwner=EditorGUILayout.IntPopup("搭载机体",modOwner,new[]{"机体一","机体二"},new[]{0,1});
+            using(new EditorGUI.DisabledScope(triggerMod==null || battle.Over))
+            {
+                if(GUILayout.Button("注册测试MOD"))
+                    Run(()=>Check(battle.RegisterReaction(triggerMod.Compile(modOwner,nextId++))));
+                if(GUILayout.Button("注销测试MOD"))
+                    Run(()=>Check(battle.RemoveReaction(modOwner,triggerMod.key)));
             }
             ShowError();
             EditorGUILayout.LabelField("事件追踪",EditorStyles.boldLabel);

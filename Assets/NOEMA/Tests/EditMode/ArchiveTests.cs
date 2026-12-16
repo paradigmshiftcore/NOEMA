@@ -73,6 +73,24 @@ namespace NOEMA.Tests
         }
 
         [Test]
+        public void EchoTestBattleReadsAndMirrorsAllyDamage()
+        {
+            var b=new Battle(42,5000,0,0,1000,1000,new System.Collections.Generic.HashSet<Mod>(),testEcho:true);
+            Assert.True(b.Play(b.Front.Hand.First(c=>c.Code==0).Id));
+            Assert.True(b.Play(b.Front.Hand.First(c=>c.Code==1).Id));
+            Assert.AreEqual(4895,b.Enemy);
+            Assert.True(b.Swap());
+            Assert.True(b.Play(b.Front.Hand.First(c=>c.Code==14).Id));
+            Assert.AreEqual(105,b.Memories.Single().Amount);
+            Assert.True(b.End());
+            b.Front.Hand.Clear();
+            b.Front.Hand.Add(new Card(99,15,false,false,false,false));
+            Assert.True(b.Play(99));
+            Assert.AreEqual(4822,b.Enemy);
+            Assert.IsEmpty(b.Memories);
+        }
+
+        [Test]
         public void NyxTestBattleResolvesDelayedAttackAfterTwoTurns()
         {
             var b=new Battle(42,5000,0,1,1000,1000,new System.Collections.Generic.HashSet<Mod>(),testNyx:true);
@@ -101,7 +119,7 @@ namespace NOEMA.Tests
                 Assert.AreEqual(new[]{1,7,11}.Contains(code),Battle.Attack(card));
                 Assert.AreEqual(new[]{3,6,9}.Contains(code),Battle.Support(card));
             }
-            Assert.Throws<ArgumentOutOfRangeException>(()=>NativeSkillTargets.For(14));
+            Assert.Throws<ArgumentOutOfRangeException>(()=>NativeSkillTargets.For(16));
         }
 
         [Test]

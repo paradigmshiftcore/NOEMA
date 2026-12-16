@@ -378,6 +378,19 @@ namespace NOEMA.Tests
             finally { foreach(var suffix in new[]{"",".tmp",".bak"}) if(File.Exists(file+suffix)) File.Delete(file+suffix); }
         }
 
+        [Test] public void InstructionPreviewPreservesStageOrderAndSource()
+        {
+            var card=new Card(0,0,false,false,false,false);
+            card.ModSources[Mod.Power]="mod:power:test";
+            card.ModSources[Mod.Echo]="mod:echo:test";
+            var steps=InstructionCompiler.Describe(card);
+            Assert.AreEqual(InstructionStage.Trigger,steps.First().Stage);
+            Assert.AreEqual(InstructionStage.Feedback,steps.Last().Stage);
+            Assert.AreEqual("mod:power:test",steps.Last().Source);
+            CollectionAssert.AreEqual(steps.Select(s=>s.Stage).OrderBy(s=>s),steps.Select(s=>s.Stage));
+            Assert.AreEqual(3,InstructionCompiler.Describe(new Card(100,0,false,false,false,false)).Length);
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

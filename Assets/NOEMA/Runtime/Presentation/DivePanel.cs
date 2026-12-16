@@ -71,9 +71,9 @@ namespace NOEMA.Presentation
 
         static void Box(float x,float y,float w,float h,Color color)
         {
-            GUI.color=color;
-            GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture);
-            GUI.color=Color.white;
+            var previous=GUI.color;
+            try { GUI.color=color; GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture); }
+            finally { GUI.color=previous; }
         }
 
         void Text(float x,float y,string value,int size,Color color,float width=0,float height=36,bool center=false)
@@ -91,7 +91,7 @@ namespace NOEMA.Presentation
             var fill=primary?Mint:Edge;
             Box(x,y,w,h,!enabled?Dim:Hover(r)?Color.Lerp(fill,White,.18f):fill);
             Text(x,y,title,18,enabled?(primary?Ink:White):Soft,w,h,true);
-            return enabled && GUI.Button(r,GUIContent.none,GUIStyle.none);
+            return enabled && GUI.enabled && GUI.Button(r,GUIContent.none,GUIStyle.none);
         }
 
         static void Bar(float x,float y,float w,int value,int max,Color color)
@@ -342,7 +342,7 @@ namespace NOEMA.Presentation
             Text(76,315,"当前版本尚未接入正式道具库存。",22,White);
             Text(76,370,"深层稀有道具将受区域及深度限制。",18,Soft);
             Text(76,420,"此页面不将本局数据、组件或 MOD 误列为局外道具。",18,Soft);
-            if(Button(76,505,250,"查看 MOD 归档")) homePage=3;
+            if(Button(76,505,250,"查看 MOD 归档")) homeNavigation.Navigate(3);
         }
 
         void HomeArchive()
@@ -392,7 +392,7 @@ namespace NOEMA.Presentation
         {
             var chip=archiveDetail;
             Text(46,30,"MOD 归档 / 实例详情",28,White);
-            if(Button(1084,22,152,"返回",true,true,42)) { archiveDetail=null; return; }
+            if(Button(1084,22,152,"返回",true,true,42) || (Event.current.type==EventType.KeyDown && Event.current.keyCode==KeyCode.Escape)) { if(Event.current.type==EventType.KeyDown) Event.current.Use(); archiveDetail=null; return; }
             Box(46,120,1190,490,Panel);
             Text(76,150,chip.Name,34,Mint);
             Text(76,220,"实例编号  "+chip.Serial,20,White);
@@ -508,7 +508,7 @@ namespace NOEMA.Presentation
             var items=new System.Collections.Generic.List<Chip>();
             foreach(var chip in owned)
                 if(chip.Serial>=8 && (Filter==0 || chip.Equipped==(Filter==1)) &&
-                    (string.IsNullOrWhiteSpace(Search) || chip.Name.IndexOf(Search,StringComparison.OrdinalIgnoreCase)>=0 || chip.Serial.ToString()==Search))
+                    (string.IsNullOrWhiteSpace(Search) || (chip.Name??string.Empty).IndexOf(Search,StringComparison.OrdinalIgnoreCase)>=0 || chip.Serial.ToString()==Search))
                     items.Add(chip);
             return items;
         }

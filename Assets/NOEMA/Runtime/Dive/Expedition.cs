@@ -170,16 +170,10 @@ namespace NOEMA.Dive
 
         void Reward()
         {
-            var rng=new SeedStream(Run.Domain.Seed+7919u*(uint)(Run.Cleared.Count+1));
-            var allowed=Enum.GetValues(typeof(Mod)).Cast<Mod>().Where(m=>!Modern || Builds.Any(b=>b.Permitted(m))).ToList();
-            var pool=allowed.Where(m=>!Chips.Any(c=>c.Type==m && (!Modern || c.Serial>=FirstReward))).ToList();
-            if(pool.Count<3) pool=allowed;
-            while(Offers.Count<3)
-            {
-                var m=pool[rng.Next(pool.Count)];
-                Offers.Add(new Chip(m){Roll=Modern && m!=Mod.Copy && m!=Mod.Trim?rng.Next(3):0});
-                pool.Remove(m);
-            }
+            var seed=Run.Domain.Seed+7919u*(uint)(Run.Cleared.Count+1);
+            var allowed=Enum.GetValues(typeof(Mod)).Cast<Mod>().Where(m=>!Modern || Builds.Any(b=>b.Permitted(m)));
+            var owned=Chips.Where(c=>!Modern || c.Serial>=FirstReward).Select(c=>c.Type);
+            Offers.AddRange(RewardService.Generate(seed,Modern,allowed,owned,3-Offers.Count));
         }
     }
 

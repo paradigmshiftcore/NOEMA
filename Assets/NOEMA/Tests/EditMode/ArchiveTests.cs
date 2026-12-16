@@ -35,6 +35,31 @@ namespace NOEMA.Tests
         }
 
         [Test]
+        public void FrameCatalogKeepsSixDistinctIdentities()
+        {
+            var frames=FrameCatalog.All();
+            Assert.AreEqual(6,frames.Select(f=>f.Id).Distinct().Count());
+            Assert.AreEqual(2,frames.Count(f=>f.DemoPlayable));
+            Assert.AreEqual(NativeMechanism.Prediction,FrameCatalog.Find("NYX-02").Mechanism);
+            Assert.IsNull(FrameCatalog.Find("unknown"));
+        }
+
+        [Test]
+        public void PredictionQueueResolvesDueEntriesOnceInStableOrder()
+        {
+            var q=new PredictionQueue();
+            var later=q.Schedule("NYX-02","enemy",1,3,300);
+            var first=q.Schedule("NYX-02","enemy",1,2,180);
+            var second=q.Schedule("NYX-02","enemy",2,1,100);
+            Assert.IsEmpty(q.TakeDue(2));
+            CollectionAssert.AreEqual(new[]{first.Id,second.Id},q.TakeDue(3).Select(p=>p.Id));
+            Assert.IsEmpty(q.TakeDue(3));
+            Assert.AreEqual(later.Id,q.TakeDue(4).Single().Id);
+            Assert.IsEmpty(q.Snapshot());
+            Assert.Throws<ArgumentException>(()=>q.Schedule("NYX-02","enemy",1,0,100));
+        }
+
+        [Test]
         public void FrameBindingsRejectConflictsAndPreserveExistingAssignment()
         {
             var bindings=new FrameBindings(new[]{"AI-07","AI-01"},new[]{"REI-07","AEGIS-01"});

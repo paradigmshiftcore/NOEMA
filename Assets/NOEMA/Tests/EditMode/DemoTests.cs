@@ -88,6 +88,36 @@ namespace NOEMA.Tests
             Assert.IsEmpty(deck.Single(c=>c.Id==110).ModSources);
         }
 
+        [Test] public void TurnTraceRecordsBothDecksAndImpact()
+        {
+            var b=Arena();
+            Assert.True(b.Swap());
+            Assert.True(b.Play(0));
+            Assert.True(b.End());
+            Assert.AreEqual(150,b.Trace.Single(e=>e.Source=="protocol:impact").Amount);
+            var start=b.Trace.Single(e=>e.Kind=="turn-start");
+            Assert.AreEqual(2,start.Turn);
+            Assert.AreEqual(10,b.Trace.Count(e=>e.Kind=="draw"));
+            Assert.AreEqual(9,b.Trace.Count(e=>e.Kind=="discard"));
+            Assert.True(b.Trace.Where(e=>e.Kind=="draw").All(e=>e.Parent==start.Id));
+            Assert.AreEqual(4,b.Energy);
+        }
+
+        [Test] public void TerminalTraceDoesNotStartAnotherTurn()
+        {
+            var b=new Battle(42,100,200,0,1000,1000,new HashSet<Mod>());
+            Assert.True(b.Play(0));
+            Assert.True(b.Play(1));
+            Assert.True(b.Trace.Any(e=>e.Kind=="victory"));
+            Assert.False(b.End());
+            var defeat=new Battle(42,5000,200,0,1,1,new HashSet<Mod>());
+            Assert.True(defeat.End());
+            Assert.True(defeat.Trace.Any(e=>e.Kind=="forced-swap"));
+            Assert.True(defeat.End());
+            Assert.True(defeat.Trace.Any(e=>e.Kind=="defeat"));
+            Assert.False(defeat.Trace.Any(e=>e.Kind=="turn-start"));
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

@@ -1,0 +1,62 @@
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+using NOEMA.Presentation;
+
+namespace NOEMA.Editor
+{
+    internal static class PageSceneGenerator
+    {
+        const string Folder="Assets/NOEMA/Scenes/Pages";
+        const string Layouts="Assets/NOEMA/Presentation/Layouts";
+        static readonly string[] Pages={"Home","DiveSetup","AIArchive","AIDetail","FrameCatalog","FrameDetail","MODArchive","MODDetail","Research","Items","Settings","Region","DiveMap","Battle","Rewards","Encounter","Restoration","Reconstruction","Report","Guide","BossGate"};
+
+        [MenuItem("Tools/NOEMA/Pages/Generate Editable Page Scenes")]
+        static void Generate()
+        {
+            if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var previous=EditorSceneManager.GetSceneManagerSetup();
+            Directory.CreateDirectory(Folder);
+            Directory.CreateDirectory(Layouts);
+            AssetDatabase.Refresh();
+            var settings=AssetDatabase.LoadAssetAtPath<PanelSettings>(Layouts+"/PagePanel.asset");
+            if(settings==null)
+            {
+                settings=ScriptableObject.CreateInstance<PanelSettings>();
+                settings.scaleMode=PanelScaleMode.ScaleWithScreenSize;
+                settings.referenceResolution=new Vector2Int(1280,720);
+                AssetDatabase.CreateAsset(settings,Layouts+"/PagePanel.asset");
+            }
+            try
+            {
+                foreach(var page in Pages)
+                {
+                    string scenePath=Folder+"/"+page+".unity";
+                    string layoutPath=Layouts+"/"+page+".uxml";
+                    if(!File.Exists(layoutPath))
+                    {
+                        File.WriteAllText(layoutPath,"<ui:UXML xmlns:ui=\"UnityEngine.UIElements\"><ui:VisualElement name=\"page-root\" style=\"flex-grow: 1; padding: 32px;\"><ui:Label name=\"page-title\" text=\""+page+"\" style=\"font-size: 32px;\"/><ui:VisualElement name=\"content\" style=\"flex-grow: 1;\"/></ui:VisualElement></ui:UXML>");
+                        AssetDatabase.ImportAsset(layoutPath);
+                    }
+                    if(File.Exists(scenePath)) continue;
+                    var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+                    var root=new GameObject("Page Layout");
+                    var doc=root.AddComponent<UIDocument>();
+                    doc.panelSettings=settings;
+                    doc.visualTreeAsset=AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(layoutPath);
+                    var layout=root.AddComponent<PageSceneLayout>();
+                    var serialized=new SerializedObject(layout);
+                    serialized.FindProperty("pageId").stringValue=page;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                    EditorSceneManager.SaveScene(scene,scenePath);
+                }
+                AssetDatabase.SaveAssets();
+            }
+            finally { if(previous.Length>0) EditorSceneManager.RestoreSceneManagerSetup(previous); }
+            Debug.Log("NOEMA: Editable page scene scaffolds generated. Existing scenes and layouts preserved. Runtime routing is not connected.");
+        }
+    }
+}

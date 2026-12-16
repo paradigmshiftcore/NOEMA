@@ -43,6 +43,7 @@ namespace NOEMA.Combat
         internal int Damage, Hits, OriginalHits;
         internal readonly List<Card> FollowUps=new List<Card>();
         internal readonly List<StatusGrant> StatusGrants=new List<StatusGrant>();
+        internal readonly List<DelayRequest> Delays=new List<DelayRequest>();
         // 通用效果组合按声明顺序执行，不使用全局注册表。
         internal static Action<Card,Pilot,Pilot,EffectResult> Compose(params Action<Card,Pilot,Pilot,EffectResult>[] steps)
         {
@@ -241,6 +242,26 @@ namespace NOEMA.Combat
     }
 
     // 每个命令独立预算；事件编号在战斗内单调递增。
+    // 延迟指令保存来源与目标，不依赖当前前排。
+    internal sealed class ScheduledCard
+    {
+        internal readonly int Owner, Target, DueTurn;
+        internal readonly Card Card;
+        internal ScheduledCard(int owner,int target,int dueTurn,Card card)
+        { Owner=owner; Target=target; DueTurn=dueTurn; Card=card; }
+    }
+    internal sealed class DelayRequest
+    {
+        internal readonly Card Card;
+        internal readonly int Turns;
+        internal DelayRequest(Card card,int turns)
+        {
+            Card=card ?? throw new ArgumentNullException(nameof(card));
+            if(turns<1 || turns>20) throw new ArgumentOutOfRangeException(nameof(turns));
+            Turns=turns;
+        }
+    }
+
     internal sealed class CombatTrace
     {
         internal readonly int Id, Parent, Depth, Turn, Source, Target, CardId, Energy, Heat, Resource, EnemyHp;
@@ -275,6 +296,9 @@ namespace NOEMA.Combat
         int sequence, remaining, rootIndex;
         internal int RefundedThisTurn {get;private set;}
         readonly HashSet<int> automaticOwners=new HashSet<int>();
+        readonly List<ScheduledCard> scheduled=new List<ScheduledCard>();
+        internal int PendingCards=>scheduled.Count;
+        internal const int ScheduleLimit=32;
         internal int EffectsExecuted {get;private set;}
         internal const int MaxEventDepth=4;
         internal const int TraceLimit=4096;
@@ -422,6 +446,14 @@ namespace NOEMA.Combat
                 if(receiver!=null && receiver.Hp>0)
                     receiver.Statuses.Add(grant.Key,grant.Amount,grant.Cap,Turn,grant.Lifetime,grant.Duration);
             }
+            if(allowFeedback)
+                foreach(var delay in result.Delays)
+                {
+                    if(scheduled.Count>=ScheduleLimit) break;
+                    int destination=delay.Card.Rule.Target==TargetRule.Enemy?EnemyTarget:
+                        delay.Card.Rule.Target==TargetRule.Self?owner:(target==EnemyTarget?owner:target);
+                    scheduled.Add(new ScheduledCard(owner,destination,checked(Turn+delay.Turns),delay.Card));
+                }
             int effect=Record("Effect",owner,target,c.Id,root);
             if(allowFeedback && c.Refund>0 && RefundedThisTurn<2)
             {
@@ -461,6 +493,34 @@ namespace NOEMA.Combat
             Enemy=Math.Max(0,Enemy-damage);
         }
 
+        // 到期时按插入顺序处理；条件不满足则取消，不免费执行或无限延期。
+        void ResolveScheduled()
+        {
+            var due=scheduled.FindAll(x=>x.DueTurn<=Turn);
+            scheduled.RemoveAll(x=>x.DueTurn<=Turn);
+            foreach(var item in due)
+            {
+                if(Over) break;
+                var p=Team[item.Owner];
+                var c=item.Card;
+                var recipient=item.Target==EnemyTarget?null:Team[item.Target];
+                if(p.Hp<=0 || p.LockedUntil>=Turn || automaticOwners.Contains(item.Owner) ||
+                    Energy<c.Cost || c.Rule.Check(p,Team)!="" ||
+                    (recipient!=null && (recipient.Hp<=0 || (c.Rule.InjuredOnly && recipient.Hp>=recipient.MaxHp))))
+                {
+                    Record("ScheduledCancelled",item.Owner,item.Target,c.Id);
+                    continue;
+                }
+                int root=Record("ScheduledCast",item.Owner,item.Target,c.Id);
+                automaticOwners.Add(item.Owner);
+                Energy-=c.Cost;
+                Record("Cost",item.Owner,item.Target,c.Id,root);
+                var result=new EffectResult();
+                c.Rule.Apply(c,p,recipient,result);
+                Settle(c,p,result,item.Owner,item.Target,root,0,false);
+            }
+        }
+
         internal bool End()
         {
             if(Over) return false;
@@ -488,6 +548,7 @@ namespace NOEMA.Combat
                 p.Deal(rng,false);
             }
             Record("TurnStart",Active,Active,-1,root);
+            ResolveScheduled();
             return true;
         }
     }

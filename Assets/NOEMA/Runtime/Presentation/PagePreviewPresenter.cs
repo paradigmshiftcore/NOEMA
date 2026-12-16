@@ -29,6 +29,7 @@ namespace NOEMA.Presentation
                 case "Home":
                     foreach(var id in new[]{"DiveSetup","AIArchive","FrameCatalog","MODArchive","Research","Items","Settings","Region"})
                     { var target=id; Wire(root,content,"open-"+id,id,()=>router.Open(target)); }
+                    Add(content,"核心玩法布局预览",()=>router.Open("Guide"));
                     break;
                 case "DiveSetup":
                     SetLabel(root,content,"session-status",saved==null?"尚无存档，进入深潜准备创建档案":"已有存档，可在深潜准备继续或开始新路线");
@@ -122,6 +123,8 @@ namespace NOEMA.Presentation
                     if(layout.PageId=="DiveMap") SetLabel(root,content,"depth-status",saved==null?"尚无深潜记录":"存档深度："+saved.Depth+" / 最深："+saved.BestDepth);
                     break;
                 case "Guide":
+                    foreach(var id in new[]{"DiveMap","Battle","Rewards","Encounter","Restoration","Reconstruction","Report","BossGate"})
+                    { var target=id; Add(content,target+" · 布局预览",()=>router.Open(target)); }
                     Wire(root,content,"legacy-action","返回原版游戏",legacy);
                     break;
                 default: content.Add(new Label("布局预览：正式功能尚未迁移")); break;

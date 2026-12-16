@@ -35,6 +35,44 @@ namespace NOEMA.Tests
         }
 
         [Test]
+        public void MemoryBufferRejectsUnapprovedEffectsAndConsumesOnce()
+        {
+            var b=new MemoryBuffer(1);
+            var effect=new MemoryEffect("native","damage","enemy",100);
+            Assert.False(b.TryRecord(effect,e=>false));
+            Assert.True(b.TryRecord(effect,e=>true));
+            Assert.False(b.TryRecord(effect,e=>true));
+            Assert.True(b.TryTake(0,out var taken));
+            Assert.AreSame(effect,taken);
+            Assert.False(b.TryTake(0,out _));
+        }
+
+        [Test]
+        public void InfectionCombinationTracksStacksWithoutPartialConsumption()
+        {
+            var s=new InfectionState();
+            s.Add(3,2,2);
+            Assert.AreEqual(InfectionCombination.Erosion|InfectionCombination.Replication|InfectionCombination.Obstruction,s.Combination);
+            Assert.False(s.TryConsume(3,3,0));
+            Assert.AreEqual(3,s.Erosion);
+            Assert.True(s.TryConsume(0,2,0));
+            Assert.AreEqual(InfectionCombination.Erosion|InfectionCombination.Obstruction,s.Combination);
+        }
+
+        [Test]
+        public void ThermalHistoryUsesFrameLimitAndBoundedSamples()
+        {
+            var h=new ThermalHistory(2);
+            h.Record(1,35,65);
+            h.Record(2,65,150);
+            h.Record(3,150,180);
+            Assert.AreEqual(2,h.Snapshot().Length);
+            Assert.AreEqual(2,h.Snapshot()[0].Turn);
+            Assert.False(ThermalHistory.AtLimit(150,180));
+            Assert.True(ThermalHistory.AtLimit(180,180));
+        }
+
+        [Test]
         public void FrameCatalogKeepsSixDistinctIdentities()
         {
             var frames=FrameCatalog.All();

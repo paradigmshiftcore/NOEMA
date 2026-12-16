@@ -246,6 +246,33 @@ namespace NOEMA.Tests
             }
         }
 
+        [Test] public void GatedRewardPreviewNeverFallsBackToLockedTypes()
+        {
+            var rules=new[]{new RewardRule(Mod.Boost,"*",0),new RewardRule(Mod.Cool,"*",0),
+                new RewardRule(Mod.Power,"*",0),new RewardRule(Mod.Echo,"ECHO",4)};
+            var all=Enum.GetValues(typeof(Mod)).Cast<Mod>().ToArray();
+            var owned=new[]{Mod.Boost,Mod.Cool,Mod.Power};
+            for(uint seed=0;seed<32;seed++)
+            {
+                var result=RewardService.GenerateGated(seed,true,rules,"ECHO",3,all,owned);
+                CollectionAssert.AreEquivalent(owned,result.Select(c=>c.Type));
+            }
+            Assert.Throws<InvalidOperationException>(()=>RewardService.GenerateGated(42,true,rules,"NULL",0,
+                new[]{Mod.Boost,Mod.Cool},owned));
+            Assert.IsNotEmpty(RewardService.Validate(rules.Concat(new[]{rules[0]}),"NULL",0,all));
+        }
+
+        [Test] public void GatedRewardPreviewIsDeterministicAndRejectsInvalidRules()
+        {
+            var all=Enum.GetValues(typeof(Mod)).Cast<Mod>().ToArray();
+            var rules=all.Select(m=>new RewardRule(m,"NULL",2)).ToArray();
+            var a=RewardService.GenerateGated(42,true,rules,"NULL",2,all,new Mod[0]);
+            var b=RewardService.GenerateGated(42,true,rules,"NULL",2,all,new Mod[0]);
+            CollectionAssert.AreEqual(a.Select(c=>c.Type+"/"+c.Roll),b.Select(c=>c.Type+"/"+c.Roll));
+            Assert.Throws<ArgumentException>(()=>new RewardRule(Mod.Boost,"NULL",-1));
+            Assert.Throws<ArgumentException>(()=>new RewardRule((Mod)999,"NULL",0));
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

@@ -42,6 +42,13 @@ namespace NOEMA.Combat
     {
         internal int Damage, Hits, OriginalHits;
         internal readonly List<Card> FollowUps=new List<Card>();
+        // 通用效果组合按声明顺序执行，不使用全局注册表。
+        internal static Action<Card,Pilot,Pilot,EffectResult> Compose(params Action<Card,Pilot,Pilot,EffectResult>[] steps)
+        {
+            if(steps==null || Array.Exists(steps,x=>x==null)) throw new ArgumentException("Invalid effect steps");
+            var copy=(Action<Card,Pilot,Pilot,EffectResult>[])steps.Clone();
+            return (c,p,t,r)=>{foreach(var step in copy) step(c,p,t,r);};
+        }
     }
     internal sealed class CardRule
     {
@@ -118,6 +125,15 @@ namespace NOEMA.Combat
         internal int MaxHp=1000,ResourceMax;
         internal int Hp, Heat=35, Shield, Resource, LockedUntil, Refunds, Generated;
         internal bool Recursive, Field;
+        // 独立协议状态：稳定字符串键，按机体隔离；不依赖 UI。
+        readonly Dictionary<string,int> protocolState=new Dictionary<string,int>(StringComparer.Ordinal);
+        internal int ProtocolValue(string key)=>protocolState.TryGetValue(key,out int value)?value:0;
+        internal void SetProtocolValue(string key,int value)
+        {
+            if(string.IsNullOrWhiteSpace(key)) throw new ArgumentException("Protocol key required",nameof(key));
+            if(value==0) protocolState.Remove(key);
+            else protocolState[key]=value;
+        }
         internal int Limit=100, Dissipation=12, AttackBonus;
         internal readonly List<Card> Hand=new List<Card>(), Draw=new List<Card>(), Discard=new List<Card>(), Exhaust=new List<Card>();
         internal readonly bool Rei;

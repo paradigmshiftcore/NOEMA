@@ -41,6 +41,13 @@ namespace NOEMA.Combat
             Extra=boost?2:0; Repeat=echo?50:0; Refund=power && code==5?1:0;
             Id=id;
             Code=code;
+            if(code>=19 && code<=21)
+            {
+                Name=new[]{"反应堆启动","热能冲击","紧急排热"}[code-19];
+                Cost=1; Heat=new[]{30,10,-60}[code-19];
+                Info=new[]{"升温30°C","按当前温度增伤","降温60°C"}[code-19];
+                return;
+            }
             if(code>=16 && code<=18)
             {
                 Name=new[]{"程序注入","自我复制","逻辑阻塞"}[code-16];
@@ -79,12 +86,18 @@ namespace NOEMA.Combat
         internal readonly List<Card> Hand=new List<Card>(), Draw=new List<Card>(), Discard=new List<Card>(), Exhaust=new List<Card>();
         internal readonly bool Rei;
         internal readonly FrameIdentity Frame;
-        internal Pilot(bool rei,int hp,HashSet<Mod> mods,Loadout build=null,bool testNyx=false,bool testEcho=false,bool testIris=false)
+        internal Pilot(bool rei,int hp,HashSet<Mod> mods,Loadout build=null,bool testNyx=false,bool testEcho=false,bool testIris=false,bool testVera=false)
         {
             Rei=rei;
-            Frame=FrameCatalog.Find(testIris?"IRIS-09":testEcho?"ECHO-03":testNyx?"NYX-02":rei?"REI-07":"AEGIS-01");
+            Frame=FrameCatalog.Find(testVera?"VERA-05":testIris?"IRIS-09":testEcho?"ECHO-03":testNyx?"NYX-02":rei?"REI-07":"AEGIS-01");
             ResourceMax=rei?12:500;
             Hp=hp;
+            if(testVera)
+            {
+                ResourceMax=0; Limit=180;
+                for(int i=0;i<8;i++) Draw.Add(new Card(i,19+i%3,false,false,false,false));
+                return;
+            }
             if(testIris)
             {
                 ResourceMax=0;
@@ -267,6 +280,8 @@ namespace NOEMA.Combat
         internal int Intent => attack + (Turn%3==0 ? 65 : Turn%3==2 ? 25 : 0) + 10*((Turn-1)/4);
         internal string Log {get;private set;}
         internal int Hits {get;private set;}
+        readonly ThermalHistory thermal=new ThermalHistory(64);
+        internal ThermalHistory.Sample[] ThermalSamples=>thermal.Snapshot();
         readonly InfectionState infection=new InfectionState();
         internal int Erosion=>infection.Erosion;
         internal int Replication=>infection.Replication;
@@ -278,15 +293,15 @@ namespace NOEMA.Combat
         readonly PredictionQueue predictions=new PredictionQueue();
         internal Prediction[] PendingPredictions=>predictions.Snapshot();
 
-        internal Battle(uint seed,int hp,int damage,int lead,int rei,int aegis,HashSet<Mod> effects,int initialShield=0,Loadout[] builds=null,bool sharedRefund=false,bool testNyx=false,bool testEcho=false,bool testIris=false)
+        internal Battle(uint seed,int hp,int damage,int lead,int rei,int aegis,HashSet<Mod> effects,int initialShield=0,Loadout[] builds=null,bool sharedRefund=false,bool testNyx=false,bool testEcho=false,bool testIris=false,bool testVera=false)
         {
-            if((testNyx?1:0)+(testEcho?1:0)+(testIris?1:0)>1 || ((testNyx || testEcho || testIris) && builds!=null)) throw new ArgumentException("NYX test cannot use legacy loadout");
+            if((testNyx?1:0)+(testEcho?1:0)+(testIris?1:0)+(testVera?1:0)>1 || ((testNyx || testEcho || testIris || testVera) && builds!=null)) throw new ArgumentException("NYX test cannot use legacy loadout");
             this.sharedRefund=sharedRefund;
             mods=effects;
             rng=new SeedStream(seed);
             MaxHp=Enemy=hp;
             attack=damage;
-            Team=new[]{new Pilot(true,rei,mods,builds?[0]),new Pilot(false,aegis,mods,builds?[1],testNyx,testEcho,testIris)};
+            Team=new[]{new Pilot(true,rei,mods,builds?[0]),new Pilot(false,aegis,mods,builds?[1],testNyx,testEcho,testIris,testVera)};
             Active=Team[lead].Hp>0 ? lead : 1-lead;
             Front.Shield=initialShield;
             foreach(var p in Team) p.Deal(rng,true);
@@ -388,7 +403,11 @@ namespace NOEMA.Combat
             if(c.Repeat>0 && c.Code==7) Record(root,actor,target,"modifier",c.ModSource(Mod.Echo),c.Repeat);
             if(c.ModSources.ContainsKey(Mod.Cool)) Record(root,actor,actor,"heat-modifier",c.ModSource(Mod.Cool),c.Heat);
             if(p.Resource!=oldResource) Record(root,actor,actor,"resource",source,p.Resource-oldResource);
-            if(p.Heat!=oldHeat) Record(root,actor,actor,"heat",source,p.Heat-oldHeat);
+            if(p.Heat!=oldHeat)
+            {
+                Record(root,actor,actor,"heat",source,p.Heat-oldHeat);
+                if(p.Frame.Mechanism==NativeMechanism.Thermal) thermal.Record(Turn,oldHeat,p.Heat);
+            }
             if(Energy!=oldEnergy) Record(root,actor,actor,"energy-net",source,Energy-oldEnergy);
             if(recipient!=null && recipient.Shield!=oldShield) Record(root,actor,target,"shield",source,recipient.Shield-oldShield);
             if(recipient!=null && recipient.Hp!=oldHp) Record(root,actor,target,"repair",source,recipient.Hp-oldHp);
@@ -446,6 +465,7 @@ namespace NOEMA.Combat
                 case 8: p.Resource=Math.Min(p.ResourceMax,p.Resource+100); break;
                 case 9: p.Resource-=50; recipient.Hp=Math.Min(recipient.MaxHp,recipient.Hp+100); break;
                 case 11: damage=80; break;
+                case 20: damage=p.Heat<60?100:p.Heat<120?130:p.Heat<160?180:250; break;
                 case 16: infection.Add(3,0,0); Record(root,actor,target,"infection-erosion",source,3); break;
                 case 17: infection.Add(0,2,0); Record(root,actor,target,"infection-replication",source,2); break;
                 case 18: infection.Add(0,0,2); Record(root,actor,target,"infection-obstruction",source,2); break;
@@ -537,7 +557,11 @@ namespace NOEMA.Combat
                 if(oldShield!=0) Record(start,i,i,"shield-reset","turn",-oldShield);
                 if(oldRefunds!=0) Record(start,i,i,"refund-reset","turn",-oldRefunds);
                 if(wasField) Record(start,i,i,"field-expired","turn",0);
-                if(oldHeat!=p.Heat) Record(start,i,i,"heat","turn",p.Heat-oldHeat);
+                if(oldHeat!=p.Heat)
+                {
+                    Record(start,i,i,"heat","turn",p.Heat-oldHeat);
+                    if(p.Frame.Mechanism==NativeMechanism.Thermal) thermal.Record(Turn,oldHeat,p.Heat);
+                }
                 if(wasLocked && p.LockedUntil<Turn) Record(start,i,i,"cooldown-ended","turn",0);
                 foreach(int id in oldHand) Record(start,i,i,"discard","card:"+id,1);
                 foreach(var card in p.Hand) Record(start,i,i,"draw","card:"+card.Id,1);

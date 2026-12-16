@@ -168,6 +168,7 @@ namespace NOEMA.Combat
             definitions.Add(snapshot.Key,snapshot);
             return true;
         }
+        internal bool Contains(string key)=>key!=null && definitions.ContainsKey(key);
         internal Card Create(string key,int instanceId)=>definitions[key].Create(instanceId);
     }
 

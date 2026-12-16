@@ -106,8 +106,43 @@ namespace NOEMA.Combat
     }
 
     // Demo 规则：单目标，共享电量，敌方攻击前排，护盾在敌方行动后清空。
+    internal sealed class CombatTrace
+    {
+        internal readonly long Id, Parent;
+        internal readonly int Turn, Actor, Target, Amount, Depth;
+        internal readonly string Kind, Source;
+        internal CombatTrace(long id,long parent,int turn,int actor,int target,string kind,string source,int amount,int depth)
+        { Id=id; Parent=parent; Turn=turn; Actor=actor; Target=target; Kind=kind; Source=source; Amount=amount; Depth=depth; }
+    }
+
     internal sealed class Battle
     {
+        // Bounded diagnostic trace per accepted command; never drives gameplay.
+        internal const int TraceBudget=128;
+        readonly List<CombatTrace> trace=new List<CombatTrace>();
+        internal IReadOnlyList<CombatTrace> Trace=>trace.AsReadOnly();
+        internal bool TraceTruncated {get;private set;}
+        long nextEvent;
+        long BeginTrace(string kind,int actor,int target,string source)
+        {
+            trace.Clear();
+            TraceTruncated=false;
+            return Record(0,actor,target,kind,source,0);
+        }
+        long Record(long parent,int actor,int target,string kind,string source,int amount)
+        {
+            if(trace.Count>=TraceBudget) { TraceTruncated=true; return 0; }
+            int depth=0;
+            if(parent!=0)
+            {
+                var p=trace.Find(e=>e.Id==parent);
+                if(p==null) { TraceTruncated=true; return 0; }
+                depth=p.Depth+1;
+            }
+            long id=++nextEvent;
+            trace.Add(new CombatTrace(id,parent,Turn,actor,target,kind,source,amount,depth));
+            return id;
+        }
         readonly SeedStream rng;
         readonly HashSet<Mod> mods;
         readonly int attack;
@@ -149,6 +184,7 @@ namespace NOEMA.Combat
         internal bool Swap()
         {
             if(Over || Team[1-Active].Hp<=0) return false;
+            BeginTrace("swap",Active,1-Active,"command");
             Active=1-Active;
             Log="已切换前排，剩余电量由两人共享。";
             return true;
@@ -196,6 +232,11 @@ namespace NOEMA.Combat
             if(target==-1) target=Attack(c)?EnemyTarget:Active;
             if(!Accepts(c,target)) return false;
             var recipient=target==EnemyTarget?null:Team[target];
+            int actor=Active;
+            string source="card:"+c.Id;
+            long root=BeginTrace("cast",actor,target,source);
+            int oldResource=p.Resource, oldHeat=p.Heat, oldEnergy=Energy;
+            int oldShield=recipient?.Shield??0, oldHp=recipient?.Hp??0;
             p.CardsPlayed++;
             Energy-=c.Cost;
             p.Hand.Remove(c);
@@ -212,7 +253,14 @@ namespace NOEMA.Combat
                     break;
                 case 1:
                     // Only original blades trigger follow-ups. No recursive dispatch.
-                    Hits=p.Resource+p.Resource*c.Repeat/100;
+                    int original=p.Resource;
+                    long release=Record(root,actor,target,"release",source,original);
+                    Hits=original+original*c.Repeat/100;
+                    if(release!=0)
+                    {
+                        for(int i=0;i<original;i++) Record(release,actor,target,"blade-hit",source,35);
+                        for(int i=original;i<Hits;i++) Record(release,actor,target,"blade-hit","mod:echo",35);
+                    }
                     damage=Hits*35;
                     p.Resource=p.Recursive?p.Resource/2:0;
                     p.Recursive=false;
@@ -230,12 +278,18 @@ namespace NOEMA.Combat
                 case 9: p.Resource-=50; recipient.Hp=Math.Min(recipient.MaxHp,recipient.Hp+100); break;
                 case 11: damage=80; break;
             }
-            if(c.Refund>0 && p.Refunds<2) { p.Refunds++; Energy+=c.Refund; }
+            if(c.Refund>0 && p.Refunds<2) { p.Refunds++; Energy+=c.Refund; Record(root,actor,actor,"refund","mod:power",c.Refund); }
             damage=damage*(100+p.AttackBonus)/100;
+            if(damage>0) Record(root,actor,EnemyTarget,"damage",source,Math.Min(Enemy,damage));
             p.DamageDealt+=Math.Min(Enemy,damage);
             Enemy=Math.Max(0,Enemy-damage);
             p.Heat=Math.Max(0,p.Heat+c.Heat);
             if(p.Heat>=p.Limit) p.LockedUntil=Turn+2;
+            if(p.Resource!=oldResource) Record(root,actor,actor,"resource",source,p.Resource-oldResource);
+            if(p.Heat!=oldHeat) Record(root,actor,actor,"heat",source,p.Heat-oldHeat);
+            if(Energy!=oldEnergy) Record(root,actor,actor,"energy-net",source,Energy-oldEnergy);
+            if(recipient!=null && recipient.Shield!=oldShield) Record(root,actor,target,"shield",source,recipient.Shield-oldShield);
+            if(recipient!=null && recipient.Hp!=oldHp) Record(root,actor,target,"repair",source,recipient.Hp-oldHp);
             Log=c.Name+"   /   "+(damage>0 ? (Hits>0?$"{Hits} 次命中   ·   ":"")+$"造成 {damage} 伤害" : c.Info.Replace("\n","，"));
             if(Support(c)) Log+=(recipient.Rei?"  →  白夜":"  →  艾吉斯");
             if(p.LockedUntil>=Turn) Log+="    过热！切换机体或等待冷却";
@@ -246,7 +300,10 @@ namespace NOEMA.Combat
         {
             if(Over) return false;
             var target=Front;
+            long root=BeginTrace("end-turn",EnemyTarget,Active,"enemy");
             int absorbed=Math.Min(Intent,target.Shield);
+            Record(root,EnemyTarget,Active,"shield-absorbed","enemy",absorbed);
+            Record(root,EnemyTarget,Active,"damage","enemy",Math.Min(target.Hp,Intent-absorbed));
             target.Blocked+=absorbed;
             if(!target.Rei) target.Resource=Math.Min(target.ResourceMax,target.Resource+absorbed);
             target.Hp=Math.Max(0,target.Hp-Intent+absorbed);

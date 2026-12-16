@@ -177,7 +177,7 @@ namespace NOEMA.Presentation
                 if(target>=0)
                 {
                     if(chosen!=null) Drop(b,target);
-                    else if(target!=b.Active && target<2 && b.Team[target].Hp>0) Do("swap");
+                    else if(target!=b.Active && target<2 && b.Team[target].Hp>0) battlePresenter.Swap();
                     e.Use();
                 }
                 else if(chosen!=null) ClearChoice();
@@ -306,17 +306,18 @@ namespace NOEMA.Presentation
             if(CurrentBattle==null) return;
             if(detailCard!=null) { DrawCardDetail(b); return; }
             CaptureFeedback(b);
+            var view=battlePresenter.Read(b);
             Battlefield(b);
-            Icon(Symbol.Pause,26,25,23,White);
+            Icon(Symbol.Pause,PauseRect.x+18,PauseRect.y+17,23,White);
             Box(65,18,1,36,Alpha(White,.5f));
             Text(86,17,"N O E M A",22,White);
-            if(GUI.Button(new Rect(8,8,56,56),GUIContent.none,GUIStyle.none))
+            if(GUI.Button(PauseRect,GUIContent.none,GUIStyle.none))
             { ClearChoice(); paused=true; return; }
-            if(practice!=null && b.Over)
+            if(practice!=null && view.Over)
             {
                 if(Button(1043,304,205,"返回构筑")) { practice=null; return; }
                 Box(244,366,788,89,Night);
-                Text(265,390,(b.Enemy==0?"试战胜利":"试战失败")+$"    /    {b.Turn} 回合    ·    已造成 {b.MaxHp-b.Enemy} 伤害    ·    不影响正式进度",19,Mint);
+                Text(265,390,(view.EnemyHp==0?"试战胜利":"试战失败")+$"    /    {view.Turn} 回合    ·    已造成 {view.EnemyMax-view.EnemyHp} 伤害    ·    不影响正式进度",19,Mint);
                 for(int actor=0;actor<2;actor++)
                 {
                     var stats=b.Team[actor];

@@ -150,14 +150,19 @@ namespace NOEMA.Combat
         internal bool Dispatch(string source,Func<bool> trigger,Func<bool> condition,Action execute,Action feedback)
         {
             if(string.IsNullOrEmpty(source) || execute==null || active.Contains(source)) return false;
-            if(trigger!=null && !trigger()) return false;
-            if(condition!=null && !condition()) return false;
-            return budget.TryExecute(depth,()=>{
-                active.Add(source);
-                depth++;
-                try { execute(); feedback?.Invoke(); }
-                finally { depth--; active.Remove(source); }
-            });
+            // Guard predicates too: callbacks must not bypass ancestry protection.
+            active.Add(source);
+            try
+            {
+                if(trigger!=null && !trigger()) return false;
+                if(condition!=null && !condition()) return false;
+                return budget.TryExecute(depth,()=>{
+                    depth++;
+                    try { execute(); feedback?.Invoke(); }
+                    finally { depth--; }
+                });
+            }
+            finally { active.Remove(source); }
         }
     }
 
@@ -165,6 +170,7 @@ namespace NOEMA.Combat
     {
         // Bounded diagnostic trace per accepted command; never drives gameplay.
         internal const int TraceBudget=128;
+        internal const int CommandEffectBudget=32, CommandEffectDepth=4;
         readonly List<CombatTrace> trace=new List<CombatTrace>();
         internal IReadOnlyList<CombatTrace> Trace=>trace.AsReadOnly();
         internal bool TraceTruncated {get;private set;}
@@ -305,8 +311,9 @@ namespace NOEMA.Combat
             p.Hand.Remove(c);
             (c.Code==4 ? p.Exhaust : p.Discard).Add(c);
             int damage=0;
-            var dispatcher=new EffectDispatcher(32,4);
+            var dispatcher=new EffectDispatcher(CommandEffectBudget,CommandEffectDepth);
             Hits=0;
+            dispatcher.Dispatch(source,null,null,()=>{
             switch(c.Code)
             {
                 case 0:
@@ -341,11 +348,17 @@ namespace NOEMA.Combat
                     
                     break;
                 case 6: recipient.Shield+=150+c.Extra; break;
-                case 7: damage=p.Resource+p.Resource*c.Repeat/100; p.Resource=0; break;
+                case 7:
+                    damage=p.Resource;
+                    dispatcher.Dispatch(c.ModSource(Mod.Echo),()=>c.Repeat>0,()=>p.Resource>0,
+                        ()=>damage+=p.Resource*c.Repeat/100,null);
+                    p.Resource=0;
+                    break;
                 case 8: p.Resource=Math.Min(p.ResourceMax,p.Resource+100); break;
                 case 9: p.Resource-=50; recipient.Hp=Math.Min(recipient.MaxHp,recipient.Hp+100); break;
                 case 11: damage=80; break;
             }
+            },null);
             dispatcher.Dispatch(c.ModSource(Mod.Power),()=>c.Refund>0,()=>p.Refunds<2,
                 ()=>{ p.Refunds++; Energy+=c.Refund; },
                 ()=>Record(root,actor,actor,"refund",c.ModSource(Mod.Power),c.Refund));
@@ -353,8 +366,10 @@ namespace NOEMA.Combat
             if(damage>0) Record(root,actor,EnemyTarget,"damage",source,Math.Min(Enemy,damage));
             p.DamageDealt+=Math.Min(Enemy,damage);
             Enemy=Math.Max(0,Enemy-damage);
-            p.Heat=Math.Max(0,p.Heat+c.Heat);
-            if(p.Heat>=p.Limit) p.LockedUntil=Turn+2;
+            dispatcher.Dispatch("protocol:heat",null,null,()=>{
+                p.Heat=Math.Max(0,p.Heat+c.Heat);
+                if(p.Heat>=p.Limit) p.LockedUntil=Turn+2;
+            },null);
             if(c.Extra>0) Record(root,actor,target,"modifier",c.ModSource(Mod.Boost),c.Extra);
             if(c.Repeat>0 && c.Code==7) Record(root,actor,target,"modifier",c.ModSource(Mod.Echo),c.Repeat);
             if(c.ModSources.ContainsKey(Mod.Cool)) Record(root,actor,actor,"heat-modifier",c.ModSource(Mod.Cool),c.Heat);

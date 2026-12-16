@@ -296,6 +296,45 @@ namespace NOEMA.Tests
             }
         }
 
+        [Test] public void RegionPolicyJournalRoundTripKeepsCapturedRules()
+        {
+            var e=new Expedition(42,false,0);
+            var policy=new RegionRunPolicy{regionId="NULL",rules=new[]{
+                new RegionRuleRecord{type=Mod.Boost,region="*",minimumDepth=0},
+                new RegionRuleRecord{type=Mod.Cool,region="*",minimumDepth=0},
+                new RegionRuleRecord{type=Mod.Power,region="*",minimumDepth=0},
+                new RegionRuleRecord{type=Mod.Echo,region="NULL",minimumDepth=4}}};
+            e.ConfigureTestRegion(policy);
+            policy.rules[3].minimumDepth=99;
+            Assert.AreEqual(4,e.Record.regionPolicy.rules[3].minimumDepth);
+            Assert.Throws<InvalidOperationException>(()=>e.ConfigureTestRegion(policy));
+            string file=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+            try
+            {
+                var slot=new SaveSlot(file);
+                slot.Write(e);
+                var restored=slot.Load(out var notice);
+                Assert.NotNull(restored,notice);
+                Assert.AreEqual(2,restored.Record.version);
+                Assert.AreEqual("NULL",restored.RegionId);
+                Assert.AreEqual(4,restored.Record.regionPolicy.rules[3].minimumDepth);
+            }
+            finally { foreach(var suffix in new[]{"",".tmp",".bak"}) if(File.Exists(file+suffix)) File.Delete(file+suffix); }
+        }
+
+        [Test] public void RegionDepthRecordsRemainIndependentByAiAndRegion()
+        {
+            var e=new Expedition(42,false,0);
+            e.Record.profiles=new[]{
+                new AiProfile{aiId="AI-07",regionDepths=new[]{new RegionDepthRecord{regionId="NULL",depth=7}}},
+                new AiProfile{aiId="AI-01",regionDepths=new[]{new RegionDepthRecord{regionId="NULL",depth=3},
+                    new RegionDepthRecord{regionId="ECHO",depth=9}}}};
+            Assert.AreEqual(7,e.RegionBestDepth("AI-07","NULL"));
+            Assert.AreEqual(3,e.RegionBestDepth("AI-01","NULL"));
+            Assert.AreEqual(9,e.RegionBestDepth("AI-01","ECHO"));
+            Assert.AreEqual(0,e.RegionBestDepth("AI-07","ECHO"));
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

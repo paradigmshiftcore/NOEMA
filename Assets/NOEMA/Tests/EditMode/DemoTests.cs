@@ -109,6 +109,38 @@ namespace NOEMA.Tests
             Assert.AreEqual(EffectBudget.Limit,budget.Used);
         }
 
+        [Test] public void AutomaticHitsUseSharedSettlementWithoutExtraFeedback()
+        {
+            var b=Arena();
+            var follow=new Card(201,901,"follow","test",1,5,
+                new CardRule(TargetRule.Enemy,(c,p,t,r)=>{r.Hits=100;r.OriginalHits=100;r.Damage=100;}));
+            follow.Refund=2;
+            var root=new Card(200,900,"root","test",1,0,
+                new CardRule(TargetRule.Enemy,(c,p,t,r)=>{r.Hits=100;r.OriginalHits=100;r.Damage=100;r.FollowUps.Add(follow);}));
+            root.Refund=1;
+            b.Front.Hand.Add(root);
+            Assert.True(b.Play(200));
+            Assert.AreEqual(4800,b.Enemy);
+            Assert.AreEqual(3,b.Energy);
+            Assert.AreEqual(1,b.RefundedThisTurn);
+            Assert.LessOrEqual(b.Trace.Count,Battle.EventBudget);
+            Assert.AreEqual(2,b.Trace.Count(e=>e.Kind=="SwordBatch"));
+            Assert.AreEqual(1,b.Trace.Count(e=>e.Kind=="AutomaticEffect"));
+        }
+
+        [Test] public void ComposedEffectsAndProtocolStateAreIsolated()
+        {
+            var b=Arena();
+            var rule=new CardRule(TargetRule.Self,EffectResult.Compose(
+                (c,p,t,r)=>p.SetProtocolValue("nyx.queue",p.ProtocolValue("nyx.queue")+1),
+                (c,p,t,r)=>p.Shield+=p.ProtocolValue("nyx.queue")*10));
+            b.Front.Hand.Add(new Card(200,900,"test","test",0,0,rule));
+            Assert.True(b.Play(200));
+            Assert.AreEqual(1,b.Team[0].ProtocolValue("nyx.queue"));
+            Assert.AreEqual(0,b.Team[1].ProtocolValue("nyx.queue"));
+            Assert.AreEqual(10,b.Team[0].Shield);
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

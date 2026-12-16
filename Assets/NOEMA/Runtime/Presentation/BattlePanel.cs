@@ -277,6 +277,7 @@ namespace NOEMA.Presentation
                 return;
             }
 
+            if(Button(735,14,68,"设置",false,true,38)) { ClearChoice(); settings=true; return; }
             Box(813,18,435,96,Alpha(Night,.9f));
             Text(834,20,practice!=null?"训练目标":game.EnemyName,21,White);
             Text(1070,20,$"{b.Enemy} / {b.MaxHp}",18,White);

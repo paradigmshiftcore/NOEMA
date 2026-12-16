@@ -56,14 +56,16 @@ namespace NOEMA.Editor
         }
 
         Expedition testRun;
+        bool modernRoute=true;
         void StartTestRun()
         {
             try
             {
                 var policy=new RegionRunPolicy{regionId=region,rules=rows.Select(r=>new RegionRuleRecord{
                     type=r.Type,region=r.Region,minimumDepth=r.Depth}).ToArray()};
-                var candidate=new Expedition(unchecked((uint)seed),false,0);
-                candidate.ConfigureTestRegion(policy);
+                var candidate=modernRoute?Expedition.Begin(unchecked((uint)seed),false,0,null,policy):
+                    new Expedition(unchecked((uint)seed),false,0);
+                if(!modernRoute) candidate.ConfigureTestRegion(policy);
                 testRun=candidate;
                 report="已建立独立测试路线，不写入正式存档。";
             }
@@ -127,6 +129,7 @@ namespace NOEMA.Editor
             }
             if(GUILayout.Button("Validate / Preview")) Preview();
             EditorGUILayout.Space();
+            modernRoute=EditorGUILayout.Toggle("现代 AI 归档路线",modernRoute);
             if(GUILayout.Button("Start isolated region route")) StartTestRun();
             if(testRun!=null)
             {
@@ -143,8 +146,26 @@ namespace NOEMA.Editor
                     if(GUILayout.Button("Swap")) RunCommand("swap");
                     if(GUILayout.Button("End turn")) RunCommand("end");
                 }
+                if(testRun.Preparing)
+                {
+                    if(GUILayout.Button("推荐搭载 AI-07")) RunCommand("build/0/preset/1");
+                    if(GUILayout.Button("推荐搭载 AI-01")) RunCommand("build/1/preset/1");
+                    if(GUILayout.Button("Deploy")) RunCommand("deploy");
+                }
                 for(int i=0;i<testRun.Offers.Count;i++)
-                    if(GUILayout.Button("Take "+testRun.Offers[i].Name)) { RunCommand("take"+i); break; }
+                {
+                    if(testRun.Modern)
+                    {
+                        bool claimed=false;
+                        for(int owner=0;owner<2;owner++)
+                            using(new EditorGUI.DisabledScope(testRun.ArchiveBlock(i,owner)!=""))
+                                if(GUILayout.Button(testRun.Offers[i].Name+" → "+testRun.BoundAi(owner)))
+                                { RunCommand("claim/"+i+"/"+owner); claimed=true; break; }
+                        if(claimed) break;
+                    }
+                    else if(GUILayout.Button("Take "+testRun.Offers[i].Name)) { RunCommand("take"+i); break; }
+                }
+                if(testRun.Modern && testRun.Offers.Count>0 && GUILayout.Button("Recycle")) RunCommand("recycle");
                 command=EditorGUILayout.TextField("路线指令",command);
                 if(GUILayout.Button("Execute")) RunCommand(command);
             }

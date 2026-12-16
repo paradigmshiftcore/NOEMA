@@ -18,7 +18,7 @@ namespace NOEMA.Presentation
         GUIStyle style;
         Expedition game,saved;
         uint seed;
-        int lead, homePage, homeFrame;
+        int lead, homePage, homeFrame, archiveOwner, archiveOffset;
         bool branches,confirm,help;
         string notice="",warning="";
         RunState Run=>game.Run;
@@ -126,7 +126,7 @@ namespace NOEMA.Presentation
 
         void Home()
         {
-            string[] tabs={"深潜","AI 档案","Frame 图鉴"};
+            string[] tabs={"深潜","AI 档案","Frame 图鉴","MOD 归档"};
             for(int i=0;i<tabs.Length;i++)
                 if(Button(46+i*174,94,164,tabs[i],homePage==i,true,36)) homePage=i;
             if(homePage==0)
@@ -156,6 +156,7 @@ namespace NOEMA.Presentation
                 }
                 return;
             }
+            if(homePage==3) { HomeArchive(); return; }
             var frames=FrameCatalog.All();
             for(int i=0;i<frames.Length;i++)
             {
@@ -167,7 +168,56 @@ namespace NOEMA.Presentation
             Text(434,180,chosen.Name+"  /  "+chosen.Id,34,White);
             Text(434,250,"专属机制  "+chosen.Mechanism,23,Mint);
             Text(434,310,chosen.DemoPlayable?"当前深潜可用":"仅独立战斗测试，尚未开放深潜",20,Gold);
-            Text(434,370,"图鉴只读；不会改变 AI 绑定或当前存档。",18,Soft);
+            if(saved!=null && saved.Modern && chosen.DemoPlayable)
+            {
+                int owner=chosen.Id=="REI-07"?0:1;
+                var build=saved.Builds[owner];
+                Text(434,360,"绑定 AI  "+build.AiId,20,White);
+                Text(434,402,$"完整度上限 {build.MaxHp} INT    供电 {build.Power}/{build.Supply} W",20,Soft);
+                Text(434,444,$"耐热 {build.Limit} °C    散热 {build.Cooling} °C/回合",20,Soft);
+                Text(434,486,$"存储容量 {build.Capacity} GB",20,Soft);
+            }
+            else Text(434,370,"尚无可读取的正式机体配置。",18,Soft);
+            Text(434,548,"图鉴只读；不会改变 AI 绑定或当前存档。",16,Soft);
+        }
+
+        void HomeArchive()
+        {
+            Text(46,145,"MOD 归档",32,White);
+            if(saved==null || !saved.Modern)
+            {
+                Text(46,210,"尚无个人档案。",20,Soft);
+                return;
+            }
+            for(int i=0;i<2;i++)
+                if(Button(46+i*200,205,188,saved.Builds[i].AiId,archiveOwner==i))
+                { archiveOwner=i; archiveOffset=0; }
+            var build=saved.Builds[archiveOwner];
+            var items=new System.Collections.Generic.List<Chip>();
+            foreach(var chip in build.Owned)
+                if(chip.Serial>=8) items.Add(chip);
+            archiveOffset=Mathf.Clamp(archiveOffset,0,Mathf.Max(0,items.Count-6));
+            Text(460,210,$"归档 {items.Count} 件 / 容量 {build.Capacity} GB",20,Soft);
+            Text(66,270,"模块",18,Mint,360);
+            Text(480,270,"等级",18,Mint,120);
+            Text(650,270,"存储",18,Mint,120);
+            Text(820,270,"功耗",18,Mint,120);
+            Text(990,270,"状态",18,Mint,180);
+            for(int i=0;i<6 && archiveOffset+i<items.Count;i++)
+            {
+                var chip=items[archiveOffset+i];
+                int y=308+i*45;
+                Box(46,y,1190,41,i%2==0?Panel:Dim);
+                Text(66,y,chip.Name,19,White,390);
+                Text(480,y,chip.Level.ToString(),18,Soft,120);
+                Text(650,y,chip.GB+" GB",18,Soft,120);
+                Text(820,y,chip.Watts+" W",18,Soft,120);
+                Text(990,y,chip.Equipped?"已搭载":"已归档",18,Soft,180);
+            }
+            if(items.Count==0) Text(66,325,"暂无归档模块。",20,Soft);
+            if(Button(46,598,150,"上一页",false,archiveOffset>0)) archiveOffset=Mathf.Max(0,archiveOffset-6);
+            if(Button(208,598,150,"下一页",false,archiveOffset+6<items.Count)) archiveOffset+=6;
+            Text(390,598,"只读归档；搭载操作仍在合法整备节点执行。",16,Soft);
         }
 
         void Setup()

@@ -28,13 +28,46 @@ namespace NOEMA.Tests
                 foreach(var e in battle.Trace.Where(e=>e.Parent!=0))
                 {
                     Assert.Less(e.Parent,e.Id);
-                    Assert.AreEqual(1,e.Depth);
-                    Assert.True(battle.Trace.Any(p=>p.Id==e.Parent && p.Parent==0));
+                    Assert.AreEqual(battle.Trace.Single(p=>p.Id==e.Parent).Depth+1,e.Depth);
+                    Assert.LessOrEqual(e.Depth,Battle.MaxEventDepth);
                 }
                 Assert.AreEqual(4,battle.Trace.Last().Energy);
             }
             CollectionAssert.AreEqual(a.Trace.Select(e=>$"{e.Id}/{e.Parent}/{e.Kind}/{e.Turn}/{e.Source}/{e.Target}/{e.CardId}/{e.Energy}/{e.Heat}/{e.Resource}/{e.EnemyHp}"),
                 b.Trace.Select(e=>$"{e.Id}/{e.Parent}/{e.Kind}/{e.Turn}/{e.Source}/{e.Target}/{e.CardId}/{e.Energy}/{e.Heat}/{e.Resource}/{e.EnemyHp}"));
+        }
+
+        [Test] public void SwordHitsPreserveAggregateDamageAndParentChain()
+        {
+            var b=Arena(Mod.Boost,Mod.Echo);
+            b.Front.AttackBonus=13;
+            Assert.True(b.Play(0));
+            Assert.True(b.Play(1));
+            Assert.AreEqual(7,b.Hits);
+            Assert.AreEqual(5000-7*35*113/100,b.Enemy);
+            var batch=b.Trace.Single(e=>e.Kind=="SwordBatch");
+            Assert.AreEqual(5,b.Trace.Count(e=>e.Parent==batch.Id && e.Kind=="SwordHit"));
+            Assert.AreEqual(2,b.Trace.Count(e=>e.Parent==batch.Id && e.Kind=="AdditionalSwordHit"));
+            Assert.AreEqual(3,b.Trace.Last(e=>e.Kind=="AdditionalSwordHit").Depth);
+        }
+
+        [Test] public void RefundCapIsSharedAndResetsNextTurn()
+        {
+            var b=Arena(Mod.Power);
+            for(int i=0;i<3;i++)
+            {
+                if(i==1) Assert.True(b.Swap());
+                var p=b.Front;
+                p.Resource=10;
+                var card=new Card(100+i,5,false,false,false,true);
+                p.Hand.Add(card);
+                Assert.True(b.Play(card.Id));
+            }
+            Assert.AreEqual(2,b.RefundedThisTurn);
+            Assert.AreEqual(6,b.Energy);
+            Assert.True(b.End());
+            Assert.AreEqual(0,b.RefundedThisTurn);
+            Assert.AreEqual(4,b.Energy);
         }
 
         [Test] public void SwordsAndSwitch()

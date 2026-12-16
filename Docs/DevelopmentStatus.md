@@ -193,3 +193,8 @@ Windows 交付位置 Builds/Windows/NOEMA.exe。构建副本输出到 Builds/Rel
 - Tests/EditMode/TrainingTests.cs 验证权限、试战隔离、伤害加成、统计、预算下限、材料不足、重放恢复。Unity 6000.2.9f1 同源副本执行 Test-G0.ps1，EditMode 34/34、PlayMode 1/1，退出均为 0，详见 Logs 下对应 XML。DemoBuilder.Build 成功，Logs/Build.log，已核对交付 DLL 哈希。新版界面未逐屏手动验收。
 
 
+
+## G5-Binding-01 · UNVERIFIED
+- FrameBindings.cs/.meta：独立 AI/Frame ID、一对一绑定、冲突拒绝、兼容性回调、深潜锁、解绑与确定性快照。无库存修改。
+- ArchiveTests.FrameBindingsRejectConflictsAndPreserveExistingAssignment：覆盖冲突、锁定、兼容性拒绝、换绑及解绑。
+- 尚未接入正式存档、Loadout 或 HOME；不改变 Demo06 固定绑定。兼容性具体实现与费用未确定，未运行 Unity。

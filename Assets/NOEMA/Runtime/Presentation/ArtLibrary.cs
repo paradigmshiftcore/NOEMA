@@ -25,6 +25,7 @@ namespace NOEMA.Presentation
     {
         readonly ArtLibrary library;
         internal ArtProvider(ArtLibrary library=null) { this.library=library; }
+        internal CharacterArtProfile Character(string id)=>Override<CharacterArtProfile>("character."+id);
         internal T Override<T>(string key) where T:UnityEngine.Object => library==null?null:library.Find<T>(key);
         readonly System.Collections.Generic.Dictionary<string,UnityEngine.Object> defaults=new System.Collections.Generic.Dictionary<string,UnityEngine.Object>();
         internal T Get<T>(string key,string fallback) where T:UnityEngine.Object

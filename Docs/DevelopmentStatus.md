@@ -1,3 +1,8 @@
+## Mobile safe area and secondary pages (UNVERIFIED)
+
+- PageSceneLayout applies screen safe-area padding to document root, updates on size changes. Authored DiveSetup, Region, Settings, Research and Items UXML. Settings binds existing master volume and persistence; DiveSetup hands off to existing setup UI; research/items link to existing read-only catalogs, region list remains candidate-only.
+- Twelve authored page layouts now tracked. Scene generation still local. Reusable row template, independent gameplay session and actual dive/battle scene migration pending. No tests or compilation per user request; no gate increase.
+
 ## Mobile page layouts and archive detail navigation (UNVERIFIED)
 
 - Committed seven authored UXML layouts (Home, AI/Frame/MOD archive and detail) and shared PageTheme.uss. Landscape-oriented wrapping navigation, scroll containers, 56 reference-unit minimum buttons and 72-unit list rows. Existing local custom layouts are not automatically overwritten by the generator; resolve Git conflicts carefully.

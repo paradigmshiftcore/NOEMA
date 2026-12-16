@@ -30,6 +30,8 @@ namespace NOEMA.Combat
         internal readonly int Id, Code, Cost;
         internal int Heat, Extra, Repeat, Refund;
         internal string Effects="";
+        internal readonly Dictionary<Mod,string> ModSources=new Dictionary<Mod,string>();
+        internal string ModSource(Mod type)=>ModSources.TryGetValue(type,out var source)?source:"mod:"+type.ToString().ToLowerInvariant();
         internal string Description=>Info+(Effects==""?"":"   "+Effects);
         internal readonly string Name, Info;
         internal Card(int id,int code,bool boost,bool echo,bool cool,bool power)
@@ -115,6 +117,25 @@ namespace NOEMA.Combat
         { Id=id; Parent=parent; Turn=turn; Actor=actor; Target=target; Kind=kind; Source=source; Amount=amount; Depth=depth; }
     }
 
+    // Command-local execution guard. A rejected child never invokes its effect.
+    internal sealed class EffectBudget
+    {
+        readonly int limit, maxDepth;
+        int used;
+        internal EffectBudget(int limit,int maxDepth)
+        {
+            if(limit<1 || maxDepth<0) throw new ArgumentOutOfRangeException();
+            this.limit=limit; this.maxDepth=maxDepth;
+        }
+        internal bool TryExecute(int depth,Action effect)
+        {
+            if(effect==null || depth<0 || depth>maxDepth || used>=limit) return false;
+            used++;
+            effect();
+            return true;
+        }
+    }
+
     internal sealed class Battle
     {
         // Bounded diagnostic trace per accepted command; never drives gameplay.
@@ -122,9 +143,26 @@ namespace NOEMA.Combat
         readonly List<CombatTrace> trace=new List<CombatTrace>();
         internal IReadOnlyList<CombatTrace> Trace=>trace.AsReadOnly();
         internal bool TraceTruncated {get;private set;}
+        // Keep complete recent command groups, never orphan a child by eviction.
+        internal const int HistoryCommands=64;
+        readonly Queue<IReadOnlyList<CombatTrace>> history=new Queue<IReadOnlyList<CombatTrace>>();
+        internal IEnumerable<IReadOnlyList<CombatTrace>> History
+        {
+            get
+            {
+                foreach(var group in history) yield return group;
+                if(trace.Count>0) yield return Array.AsReadOnly(trace.ToArray());
+            }
+        }
+        internal bool HistoryTruncated {get;private set;}
         long nextEvent;
         long BeginTrace(string kind,int actor,int target,string source)
         {
+            if(trace.Count>0)
+            {
+                history.Enqueue(Array.AsReadOnly(trace.ToArray()));
+                if(history.Count>=HistoryCommands) { history.Dequeue(); HistoryTruncated=true; }
+            }
             trace.Clear();
             TraceTruncated=false;
             return Record(0,actor,target,kind,source,0);
@@ -255,11 +293,16 @@ namespace NOEMA.Combat
                     // Only original blades trigger follow-ups. No recursive dispatch.
                     int original=p.Resource;
                     long release=Record(root,actor,target,"release",source,original);
-                    Hits=original+original*c.Repeat/100;
+                    Hits=original;
+                    // One aggregate follow-up preserves legacy rounding and damage.
+                    // The follow-up is terminal: it cannot dispatch itself.
+                    var budget=new EffectBudget(1,1);
+                    if(c.Repeat>0)
+                        budget.TryExecute(1,()=>Hits+=original*c.Repeat/100);
                     if(release!=0)
                     {
                         for(int i=0;i<original;i++) Record(release,actor,target,"blade-hit",source,35);
-                        for(int i=original;i<Hits;i++) Record(release,actor,target,"blade-hit","mod:echo",35);
+                        for(int i=original;i<Hits;i++) Record(release,actor,target,"blade-hit",c.ModSource(Mod.Echo),35);
                     }
                     damage=Hits*35;
                     p.Resource=p.Recursive?p.Resource/2:0;
@@ -278,13 +321,16 @@ namespace NOEMA.Combat
                 case 9: p.Resource-=50; recipient.Hp=Math.Min(recipient.MaxHp,recipient.Hp+100); break;
                 case 11: damage=80; break;
             }
-            if(c.Refund>0 && p.Refunds<2) { p.Refunds++; Energy+=c.Refund; Record(root,actor,actor,"refund","mod:power",c.Refund); }
+            if(c.Refund>0 && p.Refunds<2) { p.Refunds++; Energy+=c.Refund; Record(root,actor,actor,"refund",c.ModSource(Mod.Power),c.Refund); }
             damage=damage*(100+p.AttackBonus)/100;
             if(damage>0) Record(root,actor,EnemyTarget,"damage",source,Math.Min(Enemy,damage));
             p.DamageDealt+=Math.Min(Enemy,damage);
             Enemy=Math.Max(0,Enemy-damage);
             p.Heat=Math.Max(0,p.Heat+c.Heat);
             if(p.Heat>=p.Limit) p.LockedUntil=Turn+2;
+            if(c.Extra>0) Record(root,actor,target,"modifier",c.ModSource(Mod.Boost),c.Extra);
+            if(c.Repeat>0 && c.Code==7) Record(root,actor,target,"modifier",c.ModSource(Mod.Echo),c.Repeat);
+            if(c.ModSources.ContainsKey(Mod.Cool)) Record(root,actor,actor,"heat-modifier",c.ModSource(Mod.Cool),c.Heat);
             if(p.Resource!=oldResource) Record(root,actor,actor,"resource",source,p.Resource-oldResource);
             if(p.Heat!=oldHeat) Record(root,actor,actor,"heat",source,p.Heat-oldHeat);
             if(Energy!=oldEnergy) Record(root,actor,actor,"energy-net",source,Energy-oldEnergy);

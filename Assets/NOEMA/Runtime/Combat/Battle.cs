@@ -152,24 +152,41 @@ namespace NOEMA.Combat
             int required=spend;
             var rule=new CardRule(Target,EffectResult.Compose(steps.ToArray()),
                 (p,t)=>p.Resource<required?"协议资源不足":"",exhaust:Exhaust);
-            return new Card(instanceId,Code,Name,Description??"",Cost,Heat,rule);
+            return new Card(instanceId,Code,Name,Description??"",Cost,Heat,rule,Key);
         }
+    }
+
+    internal sealed class CardCatalog
+    {
+        readonly Dictionary<string,CardDefinition> definitions=new Dictionary<string,CardDefinition>(StringComparer.Ordinal);
+        internal bool Add(CardDefinition definition)
+        {
+            if(definition==null || string.IsNullOrWhiteSpace(definition.Key) || definitions.ContainsKey(definition.Key)) return false;
+            definition.Create(0); // 注册前验证，拒绝无效定义。
+            // 保存快照，避免外部修改定义影响后续实例。
+            var snapshot=UnityEngine.JsonUtility.FromJson<CardDefinition>(UnityEngine.JsonUtility.ToJson(definition));
+            definitions.Add(snapshot.Key,snapshot);
+            return true;
+        }
+        internal Card Create(string key,int instanceId)=>definitions[key].Create(instanceId);
     }
 
     internal sealed class Card
     {
         internal readonly int Id, Code, Cost;
         internal readonly CardRule Rule;
+        internal readonly string DefinitionKey;
         internal int Heat, Extra, Repeat, Refund;
         internal string Effects="";
         internal string Description=>Info+(Effects==""?"":"   "+Effects);
         internal readonly string Name, Info;
         // 独立定义入口：不依赖旧版 12 张原生牌数组。
-        internal Card(int id,int code,string name,string info,int cost,int heat,CardRule rule)
+        internal Card(int id,int code,string name,string info,int cost,int heat,CardRule rule,string definitionKey=null)
         {
             if(cost<0) throw new ArgumentOutOfRangeException(nameof(cost));
             Id=id; Code=code; Name=name; Info=info; Cost=cost; Heat=heat;
             Rule=rule ?? throw new ArgumentNullException(nameof(rule));
+            DefinitionKey=definitionKey??("native."+code);
         }
         internal Card(int id,int code,bool boost,bool echo,bool cool,bool power)
         {
@@ -177,6 +194,7 @@ namespace NOEMA.Combat
             Id=id;
             Code=code;
             Rule=NativeRules.Get(code);
+            DefinitionKey="native."+code;
             Name=new[]{"剑影生成","万象归一","递归剑式","剑影护体","无限剑域","回收协议","防御协议","反制执行","冲击解析","装甲重构","紧急散热","重装打击"}[code];
             Cost=new[]{1,2,1,1,2,0,1,1,1,1,0,1}[code];
             Heat=new[]{8,cool?8:15,12,5,20,-10,8,12,8,5,-15,8}[code];

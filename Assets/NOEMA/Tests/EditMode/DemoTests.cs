@@ -141,6 +141,49 @@ namespace NOEMA.Tests
             Assert.AreEqual(10,b.Team[0].Shield);
         }
 
+        [Test] public void StatusStacksExpireAndRemainIsolated()
+        {
+            var b=Arena();
+            var rule=new CardRule(TargetRule.Ally,(c,p,t,r)=>{
+                r.StatusGrants.Add(new StatusGrant("test.mark",3,5,StatusLifetime.Turn,2,true));
+                r.StatusGrants.Add(new StatusGrant("test.mark",3,5,StatusLifetime.Turn,2,true));
+                r.StatusGrants.Add(new StatusGrant("test.memory",1,1,StatusLifetime.Battle));
+            });
+            b.Front.Hand.Add(new Card(200,900,"test","test",0,0,rule));
+            Assert.True(b.Play(200,1));
+            Assert.AreEqual(5,b.Team[1].Statuses.Stacks("test.mark"));
+            Assert.AreEqual(0,b.Team[0].Statuses.Stacks("test.mark"));
+            Assert.True(b.Team[1].Statuses.Consume("test.mark",2));
+            Assert.False(b.Team[1].Statuses.Consume("test.mark",4));
+            Assert.True(b.End());
+            Assert.AreEqual(3,b.Team[1].Statuses.Stacks("test.mark"));
+            Assert.True(b.End());
+            Assert.AreEqual(0,b.Team[1].Statuses.Stacks("test.mark"));
+            Assert.AreEqual(1,b.Team[0].Statuses.Stacks("test.memory"));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void DelayedCardKeepsOwnerAndChecksHeat(bool overheated)
+        {
+            var b=Arena();
+            var follow=new Card(201,901,"follow","test",2,5,
+                new CardRule(TargetRule.Enemy,(c,p,t,r)=>r.Damage=70));
+            var root=new Card(200,900,"root","test",1,overheated?65:0,
+                new CardRule(TargetRule.Self,(c,p,t,r)=>r.Delays.Add(new DelayRequest(follow,1))));
+            b.Front.Hand.Add(root);
+            Assert.True(b.Play(200));
+            Assert.AreEqual(1,b.PendingCards);
+            Assert.True(b.Swap());
+            Assert.True(b.End());
+            Assert.AreEqual(0,b.PendingCards);
+            Assert.AreEqual(1,b.Active);
+            Assert.AreEqual(overheated?5000:4930,b.Enemy);
+            Assert.AreEqual(overheated?4:2,b.Energy);
+            Assert.AreEqual(overheated?0:70,b.Team[0].DamageDealt);
+            Assert.AreEqual(0,b.Team[1].DamageDealt);
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

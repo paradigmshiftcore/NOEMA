@@ -1,3 +1,7 @@
+## Layout-only build (UNVERIFIED)
+
+Removed ten runtime artwork images and their tracked metadata. Legacy texture fallback disabled; explicit future art mappings remain supported. Existing UI geometry, text, procedural icons, fonts, gameplay and reference documents retained. Unity compilation and visual verification pending.
+
 ## Art separation — incremental migration (UNVERIFIED)
 
 ArtLibrary and ArtProvider support typed overrides with legacy resource fallback and cached defaults. Tools/NOEMA/Art Library creates Resources/ArtLibrary.asset and standard mapping keys. CharacterArtProfile assets bind via character.REI-07 etc.; battle height and local offset are configurable. Individual card art uses card.code.N pending stable card definition IDs. Existing atlas and UI remain intact. Unity compilation, visual regression, UI Toolkit migration and full presenter isolation are pending. No gameplay balance changes.

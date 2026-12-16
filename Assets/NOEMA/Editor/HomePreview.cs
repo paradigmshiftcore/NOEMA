@@ -1,5 +1,6 @@
 using System;
 using NOEMA.Dive;
+using NOEMA.Combat;
 using UnityEditor;
 using UnityEngine;
 
@@ -9,7 +10,7 @@ namespace NOEMA.Editor
     public sealed class HomePreview : EditorWindow
     {
         Expedition session;
-        int tab, selected;
+        int tab, selected, selectedFrame;
         Vector2 scroll;
         readonly string[] tabs={"HOME","AI 档案","Frame","研究"};
         [MenuItem("Tools/NOEMA/Home Preview")]
@@ -37,7 +38,27 @@ namespace NOEMA.Editor
                         if(GUILayout.Button("管理 AI")) tab=1;
                         if(GUILayout.Button("管理 Frame")) tab=2;
                     }
-                    else if(tab==1 || tab==2)
+                    else if(tab==2)
+                    {
+                        var frames=FrameCatalog.All();
+                        foreach(var frame in frames)
+                            if(GUILayout.Button(frame.Id+" / "+frame.Name)) selectedFrame=Array.IndexOf(frames,frame);
+                        var chosen=frames[selectedFrame];
+                        EditorGUILayout.LabelField(chosen.Name,EditorStyles.boldLabel);
+                        EditorGUILayout.LabelField("专属机制",chosen.Mechanism.ToString());
+                        EditorGUILayout.LabelField("状态",chosen.DemoPlayable?"已有战斗原型":"尚未开放出战");
+                        var bound=Array.FindIndex(rows,row=>row.FrameId==chosen.Id);
+                        if(bound>=0)
+                        {
+                            var b=session.Builds[bound];
+                            EditorGUILayout.LabelField("绑定 AI",rows[bound].AiId);
+                            EditorGUILayout.LabelField("供电",b.Power+" / "+b.Supply+" W");
+                            EditorGUILayout.LabelField("最大完整度",b.MaxHp+" INT");
+                            EditorGUILayout.LabelField("耐热",b.Limit+" °C");
+                            EditorGUILayout.LabelField("散热",b.Cooling+" °C/回合");
+                        }
+                    }
+                    else if(tab==1)
                     {
                         foreach(var row in rows)
                         {

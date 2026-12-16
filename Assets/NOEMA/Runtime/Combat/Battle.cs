@@ -317,6 +317,39 @@ namespace NOEMA.Combat
             var dispatcher=new EffectDispatcher(CommandEffectBudget,CommandEffectDepth);
             Hits=0;
             dispatcher.Dispatch(source,null,null,()=>{
+                damage=ExecuteNative(c,p,recipient,dispatcher,root,actor,target,source);
+            },null);
+            int refund=sharedRefund?Math.Min(c.Refund,Math.Max(0,2-SharedRefundWh)):c.Refund;
+            dispatcher.Dispatch(c.ModSource(Mod.Power),()=>refund>0,()=>sharedRefund || p.Refunds<2,
+                ()=>{ p.Refunds++; Energy+=refund; if(sharedRefund) SharedRefundWh+=refund; },
+                ()=>Record(root,actor,actor,"refund",c.ModSource(Mod.Power),refund));
+            damage=damage*(100+p.AttackBonus)/100;
+            if(damage>0) Record(root,actor,EnemyTarget,"damage",source,Math.Min(Enemy,damage));
+            p.DamageDealt+=Math.Min(Enemy,damage);
+            Enemy=Math.Max(0,Enemy-damage);
+            dispatcher.Dispatch("protocol:heat",null,null,()=>{
+                p.Heat=Math.Max(0,p.Heat+c.Heat);
+                if(p.Heat>=p.Limit) p.LockedUntil=Turn+2;
+            },null);
+            if(c.Extra>0) Record(root,actor,target,"modifier",c.ModSource(Mod.Boost),c.Extra);
+            if(c.Repeat>0 && c.Code==7) Record(root,actor,target,"modifier",c.ModSource(Mod.Echo),c.Repeat);
+            if(c.ModSources.ContainsKey(Mod.Cool)) Record(root,actor,actor,"heat-modifier",c.ModSource(Mod.Cool),c.Heat);
+            if(p.Resource!=oldResource) Record(root,actor,actor,"resource",source,p.Resource-oldResource);
+            if(p.Heat!=oldHeat) Record(root,actor,actor,"heat",source,p.Heat-oldHeat);
+            if(Energy!=oldEnergy) Record(root,actor,actor,"energy-net",source,Energy-oldEnergy);
+            if(recipient!=null && recipient.Shield!=oldShield) Record(root,actor,target,"shield",source,recipient.Shield-oldShield);
+            if(recipient!=null && recipient.Hp!=oldHp) Record(root,actor,target,"repair",source,recipient.Hp-oldHp);
+            Log=c.Name+"   /   "+(damage>0 ? (Hits>0?$"{Hits} 次命中   ·   ":"")+$"造成 {damage} 伤害" : c.Info.Replace("\n","，"));
+            if(Support(c)) Log+=(recipient.Rei?"  →  白夜":"  →  艾吉斯");
+            if(Enemy==0) Record(root,actor,EnemyTarget,"victory","battle",0);
+            if(p.LockedUntil>=Turn) Log+="    过热！切换机体或等待冷却";
+            return true;
+        }
+
+        // Native execution is isolated from command validation, payment and feedback.
+        int ExecuteNative(Card c,Pilot p,Pilot recipient,EffectDispatcher dispatcher,long root,int actor,int target,string source)
+        {
+            int damage=0;
             switch(c.Code)
             {
                 case 0:
@@ -361,32 +394,7 @@ namespace NOEMA.Combat
                 case 9: p.Resource-=50; recipient.Hp=Math.Min(recipient.MaxHp,recipient.Hp+100); break;
                 case 11: damage=80; break;
             }
-            },null);
-            int refund=sharedRefund?Math.Min(c.Refund,Math.Max(0,2-SharedRefundWh)):c.Refund;
-            dispatcher.Dispatch(c.ModSource(Mod.Power),()=>refund>0,()=>sharedRefund || p.Refunds<2,
-                ()=>{ p.Refunds++; Energy+=refund; if(sharedRefund) SharedRefundWh+=refund; },
-                ()=>Record(root,actor,actor,"refund",c.ModSource(Mod.Power),refund));
-            damage=damage*(100+p.AttackBonus)/100;
-            if(damage>0) Record(root,actor,EnemyTarget,"damage",source,Math.Min(Enemy,damage));
-            p.DamageDealt+=Math.Min(Enemy,damage);
-            Enemy=Math.Max(0,Enemy-damage);
-            dispatcher.Dispatch("protocol:heat",null,null,()=>{
-                p.Heat=Math.Max(0,p.Heat+c.Heat);
-                if(p.Heat>=p.Limit) p.LockedUntil=Turn+2;
-            },null);
-            if(c.Extra>0) Record(root,actor,target,"modifier",c.ModSource(Mod.Boost),c.Extra);
-            if(c.Repeat>0 && c.Code==7) Record(root,actor,target,"modifier",c.ModSource(Mod.Echo),c.Repeat);
-            if(c.ModSources.ContainsKey(Mod.Cool)) Record(root,actor,actor,"heat-modifier",c.ModSource(Mod.Cool),c.Heat);
-            if(p.Resource!=oldResource) Record(root,actor,actor,"resource",source,p.Resource-oldResource);
-            if(p.Heat!=oldHeat) Record(root,actor,actor,"heat",source,p.Heat-oldHeat);
-            if(Energy!=oldEnergy) Record(root,actor,actor,"energy-net",source,Energy-oldEnergy);
-            if(recipient!=null && recipient.Shield!=oldShield) Record(root,actor,target,"shield",source,recipient.Shield-oldShield);
-            if(recipient!=null && recipient.Hp!=oldHp) Record(root,actor,target,"repair",source,recipient.Hp-oldHp);
-            Log=c.Name+"   /   "+(damage>0 ? (Hits>0?$"{Hits} 次命中   ·   ":"")+$"造成 {damage} 伤害" : c.Info.Replace("\n","，"));
-            if(Support(c)) Log+=(recipient.Rei?"  →  白夜":"  →  艾吉斯");
-            if(Enemy==0) Record(root,actor,EnemyTarget,"victory","battle",0);
-            if(p.LockedUntil>=Turn) Log+="    过热！切换机体或等待冷却";
-            return true;
+            return damage;
         }
 
         // Settlement is diagnostic only; Expedition remains the owner of persistent HP.

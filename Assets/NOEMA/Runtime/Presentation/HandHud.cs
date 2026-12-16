@@ -231,7 +231,9 @@ namespace NOEMA.Presentation
             float split=y+h*.68f;
             int tile=card.Code%6;
             float art=split-y-(compact?47:31);
-            if(card.Code<12)
+            var individual=this.art.Override<Texture2D>("card.code."+card.Code);
+            if(individual!=null) GUI.DrawTexture(new Rect(x,split-art,w,art),individual,ScaleMode.ScaleAndCrop);
+            else if(card.Code<12)
                 Photo(illustrations[owner],new Rect(x,split-art,w,art),
                     tile%3/3f+.006f,tile/3*.5f+.01f,.321f,.48f);
 

@@ -21,6 +21,8 @@ namespace NOEMA.Editor
             var previous=EditorSceneManager.GetSceneManagerSetup();
             Directory.CreateDirectory(Folder);
             Directory.CreateDirectory(Layouts);
+            string themePath=Layouts+"/PageTheme.uss";
+            if(!File.Exists(themePath)) File.WriteAllText(themePath,"#page-root { background-color: #071620; color: #f3f7fa; padding: 32px; } Button { min-height: 44px; margin-bottom: 8px; background-color: #284355; color: #f3f7fa; } Label { margin-bottom: 8px; }");
             AssetDatabase.Refresh();
             var settings=AssetDatabase.LoadAssetAtPath<PanelSettings>(Layouts+"/PagePanel.asset");
             if(settings==null)
@@ -38,7 +40,7 @@ namespace NOEMA.Editor
                     string layoutPath=Layouts+"/"+page+".uxml";
                     if(!File.Exists(layoutPath))
                     {
-                        File.WriteAllText(layoutPath,"<ui:UXML xmlns:ui=\"UnityEngine.UIElements\"><ui:VisualElement name=\"page-root\" style=\"flex-grow: 1; padding: 32px;\"><ui:Label name=\"page-title\" text=\""+page+"\" style=\"font-size: 32px;\"/><ui:VisualElement name=\"content\" style=\"flex-grow: 1;\"/></ui:VisualElement></ui:UXML>");
+                        File.WriteAllText(layoutPath,"<ui:UXML xmlns:ui=\"UnityEngine.UIElements\"><ui:VisualElement name=\"page-root\" style=\"flex-grow: 1; padding: 32px;\"><ui:Label name=\"page-title\" text=\""+page+"\" style=\"font-size: 32px;\"/><Style src=\"PageTheme.uss\"/><ui:VisualElement name=\"navigation\"/><ui:ScrollView name=\"content\" style=\"flex-grow: 1;\"/></ui:VisualElement></ui:UXML>");
                         AssetDatabase.ImportAsset(layoutPath);
                     }
                     if(File.Exists(scenePath)) continue;

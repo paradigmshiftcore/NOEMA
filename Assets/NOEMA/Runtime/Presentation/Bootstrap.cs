@@ -29,7 +29,8 @@ namespace NOEMA.Presentation
         {
             if(diagnostics || !previewPageScenes) return;
             router=gameObject.AddComponent<PageSceneRouter>();
-            router.PageLoaded+=layout=>previewActive=true;
+            var presenter=new PagePreviewPresenter(panel,router,()=>{ if(router.Close()) previewActive=false; });
+            router.PageLoaded+=layout=>{ presenter.Bind(layout); previewActive=true; };
             router.Open("Home");
         }
 

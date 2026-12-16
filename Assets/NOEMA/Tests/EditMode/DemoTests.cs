@@ -176,6 +176,42 @@ namespace NOEMA.Tests
             Assert.AreEqual(1,effects);
         }
 
+        [Test] public void DispatcherBoundsCrossSourcePredicateDepth()
+        {
+            var d=new EffectDispatcher(4,0);
+            Assert.True(d.Dispatch("root",()=>{
+                Assert.False(d.Dispatch("trigger-child",()=>{ Assert.Fail(); return true; },null,()=>{},null));
+                return true;
+            },()=>{
+                Assert.False(d.Dispatch("condition-child",null,()=>{ Assert.Fail(); return true; },()=>{},null));
+                return true;
+            },()=>{},null));
+            Assert.True(d.Dispatch("next",null,null,()=>{},null));
+        }
+
+        [Test] public void SharedRefundPolicyCapsWhAndResetsWithoutChangingLegacyDefault()
+        {
+            foreach(bool shared in new[]{false,true})
+            {
+                var b=new Battle(42,5000,200,0,1000,1000,new HashSet<Mod>(),sharedRefund:shared);
+                var p=b.Front;
+                p.Hand.Clear();
+                p.Resource=12;
+                for(int i=0;i<3;i++)
+                {
+                    var card=new Card(100+i,5,false,false,false,true);
+                    card.Refund=2;
+                    p.Hand.Add(card);
+                    Assert.True(b.Play(card.Id));
+                }
+                Assert.AreEqual(shared?6:8,b.Energy);
+                Assert.AreEqual(shared?2:0,b.SharedRefundWh);
+                Assert.True(b.End());
+                Assert.AreEqual(0,b.SharedRefundWh);
+                Assert.AreEqual(4,b.Energy);
+            }
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

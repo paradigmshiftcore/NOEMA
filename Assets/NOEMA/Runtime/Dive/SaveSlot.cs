@@ -37,8 +37,10 @@ namespace NOEMA.Dive
                     var data=File.ReadAllLines(file);
                     if(data.Length!=2 || Digest(data[1])!=data[0]) throw new InvalidDataException();
                     var record=JsonUtility.FromJson<Journal>(data[1]);
-                    if(record.version!=1 || record.lead<0 || record.lead>1) throw new InvalidDataException();
+                    if((record.version!=1 && record.version!=2) || record.lead<0 || record.lead>1 ||
+                        (record.version==2)!=(record.regionPolicy!=null)) throw new InvalidDataException();
                     var e=new Expedition(record.seed,record.branches,record.lead,Guid.Parse(record.id));
+                    if(record.version==2) e.ConfigureTestRegion(record.regionPolicy);
                     e.Record.bestDepth=record.bestDepth;
                     e.Record.personal=record.personal;
                     e.Record.profiles=record.profiles;

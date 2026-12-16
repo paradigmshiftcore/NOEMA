@@ -15,7 +15,7 @@ namespace NOEMA.Presentation
         [SerializeField,Tooltip("美术资源映射")] Entry[] entries=Array.Empty<Entry>();
         internal T Find<T>(string key) where T:UnityEngine.Object
         {
-            foreach(var entry in entries)
+            foreach(var entry in entries ?? Array.Empty<Entry>())
                 if(entry!=null && entry.key==key && entry.asset is T asset) return asset;
             return null;
         }
@@ -25,10 +25,15 @@ namespace NOEMA.Presentation
     {
         readonly ArtLibrary library;
         internal ArtProvider(ArtLibrary library=null) { this.library=library; }
+        internal T Override<T>(string key) where T:UnityEngine.Object => library==null?null:library.Find<T>(key);
+        readonly System.Collections.Generic.Dictionary<string,UnityEngine.Object> defaults=new System.Collections.Generic.Dictionary<string,UnityEngine.Object>();
         internal T Get<T>(string key,string fallback) where T:UnityEngine.Object
         {
-            var asset=library==null?null:library.Find<T>(key);
-            return asset!=null?asset:Resources.Load<T>(fallback);
+            var asset=Override<T>(key);
+            if(asset!=null) return asset;
+            string cacheKey=typeof(T).FullName+":"+fallback;
+            if(!defaults.TryGetValue(cacheKey,out var cached)) defaults[cacheKey]=cached=Resources.Load<T>(fallback);
+            return cached as T;
         }
     }
 }

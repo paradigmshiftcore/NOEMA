@@ -73,6 +73,21 @@ namespace NOEMA.Tests
         }
 
         [Test]
+        public void VeraTestBattleUsesTemperatureForDamageAndCooling()
+        {
+            var b=new Battle(42,5000,0,1,1000,1000,new System.Collections.Generic.HashSet<Mod>(),testVera:true);
+            Assert.AreEqual(180,b.Front.Limit);
+            Assert.True(b.Play(b.Front.Hand.First(c=>c.Code==19).Id));
+            Assert.AreEqual(65,b.Front.Heat);
+            Assert.True(b.Play(b.Front.Hand.First(c=>c.Code==20).Id));
+            Assert.AreEqual(4870,b.Enemy);
+            Assert.AreEqual(75,b.Front.Heat);
+            Assert.True(b.Play(b.Front.Hand.First(c=>c.Code==21).Id));
+            Assert.AreEqual(15,b.Front.Heat);
+            Assert.AreEqual(3,b.ThermalSamples.Length);
+        }
+
+        [Test]
         public void IrisTestBattleAppliesThreeStacksAndTicksErosion()
         {
             var b=new Battle(42,5000,0,1,1000,1000,new System.Collections.Generic.HashSet<Mod>(),testIris:true);
@@ -137,7 +152,7 @@ namespace NOEMA.Tests
                 Assert.AreEqual(new[]{1,7,11}.Contains(code),Battle.Attack(card));
                 Assert.AreEqual(new[]{3,6,9}.Contains(code),Battle.Support(card));
             }
-            Assert.Throws<ArgumentOutOfRangeException>(()=>NativeSkillTargets.For(19));
+            Assert.Throws<ArgumentOutOfRangeException>(()=>NativeSkillTargets.For(22));
         }
 
         [Test]

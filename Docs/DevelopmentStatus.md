@@ -1,3 +1,9 @@
+## Core gameplay editable layouts (UNVERIFIED)
+
+- Added nine authored UXML layouts: DiveMap, Battle, Rewards, Encounter, Restoration, Reconstruction, Report, Guide, BossGate. All 21 planned page layouts are now tracked. Shared USS adds battle sides, hand, map strip and art slots.
+- Preview navigation exposes core layouts via Home/Guide. Gameplay buttons only return to existing game; no actual battle commands or state transitions migrated. Map displays saved depth. End-turn remains disabled. Scene assets still require local generation and registration.
+- No tests or compilation per user request. No gate increase. Next: extract gameplay session and bind actual map and combat state, then migrate commands and reusable card templates.
+
 ## Mobile safe area and secondary pages (UNVERIFIED)
 
 - PageSceneLayout applies screen safe-area padding to document root, updates on size changes. Authored DiveSetup, Region, Settings, Research and Items UXML. Settings binds existing master volume and persistence; DiveSetup hands off to existing setup UI; research/items link to existing read-only catalogs, region list remains candidate-only.

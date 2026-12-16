@@ -73,6 +73,18 @@ namespace NOEMA.Tests
         }
 
         [Test]
+        public void NativeTargetsPreserveAllDemoCardRules()
+        {
+            for(int code=0;code<12;code++)
+            {
+                var card=new Card(code,code,false,false,false,false);
+                Assert.AreEqual(new[]{1,7,11}.Contains(code),Battle.Attack(card));
+                Assert.AreEqual(new[]{3,6,9}.Contains(code),Battle.Support(card));
+            }
+            Assert.Throws<ArgumentOutOfRangeException>(()=>NativeSkillTargets.For(12));
+        }
+
+        [Test]
         public void BattlePilotsUseStableCatalogIdentity()
         {
             var b=new Battle(42,5000,100,0,1000,1000,new System.Collections.Generic.HashSet<Mod>());

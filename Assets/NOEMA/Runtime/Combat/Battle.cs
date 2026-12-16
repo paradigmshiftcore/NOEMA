@@ -338,6 +338,7 @@ namespace NOEMA.Combat
             if(recipient!=null && recipient.Hp!=oldHp) Record(root,actor,target,"repair",source,recipient.Hp-oldHp);
             Log=c.Name+"   /   "+(damage>0 ? (Hits>0?$"{Hits} 次命中   ·   ":"")+$"造成 {damage} 伤害" : c.Info.Replace("\n","，"));
             if(Support(c)) Log+=(recipient.Rei?"  →  白夜":"  →  艾吉斯");
+            if(Enemy==0) Record(root,actor,EnemyTarget,"victory","battle",0);
             if(p.LockedUntil>=Turn) Log+="    过热！切换机体或等待冷却";
             return true;
         }
@@ -351,19 +352,40 @@ namespace NOEMA.Combat
             Record(root,EnemyTarget,Active,"shield-absorbed","enemy",absorbed);
             Record(root,EnemyTarget,Active,"damage","enemy",Math.Min(target.Hp,Intent-absorbed));
             target.Blocked+=absorbed;
+            int oldImpact=target.Resource;
             if(!target.Rei) target.Resource=Math.Min(target.ResourceMax,target.Resource+absorbed);
+            if(target.Resource!=oldImpact) Record(root,Active,Active,"resource","protocol:impact",target.Resource-oldImpact);
             target.Hp=Math.Max(0,target.Hp-Intent+absorbed);
             Log=$"敌方攻击 {Intent}   /   护盾吸收 {absorbed}   /   损失 {Intent-absorbed} 完整度";
-            if(target.Hp==0) Active=1-Active;
-            if(Over) return true;
-            Turn++;
-            Energy=4;
-            foreach(var p in Team)
+            if(target.Hp==0)
             {
+                Record(root,EnemyTarget,Active,"death","enemy",0);
+                Active=1-Active;
+                if(!Over) Record(root,1-Active,Active,"forced-swap","command",0);
+            }
+            if(Over) { Record(root,EnemyTarget,Active,"defeat","battle",0); return true; }
+            Turn++;
+            long start=Record(root,Active,Active,"turn-start","command",Turn);
+            int oldEnergy=Energy;
+            Energy=4;
+            Record(start,Active,Active,"energy-reset","command",Energy-oldEnergy);
+            for(int i=0;i<Team.Length;i++)
+            {
+                var p=Team[i];
+                int oldShield=p.Shield, oldHeat=p.Heat, oldRefunds=p.Refunds;
+                bool wasField=p.Field, wasLocked=p.LockedUntil>=Turn-1;
+                int[] oldHand=p.Hand.ConvertAll(c=>c.Id).ToArray();
                 p.Shield=p.Generated=p.Refunds=0;
                 p.Field=false;
-                p.Heat=Math.Max(0,p.Heat-(p.LockedUntil>=Turn-1?30:p.Dissipation));
+                p.Heat=Math.Max(0,p.Heat-(wasLocked?30:p.Dissipation));
                 p.Deal(rng,false);
+                if(oldShield!=0) Record(start,i,i,"shield-reset","turn",-oldShield);
+                if(oldRefunds!=0) Record(start,i,i,"refund-reset","turn",-oldRefunds);
+                if(wasField) Record(start,i,i,"field-expired","turn",0);
+                if(oldHeat!=p.Heat) Record(start,i,i,"heat","turn",p.Heat-oldHeat);
+                if(wasLocked && p.LockedUntil<Turn) Record(start,i,i,"cooldown-ended","turn",0);
+                foreach(int id in oldHand) Record(start,i,i,"discard","card:"+id,1);
+                foreach(var card in p.Hand) Record(start,i,i,"draw","card:"+card.Id,1);
             }
             return true;
         }

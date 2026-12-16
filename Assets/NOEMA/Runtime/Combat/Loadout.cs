@@ -160,20 +160,25 @@ namespace NOEMA.Combat
         internal Card NativeCard(int id)=>CreateNative(id,id);
         Card CreateNative(int slot,int instanceId)=>definitionSlots.TryGetValue(slot,out var key)?
             catalog.Create(key,instanceId):new Card(instanceId,Native[slot],false,false,false,false);
+        // 先编译数值，再编译温度；顺序不依赖归档列表排列。
         internal Card Compile(int id)
         {
             var card=NativeCard(id);
-            foreach(var c in Live.Where(t=>t.Target==id && !t.Structural))
+            var modules=Live.Where(t=>t.Target==id && !t.Structural).OrderBy(t=>t.Type).ThenBy(t=>t.Serial).ToArray();
+            foreach(var c in modules)
             {
                 switch(c.Type)
                 {
                     case Mod.Boost: card.Extra=owner==0?2+c.Value:50+c.Value*15; break;
                     case Mod.Echo: card.Repeat=50+c.Value*5; break;
-                    case Mod.Power: card.Refund=1+c.Value/4; card.Heat-=c.Value; break;
-                    case Mod.Cool: card.Heat=(card.Heat*(100-Math.Min(95,50+c.Value*4))+99)/100; break;
+                    case Mod.Power: card.Refund=1+c.Value/4; break;
                 }
-                card.Effects+="  "+Effect(c,owner);
             }
+            // 保留原有冷却先于返电降温的常见顺序，固定为确定性规则。
+            foreach(var c in modules.Where(t=>t.Type==Mod.Cool))
+                card.Heat=(card.Heat*(100-Math.Min(95,50+c.Value*4))+99)/100;
+            foreach(var c in modules.Where(t=>t.Type==Mod.Power)) card.Heat-=c.Value;
+            foreach(var c in modules) card.Effects+="  "+Effect(c,owner);
             return card;
         }
 

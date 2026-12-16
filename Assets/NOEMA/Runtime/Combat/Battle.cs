@@ -144,25 +144,23 @@ namespace NOEMA.Combat
         readonly EffectBudget budget;
         readonly HashSet<string> active=new HashSet<string>();
         int depth;
+        readonly int maxDepth;
         internal EffectDispatcher(int limit,int maxDepth)
-        { budget=new EffectBudget(limit,maxDepth); }
+        { budget=new EffectBudget(limit,maxDepth); this.maxDepth=maxDepth; }
 
         internal bool Dispatch(string source,Func<bool> trigger,Func<bool> condition,Action execute,Action feedback)
         {
-            if(string.IsNullOrEmpty(source) || execute==null || active.Contains(source)) return false;
+            if(string.IsNullOrEmpty(source) || execute==null || active.Contains(source) || depth>maxDepth) return false;
             // Guard predicates too: callbacks must not bypass ancestry protection.
             active.Add(source);
+            int currentDepth=depth++;
             try
             {
                 if(trigger!=null && !trigger()) return false;
                 if(condition!=null && !condition()) return false;
-                return budget.TryExecute(depth,()=>{
-                    depth++;
-                    try { execute(); feedback?.Invoke(); }
-                    finally { depth--; }
-                });
+                return budget.TryExecute(currentDepth,()=>{ execute(); feedback?.Invoke(); });
             }
-            finally { active.Remove(source); }
+            finally { depth--; active.Remove(source); }
         }
     }
 

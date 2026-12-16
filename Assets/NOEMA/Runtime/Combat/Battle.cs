@@ -262,6 +262,19 @@ namespace NOEMA.Combat
         }
     }
 
+    // 响应规则只读取事件快照并提出指令请求，不直接修改战斗状态。
+    internal sealed class ReactionRule
+    {
+        internal readonly string Key, Kind;
+        internal readonly int Owner;
+        internal readonly Func<CombatTrace,Card> Request;
+        internal ReactionRule(string key,string kind,int owner,Func<CombatTrace,Card> request)
+        {
+            if(string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(kind) || owner<0 || owner>1)
+                throw new ArgumentException("Invalid reaction rule");
+            Key=key; Kind=kind; Owner=owner; Request=request ?? throw new ArgumentNullException(nameof(request));
+        }
+    }
     internal sealed class CombatTrace
     {
         internal readonly int Id, Parent, Depth, Turn, Source, Target, CardId, Energy, Heat, Resource, EnemyHp;
@@ -297,6 +310,15 @@ namespace NOEMA.Combat
         internal int RefundedThisTurn {get;private set;}
         readonly HashSet<int> automaticOwners=new HashSet<int>();
         readonly List<ScheduledCard> scheduled=new List<ScheduledCard>();
+        readonly List<ReactionRule> reactions=new List<ReactionRule>();
+        readonly List<CombatTrace> reactionEvents=new List<CombatTrace>();
+        bool resolvingReactions;
+        internal bool RegisterReaction(ReactionRule rule)
+        {
+            if(rule==null || reactions.Count>=32 || reactions.Exists(x=>x.Owner==rule.Owner && x.Key==rule.Key)) return false;
+            reactions.Add(rule); return true;
+        }
+        internal bool RemoveReaction(int owner,string key)=>reactions.RemoveAll(x=>x.Owner==owner && x.Key==key)>0;
         internal int PendingCards=>scheduled.Count;
         internal const int ScheduleLimit=32;
         internal int EffectsExecuted {get;private set;}
@@ -327,7 +349,9 @@ namespace NOEMA.Combat
             remaining--;
             var p=Team[source==EnemyTarget?target:source];
             int id=++sequence;
-            trace.Add(new CombatTrace(id,parent,depth,Turn,source,target,cardId,kind,Energy,p.Heat,p.Resource,Enemy));
+            var entry=new CombatTrace(id,parent,depth,Turn,source,target,cardId,kind,Energy,p.Heat,p.Resource,Enemy);
+            trace.Add(entry);
+            if(!resolvingReactions && reactions.Count>0) reactionEvents.Add(entry);
             return id;
         }
 
@@ -362,6 +386,7 @@ namespace NOEMA.Combat
             Active=1-Active;
             Record("Swap",source,Active,-1);
             Log="已切换前排，剩余电量由两人共享。";
+            ResolveReactions();
             return true;
         }
 
@@ -432,6 +457,7 @@ namespace NOEMA.Combat
             Log=c.Name+"   /   "+(damage>0 ? (Hits>0?$"{Hits} 次命中   ·   ":"")+$"造成 {damage} 伤害" : c.Info.Replace("\n","，"));
             if(Support(c)) Log+=(recipient.Rei?"  →  白夜":"  →  艾吉斯");
             if(p.LockedUntil>=Turn) Log+="    过热！切换机体或等待冷却";
+            ResolveReactions();
             return true;
         }
 
@@ -494,6 +520,41 @@ namespace NOEMA.Combat
         }
 
         // 到期时按插入顺序处理；条件不满足则取消，不免费执行或无限延期。
+        // 按事件顺序、注册顺序响应；响应产生的事件不再次进入响应队列。
+        void ResolveReactions()
+        {
+            var events=reactionEvents.ToArray();
+            reactionEvents.Clear();
+            if(Over || events.Length==0) return;
+            resolvingReactions=true;
+            try
+            {
+                foreach(var entry in events)
+                {
+                    foreach(var rule in reactions.ToArray())
+                    {
+                        if(Over) return;
+                        if(rule.Kind!=entry.Kind || automaticOwners.Contains(rule.Owner)) continue;
+                        var p=Team[rule.Owner];
+                        if(p.Hp<=0 || p.LockedUntil>=Turn) continue;
+                        var c=rule.Request(entry);
+                        if(c==null || c.Cost>Energy || c.Rule.Check(p,Team)!="") continue;
+                        int target=c.Rule.Target==TargetRule.Enemy?EnemyTarget:rule.Owner;
+                        var recipient=target==EnemyTarget?null:p;
+                        if(c.Rule.InjuredOnly && recipient!=null && recipient.Hp>=recipient.MaxHp) continue;
+                        int root=Record("ReactionCast",rule.Owner,target,c.Id);
+                        automaticOwners.Add(rule.Owner);
+                        Energy-=c.Cost;
+                        Record("Cost",rule.Owner,target,c.Id,root);
+                        var result=new EffectResult();
+                        c.Rule.Apply(c,p,recipient,result);
+                        Settle(c,p,result,rule.Owner,target,root,0,false);
+                    }
+                }
+            }
+            finally { resolvingReactions=false; }
+        }
+
         void ResolveScheduled()
         {
             var due=scheduled.FindAll(x=>x.DueTurn<=Turn);
@@ -534,6 +595,8 @@ namespace NOEMA.Combat
             Log=$"敌方攻击 {Intent}   /   护盾吸收 {absorbed}   /   损失 {Intent-absorbed} 完整度";
             Record("EnemyAttack",EnemyTarget,owner,-1,root);
             if(target.Hp==0) Active=1-Active;
+            if(Over) { reactionEvents.Clear(); return true; }
+            ResolveReactions();
             if(Over) return true;
             Turn++;
             Energy=4;
@@ -549,6 +612,7 @@ namespace NOEMA.Combat
             }
             Record("TurnStart",Active,Active,-1,root);
             ResolveScheduled();
+            ResolveReactions();
             return true;
         }
     }

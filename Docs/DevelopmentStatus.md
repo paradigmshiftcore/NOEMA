@@ -1,3 +1,8 @@
+## G7 UI-02 — Art mapping validation (UNVERIFIED)
+
+- ArtLibrary.ValidateMappings reports blank/duplicate keys, surrounding whitespace, incorrect character profile types and mismatched Frame IDs. Empty artwork references remain valid layout placeholders. ArtProvider skips empty fallback paths.
+- No gameplay, save, asset GUID or UI geometry changes. Validation API only; editor integration and automated tests remain TODO. Unity compilation and visual checks not executed. Next: wire validation into the existing Art Library editor and add EditMode coverage before presenter migration. Coverage unchanged.
+
 ## Layout-only build (UNVERIFIED)
 
 Removed ten runtime artwork images and their tracked metadata. Legacy texture fallback disabled; explicit future art mappings remain supported. Existing UI geometry, text, procedural icons, fonts, gameplay and reference documents retained. Unity compilation and visual verification pending.

@@ -73,6 +73,17 @@ namespace NOEMA.Tests
         }
 
         [Test]
+        public void BattlePilotsUseStableCatalogIdentity()
+        {
+            var b=new Battle(42,5000,100,0,1000,1000,new System.Collections.Generic.HashSet<Mod>());
+            Assert.AreSame(FrameCatalog.Find("REI-07"),b.Front.Frame);
+            Assert.True(b.Swap());
+            Assert.AreSame(FrameCatalog.Find("AEGIS-01"),b.Front.Frame);
+            Assert.True(b.Swap());
+            Assert.AreSame(FrameCatalog.Find("REI-07"),b.Front.Frame);
+        }
+
+        [Test]
         public void FrameCatalogKeepsSixDistinctIdentities()
         {
             var frames=FrameCatalog.All();

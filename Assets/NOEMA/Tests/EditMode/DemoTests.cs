@@ -118,6 +118,21 @@ namespace NOEMA.Tests
             Assert.False(defeat.Trace.Any(e=>e.Kind=="turn-start"));
         }
 
+        [Test] public void SettlementTraceIsCappedAndIdempotent()
+        {
+            var b=new Battle(42,100,200,0,980,1000,new HashSet<Mod>());
+            Assert.True(b.Play(0));
+            Assert.True(b.Play(1));
+            b.TraceSettlement(new[]{1000,1000},new[]{"mod:regen:test",""});
+            var repair=b.Trace.Single(e=>e.Kind=="post-battle-repair");
+            Assert.AreEqual(20,repair.Amount);
+            Assert.AreEqual("mod:regen:test",repair.Source);
+            Assert.AreEqual(980,b.Team[0].Hp);
+            b.TraceSettlement(new[]{1000,1000},new[]{"mod:regen:test",""});
+            Assert.AreEqual(repair.Id,b.Trace.Last().Id);
+            Assert.True(b.History.SelectMany(g=>g).Any(e=>e.Kind=="victory"));
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

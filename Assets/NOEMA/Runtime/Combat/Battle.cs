@@ -27,9 +27,21 @@ namespace NOEMA.Combat
 
     internal enum TargetRule { Self, Ally, Enemy }
     // 每张指令绑定独立规则；新协议无需修改 Battle 的出牌分发。
+    // 单命令效果执行预算，与诊断日志预算独立。
+    internal sealed class EffectBudget
+    {
+        internal const int Limit=32, DepthLimit=4;
+        internal int Used {get;private set;}
+        internal bool TryEnter(int depth)
+        {
+            if(depth<0 || depth>DepthLimit || Used>=Limit) return false;
+            Used++; return true;
+        }
+    }
     internal sealed class EffectResult
     {
         internal int Damage, Hits, OriginalHits;
+        internal readonly List<Card> FollowUps=new List<Card>();
     }
     internal sealed class CardRule
     {
@@ -195,6 +207,8 @@ namespace NOEMA.Combat
         internal const int EventBudget=64;
         int sequence, remaining, rootIndex;
         internal int RefundedThisTurn {get;private set;}
+        readonly HashSet<int> automaticOwners=new HashSet<int>();
+        internal int EffectsExecuted {get;private set;}
         internal const int MaxEventDepth=4;
         internal const int TraceLimit=4096;
         int Record(string kind,int source,int target,int cardId,int parent=0)
@@ -293,6 +307,8 @@ namespace NOEMA.Combat
             if(!Accepts(c,target)) return false;
             var recipient=target==EnemyTarget?null:Team[target];
             int root=Record("Cast",Active,target,c.Id);
+            var budget=new EffectBudget();
+            budget.TryEnter(0);
             p.CardsPlayed++;
             Energy-=c.Cost;
             p.Hand.Remove(c);
@@ -332,6 +348,27 @@ namespace NOEMA.Combat
             p.Heat=Math.Max(0,p.Heat+c.Heat);
             if(p.Heat>=p.Limit) p.LockedUntil=Turn+2;
             Record("Heat",Active,target,c.Id,root);
+            // 自动指令不移动牌堆；每机体每回合一次，追加不得再次追加。
+            foreach(var follow in result.FollowUps)
+            {
+                if(Over || automaticOwners.Contains(Active) || p.LockedUntil>=Turn ||
+                    follow==null || follow.Cost>Energy || follow.Rule.Check(p,Team)!="") continue;
+                int autoTarget=follow.Rule.Target==TargetRule.Enemy?EnemyTarget:
+                    follow.Rule.Target==TargetRule.Self?Active:(target==EnemyTarget?Active:target);
+                var autoRecipient=autoTarget==EnemyTarget?null:Team[autoTarget];
+                if(autoRecipient!=null && (autoRecipient.Hp<=0 ||
+                    (follow.Rule.InjuredOnly && autoRecipient.Hp>=autoRecipient.MaxHp))) continue;
+                if(!budget.TryEnter(1)) break;
+                automaticOwners.Add(Active);
+                Energy-=follow.Cost;
+                var autoResult=new EffectResult();
+                follow.Rule.Apply(follow,p,autoRecipient,autoResult);
+                ApplyDamage(p,Math.Max(0,autoResult.Damage*(100+p.AttackBonus)/100));
+                p.Heat=Math.Max(0,p.Heat+follow.Heat);
+                if(p.Heat>=p.Limit) p.LockedUntil=Turn+2;
+                Record("AutomaticEffect",Active,autoTarget,follow.Id,root);
+            }
+            EffectsExecuted=budget.Used;
             Log=c.Name+"   /   "+(damage>0 ? (Hits>0?$"{Hits} 次命中   ·   ":"")+$"造成 {damage} 伤害" : c.Info.Replace("\n","，"));
             if(Support(c)) Log+=(recipient.Rei?"  →  白夜":"  →  艾吉斯");
             if(p.LockedUntil>=Turn) Log+="    过热！切换机体或等待冷却";
@@ -361,6 +398,7 @@ namespace NOEMA.Combat
             Turn++;
             Energy=4;
             RefundedThisTurn=0;
+            automaticOwners.Clear();
             foreach(var p in Team)
             {
                 p.Shield=p.Generated=p.Refunds=0;

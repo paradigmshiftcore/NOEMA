@@ -98,10 +98,12 @@ namespace NOEMA.Combat
     [Serializable]
     internal sealed class EffectSpec
     {
-        public EffectOperation Operation;
-        public int Amount, Cap=1, Duration=1;
-        public string StatusKey;
-        public bool ToRecipient;
+        [UnityEngine.Tooltip("效果类型")] public EffectOperation Operation;
+        [UnityEngine.Tooltip("效果数值")] public int Amount;
+        [UnityEngine.Tooltip("状态叠层上限")] public int Cap=1;
+        [UnityEngine.Tooltip("状态持续回合")] public int Duration=1;
+        [UnityEngine.Tooltip("稳定状态键")] public string StatusKey;
+        [UnityEngine.Tooltip("作用于目标而非来源")] public bool ToRecipient;
         internal Action<Card,Pilot,Pilot,EffectResult> Compile()
         {
             int amount=Amount, cap=Cap, duration=Duration;
@@ -125,10 +127,14 @@ namespace NOEMA.Combat
     [Serializable]
     internal sealed class CardDefinition
     {
-        public string Key, Name, Description;
-        public int Code, Cost, Heat;
-        public TargetRule Target;
-        public bool Exhaust;
+        [UnityEngine.Tooltip("唯一且稳定的定义键")] public string Key;
+        [UnityEngine.Tooltip("显示名称")] public string Name;
+        [UnityEngine.Tooltip("卡牌描述")] public string Description;
+        [UnityEngine.Tooltip("兼容旧系统的数字代码")] public int Code;
+        [UnityEngine.Tooltip("共享电量消耗")] public int Cost;
+        [UnityEngine.Tooltip("温度变化")] public int Heat;
+        [UnityEngine.Tooltip("目标规则")] public TargetRule Target;
+        [UnityEngine.Tooltip("使用后进入消耗牌堆")] public bool Exhaust;
         public List<EffectSpec> Effects=new List<EffectSpec>();
         internal Card Create(int instanceId)
         {

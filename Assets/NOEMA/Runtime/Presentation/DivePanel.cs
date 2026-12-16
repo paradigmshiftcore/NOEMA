@@ -57,6 +57,7 @@ namespace NOEMA.Presentation
         }
         string notice="",warning="";
         RunState Run=>game.Run;
+        internal Expedition SavedExpedition=>saved;
         internal DivePanel(uint initial,SaveSlot testSlot=null)
         {
             battlePresenter=new BattlePresenter(Do);

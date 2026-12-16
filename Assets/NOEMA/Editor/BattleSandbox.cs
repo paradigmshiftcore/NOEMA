@@ -11,7 +11,7 @@ namespace NOEMA.Editor
     public sealed class BattleSandbox : EditorWindow
     {
         int seed=42, enemyHp=5000, attack=200, lead;
-        bool boost, echo, cool, power;
+        bool boost, echo, cool, power, testNyx;
         Battle battle;
         Func<Battle> factory;
         readonly List<string> commands=new List<string>();
@@ -32,7 +32,8 @@ namespace NOEMA.Editor
             if(echo) mods.Add(Mod.Echo);
             if(cool) mods.Add(Mod.Cool);
             if(power) mods.Add(Mod.Power);
-            factory=()=>new Battle(s,hp,damage,front,1000,1000,new HashSet<Mod>(mods));
+            bool nyx=testNyx;
+            factory=()=>new Battle(s,hp,damage,front,1000,1000,new HashSet<Mod>(mods),testNyx:nyx);
             battle=factory();
             commands.Clear();
             notice="已创建独立测试战斗";
@@ -69,7 +70,8 @@ namespace NOEMA.Editor
             seed=EditorGUILayout.IntField(new GUIContent("Seed","确定性随机种子（32位）"),seed);
             enemyHp=EditorGUILayout.IntField(new GUIContent("敌人完整度","INT，至少1"),enemyHp);
             attack=EditorGUILayout.IntField(new GUIContent("敌人基础攻击","INT，至少0"),attack);
-            lead=EditorGUILayout.Popup("初始前排",lead,new[]{"白夜","艾吉斯"});
+            testNyx=EditorGUILayout.Toggle("NYX 独立测试",testNyx);
+            lead=EditorGUILayout.Popup("初始前排",lead,new[]{"白夜",testNyx?"妮克斯":"艾吉斯"});
             boost=EditorGUILayout.Toggle("数量增幅",boost);
             echo=EditorGUILayout.Toggle("递归释放",echo);
             cool=EditorGUILayout.Toggle("热优化",cool);
@@ -80,10 +82,12 @@ namespace NOEMA.Editor
                 EditorGUILayout.Space();
                 EditorGUILayout.LabelField($"回合 {battle.Turn} | 电量 {battle.Energy} Wh | 敌人 {battle.Enemy}/{battle.MaxHp} INT");
                 EditorGUILayout.LabelField($"前排 {battle.Active} | 敌方意图 {battle.Intent} | 已执行 {commands.Count} 条指令");
+                foreach(var prediction in battle.PendingPredictions)
+                    EditorGUILayout.LabelField($"预测 #{prediction.Id} / T{prediction.DueTurn} / {prediction.Damage}");
                 showInstructions=EditorGUILayout.Toggle("四阶段指令预览",showInstructions);
                 foreach(var p in battle.Team)
                 {
-                    EditorGUILayout.LabelField(p.Rei?"白夜":"艾吉斯",EditorStyles.boldLabel);
+                    EditorGUILayout.LabelField(p.Frame.Name,EditorStyles.boldLabel);
                     EditorGUILayout.LabelField($"INT {p.Hp}/{p.MaxHp} | 温度 {p.Heat}/{p.Limit} °C | 盾 {p.Shield} | 资源 {p.Resource}/{p.ResourceMax}");
                     EditorGUILayout.LabelField($"手牌 {p.Hand.Count} / 抽牌 {p.Draw.Count} / 弃牌 {p.Discard.Count} / 消耗 {p.Exhaust.Count}");
                     foreach(var c in p.Hand)
@@ -94,7 +98,7 @@ namespace NOEMA.Editor
                                 EditorGUILayout.LabelField("    "+step.Stage+" / "+step.Operation+" / "+step.Source,EditorStyles.wordWrappedLabel);
                     }
                 }
-                target=EditorGUILayout.Popup("出牌目标",target,new[]{"白夜","艾吉斯","敌人"});
+                target=EditorGUILayout.Popup("出牌目标",target,new[]{battle.Team[0].Frame.Name,battle.Team[1].Frame.Name,"敌人"});
                 using(new EditorGUI.DisabledScope(battle.Over))
                 {
                     foreach(var c in battle.Front.Hand.ToArray())

@@ -15,6 +15,7 @@ namespace NOEMA.Presentation
             Edge=Hex("#284355"), Dim=Hex("#0E1F2D");
         readonly Font font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","SimHei","Arial"},24);
         readonly SaveSlot slot;
+        readonly BattlePresenter battlePresenter;
         GUIStyle style;
         Expedition game,saved;
         uint seed;
@@ -53,6 +54,7 @@ namespace NOEMA.Presentation
         RunState Run=>game.Run;
         internal DivePanel(uint initial,SaveSlot testSlot=null)
         {
+            battlePresenter=new BattlePresenter(Do);
             slot=testSlot??new SaveSlot(Path.Combine(Application.persistentDataPath,"noema-demo-v1.save"));
             seed=initial;
             masterVolume=Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey,1f));

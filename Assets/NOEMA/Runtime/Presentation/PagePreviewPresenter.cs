@@ -30,6 +30,29 @@ namespace NOEMA.Presentation
                     foreach(var id in new[]{"DiveSetup","AIArchive","FrameCatalog","MODArchive","Research","Items","Settings","Region"})
                     { var target=id; Wire(root,content,"open-"+id,id,()=>router.Open(target)); }
                     break;
+                case "DiveSetup":
+                    SetLabel(root,content,"session-status",saved==null?"尚无存档，进入深潜准备创建档案":"已有存档，可在深潜准备继续或开始新路线");
+                    Wire(root,content,"continue-legacy","进入现有深潜准备",()=>{session.OpenLegacySetup();legacy();});
+                    Wire(root,content,"open-Region","区域图鉴",()=>router.Open("Region"));
+                    break;
+                case "Region":
+                    foreach(var region in new[]{"NULL / 空白","ECHO / 残响","DISORDER / 失序","SUBCONSCIOUS / 潜识","REFLECTION / 镜相","BEYOND / 彼端"})
+                        rows.Add(new Label(region+" · 候选区域"));
+                    break;
+                case "Settings":
+                    var slider=root.Q<Slider>("volume");
+                    if(slider==null){slider=new Slider(0,1);content.Add(slider);}
+                    slider.SetValueWithoutNotify(session.MasterVolume);
+                    slider.RegisterValueChangedCallback(e=>session.ChangeMasterVolume(e.newValue));
+                    Wire(root,content,"mute","静音",()=>{session.ChangeMasterVolume(0);slider.SetValueWithoutNotify(0);});
+                    Wire(root,content,"reset-volume","恢复默认",()=>{session.ChangeMasterVolume(1);slider.SetValueWithoutNotify(1);});
+                    break;
+                case "Research":
+                    Wire(root,content,"open-FrameCatalog","查看机体图鉴",()=>router.Open("FrameCatalog"));
+                    break;
+                case "Items":
+                    Wire(root,content,"open-MODArchive","查看 MOD 归档",()=>router.Open("MODArchive"));
+                    break;
                 case "AIArchive":
                     foreach(var row in HomeRoster.Read(saved))
                     {

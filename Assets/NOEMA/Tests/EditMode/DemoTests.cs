@@ -313,6 +313,32 @@ namespace NOEMA.Tests
             }
         }
 
+        [Test] public void TriggerModAssetExecutesOnSwapAndPaysEnergy()
+        {
+            var library=UnityEngine.ScriptableObject.CreateInstance<CardLibraryAsset>();
+            var mod=UnityEngine.ScriptableObject.CreateInstance<TriggerModAsset>();
+            try
+            {
+                var definition=new CardDefinition{Key="mod.attack",Name="test",Target=TargetRule.Enemy,Cost=1};
+                definition.Effects.Add(new EffectSpec{Operation=EffectOperation.Damage,Amount=80});
+                library.definitions.Add(definition);
+                mod.key="test.swap"; mod.trigger=ModTrigger.Swap; mod.library=library; mod.cardKey="mod.attack";
+                var b=new Battle(1,5000,0,0,1000,1000,new System.Collections.Generic.HashSet<Mod>());
+                Assert.True(b.RegisterReaction(mod.Compile(1,10000)));
+                Assert.True(b.Swap());
+                Assert.AreEqual(4920,b.Enemy);
+                Assert.AreEqual(3,b.Energy);
+                Assert.True(b.Swap());
+                Assert.True(b.Swap());
+                Assert.AreEqual(4920,b.Enemy);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(mod);
+                UnityEngine.Object.DestroyImmediate(library);
+            }
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

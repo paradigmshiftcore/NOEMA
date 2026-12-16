@@ -24,6 +24,12 @@
 - DemoTests.cs 新增 CombatTraceHasDeterministicParentsAndRejectsInvalidCommands、CombatTraceBudgetDoesNotChangeDamage。尚未运行 Unity；无新增测试通过证据、退出码或构建。旧 Demo 06 日志不作为本次证据。
 - 待审计：在 Unity 6000.2.9f1 运行 Test-G0.ps1，检查上述测试及旧存档回归；后续补全通用执行预算、MOD 实例来源、完整回合追踪与 Sandbox。当前不提高 G2 或全项目覆盖率。
 
+## Demo 07 · G2-Trace-02 · UNVERIFIED
+- Battle.cs 增加 EffectBudget（次数及深度检查），仅接入白夜聚合追加剑击，单次终止式执行，保持原有取整。尚非全战斗通用调度器。最近 64 个成功命令的诊断组可读取，按组淘汰；每组仍受 128 条记录上限限制。历史不写入存档，重放可重建最近记录。
+- Loadout.cs 编译时保留 MOD 类型、AI ID 与 Key（缺失时使用 Serial）；结构副本不继承来源。追踪覆盖追加、返电、增幅和热优化；战后 MOD 尚未接入。
+- DemoTests.cs 新增 EffectBudgetRejectsExcessDepthAndCount、HistoryEvictsWholeCommands、CompiledModSourceBelongsToInstanceNotCopy。未执行 Unity，未新增通过证据。无需 Inspector 配置；64/128 为临时诊断容量。
+- 下一步：完整执行调度、共享返电规则与旧存档兼容审计、Sandbox 查看器、回合及战后事件。G2 覆盖率保持不变。
+
 ## Demo 06 本次交付
 - 奖励页选择 MOD 后点人物卡，写入该人物绑定的 AI。显示容量变化、兼容性与接收人，双满时可回收为数据。归档不自动搭载。新开局试用件不占归档空间。旧存档保留原局预算规则。
 - AI-07 和 AI-01 的归档奖励、独立实例强化及培养记录跨局保存。与当前探索共用一个原子存档及备份。只有一个进行中的路线，重开替换路线。现为固定绑定，无自由换绑。试用件、搭载方案、材料和硬件改造不跨局。

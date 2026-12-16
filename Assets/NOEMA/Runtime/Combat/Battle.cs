@@ -316,38 +316,8 @@ namespace NOEMA.Combat
             Record("Cost",Active,target,c.Id,root);
             var result=new EffectResult();
             c.Rule.Apply(c,p,recipient,result);
-            int damage=result.Damage, originalHits=result.OriginalHits;
             Hits=result.Hits;
-            int effect=Record("Effect",Active,target,c.Id,root);
-            if(c.Refund>0 && RefundedThisTurn<2)
-            {
-                int refund=Math.Min(c.Refund,2-RefundedThisTurn);
-                p.Refunds++; RefundedThisTurn+=refund; Energy+=refund;
-                Record("Refund",Active,target,c.Id,root);
-            }
-            damage=damage*(100+p.AttackBonus)/100;
-            if(Hits>0)
-            {
-                // 保持总伤害的整数舍入规则；追加剑击不再触发追加。
-                int batch=Record("SwordBatch",Active,target,c.Id,effect);
-                int detailed=Math.Min(Hits,EventBudget-8);
-                for(int i=0;i<detailed;i++)
-                {
-                    int hitDamage=(int)((long)damage*(i+1)/Hits-(long)damage*i/Hits);
-                    ApplyDamage(p,hitDamage);
-                    Record(i<originalHits?"SwordHit":"AdditionalSwordHit",Active,target,c.Id,batch);
-                }
-                if(detailed<Hits)
-                {
-                    ApplyDamage(p,damage-(int)((long)damage*detailed/Hits));
-                    Record("RemainingSwordHits",Active,target,c.Id,batch);
-                }
-            }
-            else if(damage>0) ApplyDamage(p,damage);
-            Record("Damage",Active,target,c.Id,root);
-            p.Heat=Math.Max(0,p.Heat+c.Heat);
-            if(p.Heat>=p.Limit) p.LockedUntil=Turn+2;
-            Record("Heat",Active,target,c.Id,root);
+            int damage=Settle(c,p,result,Active,target,root,9,true);
             // 自动指令不移动牌堆；每机体每回合一次，追加不得再次追加。
             foreach(var follow in result.FollowUps)
             {
@@ -361,18 +331,55 @@ namespace NOEMA.Combat
                 if(!budget.TryEnter(1)) break;
                 automaticOwners.Add(Active);
                 Energy-=follow.Cost;
+                int automatic=Record("AutomaticEffect",Active,autoTarget,follow.Id,root);
+                Record("Cost",Active,autoTarget,follow.Id,automatic);
                 var autoResult=new EffectResult();
                 follow.Rule.Apply(follow,p,autoRecipient,autoResult);
-                ApplyDamage(p,Math.Max(0,autoResult.Damage*(100+p.AttackBonus)/100));
-                p.Heat=Math.Max(0,p.Heat+follow.Heat);
-                if(p.Heat>=p.Limit) p.LockedUntil=Turn+2;
-                Record("AutomaticEffect",Active,autoTarget,follow.Id,root);
+                Settle(follow,p,autoResult,Active,autoTarget,automatic,0,false);
             }
             EffectsExecuted=budget.Used;
             Log=c.Name+"   /   "+(damage>0 ? (Hits>0?$"{Hits} 次命中   ·   ":"")+$"造成 {damage} 伤害" : c.Info.Replace("\n","，"));
             if(Support(c)) Log+=(recipient.Rei?"  →  白夜":"  →  艾吉斯");
             if(p.LockedUntil>=Turn) Log+="    过热！切换机体或等待冷却";
             return true;
+        }
+
+        // 手动和自动指令共用伤害与温度结算；反馈仅根指令执行。
+        int Settle(Card c,Pilot p,EffectResult result,int owner,int target,int root,int reserve,bool allowFeedback)
+        {
+            int damage=result.Damage, originalHits=result.OriginalHits;
+            int hits=result.Hits;
+            int effect=Record("Effect",owner,target,c.Id,root);
+            if(allowFeedback && c.Refund>0 && RefundedThisTurn<2)
+            {
+                int refund=Math.Min(c.Refund,2-RefundedThisTurn);
+                p.Refunds++; RefundedThisTurn+=refund; Energy+=refund;
+                Record("Refund",owner,target,c.Id,root);
+            }
+            damage=Math.Max(0,damage*(100+p.AttackBonus)/100);
+            if(hits>0)
+            {
+                // 保持总伤害的整数舍入规则；追加剑击不再触发追加。
+                int batch=Record("SwordBatch",owner,target,c.Id,effect);
+                int detailed=Math.Min(hits,Math.Max(0,remaining-4-reserve));
+                for(int i=0;i<detailed;i++)
+                {
+                    int hitDamage=(int)((long)damage*(i+1)/hits-(long)damage*i/hits);
+                    ApplyDamage(p,hitDamage);
+                    Record(i<originalHits?"SwordHit":"AdditionalSwordHit",owner,target,c.Id,batch);
+                }
+                if(detailed<hits)
+                {
+                    ApplyDamage(p,damage-(int)((long)damage*detailed/hits));
+                    Record("RemainingSwordHits",owner,target,c.Id,batch);
+                }
+            }
+            else if(damage>0) ApplyDamage(p,damage);
+            Record("Damage",owner,target,c.Id,root);
+            p.Heat=Math.Max(0,p.Heat+c.Heat);
+            if(p.Heat>=p.Limit) p.LockedUntil=Turn+2;
+            Record("Heat",owner,target,c.Id,root);
+            return damage;
         }
 
         void ApplyDamage(Pilot p,int damage)

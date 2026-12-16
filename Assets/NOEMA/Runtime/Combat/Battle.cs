@@ -138,6 +138,29 @@ namespace NOEMA.Combat
         }
     }
 
+    // Synchronous four-stage dispatch. Nested calls share the command budget.
+    internal sealed class EffectDispatcher
+    {
+        readonly EffectBudget budget;
+        readonly HashSet<string> active=new HashSet<string>();
+        int depth;
+        internal EffectDispatcher(int limit,int maxDepth)
+        { budget=new EffectBudget(limit,maxDepth); }
+
+        internal bool Dispatch(string source,Func<bool> trigger,Func<bool> condition,Action execute,Action feedback)
+        {
+            if(string.IsNullOrEmpty(source) || execute==null || active.Contains(source)) return false;
+            if(trigger!=null && !trigger()) return false;
+            if(condition!=null && !condition()) return false;
+            return budget.TryExecute(depth,()=>{
+                active.Add(source);
+                depth++;
+                try { execute(); feedback?.Invoke(); }
+                finally { depth--; active.Remove(source); }
+            });
+        }
+    }
+
     internal sealed class Battle
     {
         // Bounded diagnostic trace per accepted command; never drives gameplay.
@@ -282,6 +305,7 @@ namespace NOEMA.Combat
             p.Hand.Remove(c);
             (c.Code==4 ? p.Exhaust : p.Discard).Add(c);
             int damage=0;
+            var dispatcher=new EffectDispatcher(32,4);
             Hits=0;
             switch(c.Code)
             {
@@ -298,9 +322,8 @@ namespace NOEMA.Combat
                     Hits=original;
                     // One aggregate follow-up preserves legacy rounding and damage.
                     // The follow-up is terminal: it cannot dispatch itself.
-                    var budget=new EffectBudget(1,1);
-                    if(c.Repeat>0)
-                        budget.TryExecute(1,()=>Hits+=original*c.Repeat/100);
+                    dispatcher.Dispatch(c.ModSource(Mod.Echo),()=>c.Repeat>0,()=>original>0,
+                        ()=>Hits+=original*c.Repeat/100,null);
                     if(release!=0)
                     {
                         for(int i=0;i<original;i++) Record(release,actor,target,"blade-hit",source,35);
@@ -323,7 +346,9 @@ namespace NOEMA.Combat
                 case 9: p.Resource-=50; recipient.Hp=Math.Min(recipient.MaxHp,recipient.Hp+100); break;
                 case 11: damage=80; break;
             }
-            if(c.Refund>0 && p.Refunds<2) { p.Refunds++; Energy+=c.Refund; Record(root,actor,actor,"refund",c.ModSource(Mod.Power),c.Refund); }
+            dispatcher.Dispatch(c.ModSource(Mod.Power),()=>c.Refund>0,()=>p.Refunds<2,
+                ()=>{ p.Refunds++; Energy+=c.Refund; },
+                ()=>Record(root,actor,actor,"refund",c.ModSource(Mod.Power),c.Refund));
             damage=damage*(100+p.AttackBonus)/100;
             if(damage>0) Record(root,actor,EnemyTarget,"damage",source,Math.Min(Enemy,damage));
             p.DamageDealt+=Math.Min(Enemy,damage);

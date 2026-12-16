@@ -220,6 +220,8 @@ namespace NOEMA.Combat
         internal int Enemy {get;private set;}
         internal int Turn {get;private set;}=1;
         internal int Energy {get;private set;}=4;
+        internal int SharedRefundWh {get;private set;}
+        readonly bool sharedRefund;
         internal int Active {get;private set;}
         internal Pilot Front => Team[Active];
         internal bool Over => Enemy==0 || (Team[0].Hp==0 && Team[1].Hp==0);
@@ -227,8 +229,9 @@ namespace NOEMA.Combat
         internal string Log {get;private set;}
         internal int Hits {get;private set;}
 
-        internal Battle(uint seed,int hp,int damage,int lead,int rei,int aegis,HashSet<Mod> effects,int initialShield=0,Loadout[] builds=null)
+        internal Battle(uint seed,int hp,int damage,int lead,int rei,int aegis,HashSet<Mod> effects,int initialShield=0,Loadout[] builds=null,bool sharedRefund=false)
         {
+            this.sharedRefund=sharedRefund;
             mods=effects;
             rng=new SeedStream(seed);
             MaxHp=Enemy=hp;
@@ -359,9 +362,10 @@ namespace NOEMA.Combat
                 case 11: damage=80; break;
             }
             },null);
-            dispatcher.Dispatch(c.ModSource(Mod.Power),()=>c.Refund>0,()=>p.Refunds<2,
-                ()=>{ p.Refunds++; Energy+=c.Refund; },
-                ()=>Record(root,actor,actor,"refund",c.ModSource(Mod.Power),c.Refund));
+            int refund=sharedRefund?Math.Min(c.Refund,Math.Max(0,2-SharedRefundWh)):c.Refund;
+            dispatcher.Dispatch(c.ModSource(Mod.Power),()=>refund>0,()=>sharedRefund || p.Refunds<2,
+                ()=>{ p.Refunds++; Energy+=refund; if(sharedRefund) SharedRefundWh+=refund; },
+                ()=>Record(root,actor,actor,"refund",c.ModSource(Mod.Power),refund));
             damage=damage*(100+p.AttackBonus)/100;
             if(damage>0) Record(root,actor,EnemyTarget,"damage",source,Math.Min(Enemy,damage));
             p.DamageDealt+=Math.Min(Enemy,damage);
@@ -431,6 +435,7 @@ namespace NOEMA.Combat
             long start=Record(root,Active,Active,"turn-start","command",Turn);
             int oldEnergy=Energy;
             Energy=4;
+            SharedRefundWh=0;
             Record(start,Active,Active,"energy-reset","command",Energy-oldEnergy);
             for(int i=0;i<Team.Length;i++)
             {

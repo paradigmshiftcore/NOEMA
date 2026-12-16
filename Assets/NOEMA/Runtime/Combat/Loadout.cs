@@ -159,6 +159,7 @@ namespace NOEMA.Combat
                     case Mod.Power: card.Refund=1+c.Value/4; card.Heat-=c.Value; break;
                     case Mod.Cool: card.Heat=(card.Heat*(100-Math.Min(95,50+c.Value*4))+99)/100; break;
                 }
+                card.ModSources[c.Type]="mod:"+c.Type.ToString().ToLowerInvariant()+":"+AiId+":"+(string.IsNullOrEmpty(c.Key)?"serial-"+c.Serial:c.Key);
                 card.Effects+="  "+Effect(c,owner);
             }
             return card;

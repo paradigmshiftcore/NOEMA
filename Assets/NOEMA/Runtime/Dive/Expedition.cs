@@ -40,7 +40,7 @@ namespace NOEMA.Dive
         }
 
         RewardRule[] regionRules;
-        internal string RegionId=>Record.regionPolicy?.regionId;
+        internal string RegionId {get;private set;}
 
         internal void ConfigureTestRegion(RegionRunPolicy policy)
         {
@@ -52,9 +52,17 @@ namespace NOEMA.Dive
                     type=r.Type,region=r.Region,minimumDepth=r.MinimumDepth}).ToArray()};
             copy.Validate();
             regionRules=copy.Snapshot();
+            RegionId=copy.regionId;
             Record.regionPolicy=copy;
             Record.version=2;
         }
+
+        // Export a fresh snapshot of the effective policy, not mutable journal input.
+        internal RegionRunPolicy CaptureRegionPolicy()=>regionRules==null?null:new RegionRunPolicy{
+            regionId=RegionId,
+            rules=regionRules.Select(r=>new RegionRuleRecord{
+                type=r.Type,region=r.Region,minimumDepth=r.MinimumDepth}).ToArray()
+        };
 
         internal bool Act(string cmd)
         {

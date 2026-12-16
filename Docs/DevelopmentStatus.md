@@ -105,6 +105,12 @@
 - ArchiveTests 新增 ModernRegionRouteArchivesAndReplaysAcrossRuns，覆盖首战领取、后续失败、跨区域新局、AI 深度及 MOD key 保留。未执行 Unity，完整七层区域测试与正式区域选择仍待完成。
 - 无新增正式掉落规则，G2/G3 覆盖不变。
 
+## G3-Reward-07 · UNVERIFIED
+- ArchiveTests.RegionSevenFloorRouteReplaysAndContinues：逐层重放七层现代区域路线，验证早期门槛、AI 深度、Boss 回归、新区域记录、继续深潜与敌人强度。仅编写，未执行。
+- Expedition 固定运行时区域 ID，CaptureRegionPolicy 从实际规则生成独立快照；SaveSlot 写入前刷新策略，避免可变 Journal DTO 污染重放。扩展现有测试覆盖外部策略及 Journal 修改。
+- 无新增 Inspector 配置，无正式区域入口或地图。测试规则仍非正式平衡。Unity 编译及全部 EditMode/PlayMode 回归未运行；G2/G3 门禁仍未通过，覆盖率不变。
+- 下一步优先 Unity/Codex 验收，核对共享返电正式口径、区域规则及参与资格，再决定正式入口与 G4 扩展。
+
 ## Demo 06 本次交付
 - 奖励页选择 MOD 后点人物卡，写入该人物绑定的 AI。显示容量变化、兼容性与接收人，双满时可回收为数据。归档不自动搭载。新开局试用件不占归档空间。旧存档保留原局预算规则。
 - AI-07 和 AI-01 的归档奖励、独立实例强化及培养记录跨局保存。与当前探索共用一个原子存档及备份。只有一个进行中的路线，重开替换路线。现为固定绑定，无自由换绑。试用件、搭载方案、材料和硬件改造不跨局。

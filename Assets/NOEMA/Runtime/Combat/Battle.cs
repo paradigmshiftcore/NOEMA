@@ -343,6 +343,21 @@ namespace NOEMA.Combat
             return true;
         }
 
+        // Settlement is diagnostic only; Expedition remains the owner of persistent HP.
+        internal void TraceSettlement(int[] finalHp,string[] sources)
+        {
+            if(Enemy!=0 || finalHp==null || sources==null ||
+                finalHp.Length!=Team.Length || sources.Length!=Team.Length || settlementTraced) return;
+            settlementTraced=true;
+            long root=BeginTrace("victory-settlement",Active,Active,"battle");
+            for(int i=0;i<Team.Length;i++)
+            {
+                int delta=finalHp[i]-Team[i].Hp;
+                if(delta>0) Record(root,i,i,"post-battle-repair",sources[i],delta);
+            }
+        }
+        bool settlementTraced;
+
         internal bool End()
         {
             if(Over) return false;

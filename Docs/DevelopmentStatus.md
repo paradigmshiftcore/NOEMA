@@ -214,3 +214,8 @@ Windows 交付位置 Builds/Windows/NOEMA.exe。构建副本输出到 Builds/Rel
 - Battle.Pilot 持有 FrameCatalog 身份，沿用现有 REI/AEGIS 选择与战斗数值；切换不改变身份。
 - HomePreview Frame 页面展示六机体及开放状态，仅已绑定机体读取现有硬件数值。
 - BattlePilotsUseStableCatalogIdentity 测试切换身份。未运行 Unity。尚未接入四款新机体技能或正式运行时 HOME；下一步拆分原生技能执行与目标验证，避免继续堆叠孤立数据类。
+
+## G6-Integration-02 · UNVERIFIED
+- Battle.ExecuteNative 从 Play 拆出原有技能 switch，保留支付、触发预算、伤害、热量、反馈及追踪顺序；尚非可插拔六机体执行器。
+- NativeSkillTargets.cs/.meta：统一现有 12 个技能目标分类，Battle.Attack/Support 直接使用；未知编号拒绝。
+- NativeTargetsPreserveAllDemoCardRules 覆盖全部旧编号。未执行 Unity；新机体尚不可出战。下一步应实现实际新技能及运行时 UI，不将本次重构计作新机体完成。

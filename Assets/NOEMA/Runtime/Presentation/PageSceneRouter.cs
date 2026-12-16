@@ -22,6 +22,18 @@ namespace NOEMA.Presentation
         public bool Open(string id) => Begin(id,false);
         /// <summary>返回上一个页面。</summary>
         public bool Back() => history.Count>0 && Begin(history.Peek(),true);
+        public bool Close()
+        {
+            if(Busy || !current.IsValid() || !current.isLoaded) return false;
+            Busy=true;
+            StartCoroutine(ClosePage());
+            return true;
+        }
+        IEnumerator ClosePage()
+        {
+            try { yield return SceneManager.UnloadSceneAsync(current); current=default; CurrentPage=null; history.Clear(); }
+            finally { Busy=false; }
+        }
         bool Begin(string id,bool back)
         {
             if(Busy || string.IsNullOrWhiteSpace(id) || id==CurrentPage || id.IndexOfAny(new[]{'/','\\','.'})>=0) return false;

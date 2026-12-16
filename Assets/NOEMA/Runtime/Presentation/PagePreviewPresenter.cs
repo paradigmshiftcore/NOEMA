@@ -109,6 +109,21 @@ namespace NOEMA.Presentation
                                     if(chip.Serial==modSerial)
                                         Detail(root,content,chip.Name,"所属 AI："+modOwner+"\n实例："+chip.Serial+"\n等级："+chip.Level+"\n存储："+chip.GB+" GB\n功耗："+chip.Watts+" W\n"+(chip.Equipped?"已搭载":"未搭载"));
                     break;
+                case "DiveMap":
+                case "Battle":
+                case "Rewards":
+                case "Encounter":
+                case "Restoration":
+                case "Reconstruction":
+                case "Report":
+                case "BossGate":
+                    content.Add(new Label("布局预览：当前玩法仍由原版游戏执行。"));
+                    Wire(root,content,"legacy-action","返回现有游戏",legacy);
+                    if(layout.PageId=="DiveMap") SetLabel(root,content,"depth-status",saved==null?"尚无深潜记录":"存档深度："+saved.Depth+" / 最深："+saved.BestDepth);
+                    break;
+                case "Guide":
+                    Wire(root,content,"legacy-action","返回原版游戏",legacy);
+                    break;
                 default: content.Add(new Label("布局预览：正式功能尚未迁移")); break;
             }
         }

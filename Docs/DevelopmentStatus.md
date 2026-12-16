@@ -275,3 +275,15 @@ Windows 交付位置 Builds/Windows/NOEMA.exe。构建副本输出到 Builds/Rel
 - 用户要求优先完成 G7 界面；暂停其他 Gate 新机制扩展，先完善 HOME、档案、Frame、库存、战斗、结算、设置、移动端布局。
 - HOME 与战斗新增运行时设置入口，主音量滑杆、静音、恢复默认，PlayerPrefs 独立保存，显示当前分辨率及安全区域说明；不改变深潜存档。
 - 尚未实现独立音效/音乐音量、分辨率切换或正式移动端重排。未运行 Unity 编译或实际测试。
+
+### 2026-12-16 G7 首页与战斗 UI 预览版
+
+- 通过 Tools/NOEMA/构建 Windows UI 预览输出 Builds/StageQA/NOEMA.exe。原 Windows 构建路径保留。Bootstrap 场景默认进入首页，进入深潜打开原准备界面。
+- Assets/NOEMA/Resources/Library 下 Home 的 Background、Characters、Foreground 分别是湖面远景、白夜、花枝花瓣。Battle 下 Background、Characters、Enemies 分别存放战场、两名队员、观测者。战斗前景复用花瓣图下部。Cards 下 Rei、Aegis 各一张 3 列 2 行图集，按技能编号从左到右、从上到下。保留 PNG 和 meta 路径即可替换。Stage.cs 控制各层位置，HandHud.cs 负责卡面与预览。
+- Battle.Preview 在隔离的单次出牌副本调用 Play，不推进随机抽牌。攻击显示有效扣血，上限为敌人当前血量。不可执行时显示阻止原因。点击队友手牌会切换前排，撤销选牌保留前排。仅覆盖已有正式双机，敌方暂无护盾模型。新机制若引入抽牌、跨回合效果或修改卡牌本身，需扩充副本与对照测试。
+- Windows Build 成功，Logs/StageBuild.log。EditMode 80/80，PlayMode 1/1，见 Logs/EditMode.xml 和 PlayMode.xml。后台帧读取失败，未完成实机视觉验收。下一步核对不同安全区下十张手牌的文字与选取边缘、拖放与层间遮挡。人物为独立透明整图，未拆骨骼。
+
+### 2026-12-16 G7 白夜图集、扇形手牌与运镜
+
+本条覆盖上一版图层路径。Resources/Library/Home/Characters/Rei 为白夜正面，Battle/Characters/Rei 为背身，Cards/Rei/Native 为 3×2 墨绘图集。上排依次为剑影生成、万象归一、递归剑式，下排为剑影护体、无限剑域、回收协议。Battle/Enemies/Forms 从左至右为普通、高危、核心。前景复用 Home/Foreground/Blossom，背景为 Battle/Background/Arena。费用签、数字、圆点、状态底色、图标与计算值由 HandHud 和 InkIcons 分层绘制。
+ShoulderStage 使用独立透视相机和固定角色节点，切人移动镜头。待机和出牌为临时位移反馈，尚未绑定 Spine。艾吉斯仍使用前版素材。本轮只重绘白夜。Windows StageQA 构建成功，EditMode 81/81，PlayMode 1/1。Builds/StageQA/Preview/Stage0 至 Stage3 为独立验证副本在 1280×720 的首页、手牌、攻击预览、切换队友实机截图。后续检查移动端手牌文字和高密度触摸区域。

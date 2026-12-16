@@ -143,6 +143,17 @@ namespace NOEMA.Combat
             if(rei && mods.Contains(Mod.Copy)) Draw.Add(new Card(8,0,false,false,false,false));
         }
 
+        // Play mutates piles and pilot state, never the card definitions.
+        internal Pilot(Pilot p)
+        {
+            Rei=p.Rei; Frame=p.Frame; MaxHp=p.MaxHp; ResourceMax=p.ResourceMax;
+            Hp=p.Hp; Heat=p.Heat; Shield=p.Shield; Resource=p.Resource;
+            LockedUntil=p.LockedUntil; Refunds=p.Refunds; Generated=p.Generated;
+            Recursive=p.Recursive; Field=p.Field; Limit=p.Limit;
+            Dissipation=p.Dissipation; AttackBonus=p.AttackBonus;
+            Hand.AddRange(p.Hand);
+        }
+
         internal void Deal(IRandomSource rng,bool first)
         {
             Discard.AddRange(Hand);
@@ -306,6 +317,27 @@ namespace NOEMA.Combat
             Front.Shield=initialShield;
             foreach(var p in Team) p.Deal(rng,true);
             Log="先生成飞剑再释放，或让艾吉斯防御后反击。";
+        }
+
+        // A single cast never draws cards or advances time. Keep queues, RNG,
+        // trace and statistics isolated from the live expedition.
+        Battle(Battle source,int actor)
+        {
+            Team=Array.ConvertAll(source.Team,p=>new Pilot(p));
+            Active=actor; Enemy=source.Enemy; MaxHp=source.MaxHp; Turn=source.Turn;
+            Energy=source.Energy; SharedRefundWh=source.SharedRefundWh;
+            sharedRefund=source.sharedRefund; attack=source.attack;
+            lastAllyDamage=source.lastAllyDamage;
+            foreach(var entry in source.Memories) memory.TryRecord(entry,_=>true);
+            infection.Add(source.Erosion,source.Replication,source.Obstruction);
+        }
+
+        internal long Revision=>nextEvent;
+        internal Battle Preview(int actor,Card card,int target)
+        {
+            if(card==null || actor<0 || actor>=Team.Length || Block(card,actor)!="") return null;
+            var copy=new Battle(this,actor);
+            return copy.Play(card.Id,target)?copy:null;
         }
 
         internal bool Execute(string cmd)
@@ -583,9 +615,3 @@ namespace NOEMA.Combat
         }
     }
 }
-
-
-
-
-
-

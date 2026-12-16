@@ -145,6 +145,12 @@ namespace NOEMA.Presentation
                 GUI.matrix=old;
                 return;
             }
+            if(game==null && !help && !insideHome)
+            {
+                Landing();
+                GUI.matrix=old;
+                return;
+            }
             for(int i=0;i<32;i++) Box(i*40,84,1,580,Dim);
             for(int i=0;i<15;i++) Box(0,84+i*40,1280,1,Dim);
             Box(44,30,6,29,Mint);
@@ -152,13 +158,13 @@ namespace NOEMA.Presentation
             if(!help && game!=null && game.Modern && (game.Preparing || inspecting || game.At(Kind.Rebuild))) WorkshopTabs();
             else Text(246,26,game==null?"深潜协议    /    DEMO  06":$"深渊    /    已通过 {game.Depth} 层      ·      最深 {game.BestDepth} 层      ·      种子 {game.Record.seed}",17,Soft);
             if(Button(947,22,125,help?"返回":"玩法说明",false,true,42)) help=!help;
-            if(Button(1084,22,152,game==null?"退出游戏":"保存并返回",false,true,42))
+            if(Button(1084,22,152,game==null?"返回首页":"保存并返回",false,true,42))
             {
                 if(game==null)
                 {
-                    ConfirmAction("退出游戏","已保存的深潜进度不会丢失。","退出",QuitGame);
+                    insideHome=false;
                 }
-                else { Save(); game=null; practice=null; workPage=0; training=confirm=help=inspecting=false; warning=""; }
+                else { Save(); insideHome=false; game=null; practice=null; workPage=0; training=confirm=help=inspecting=false; warning=""; }
             }
             Box(44,83,1192,1,Edge);
             if(help) Guide();
@@ -460,12 +466,3 @@ namespace NOEMA.Presentation
         }
     }
 }
-
-
-
-
-
-
-
-
-

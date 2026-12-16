@@ -39,6 +39,8 @@ namespace NOEMA.Presentation
             Debug.Log($"[NOEMA/G0] seed={current} batch={page} {Sample}", this);
         }
 
+        void OnDestroy()=>panel?.ReleaseStage();
+
         void OnGUI()
         {
             if (panel != null) { panel.Draw(); return; }
@@ -60,4 +62,3 @@ namespace NOEMA.Presentation
         }
     }
 }
-

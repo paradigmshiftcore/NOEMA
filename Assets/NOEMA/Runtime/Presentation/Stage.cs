@@ -7,6 +7,8 @@ namespace NOEMA.Presentation
     internal sealed partial class DivePanel
     {
         bool insideHome;
+        UiLayoutProfile Layout=>art.Override<UiLayoutProfile>("ui.layout");
+        Rect PauseRect=>Layout!=null?Layout.pauseButton:new Rect(8,8,56,56);
         readonly ArtProvider art=new ArtProvider(Resources.Load<ArtLibrary>("ArtLibrary"));
         Texture2D Art(string key,string path)=>art.Get<Texture2D>(key,"Library/"+path);
         Texture2D seated=>art.Character("REI-07")?.home ?? Art("home.rei","Home/Characters/Rei");
@@ -43,13 +45,14 @@ namespace NOEMA.Presentation
         static readonly Color Vermilion=Hex("#DD4939"),Chalk=Hex("#F3F2EF");
         bool Tile(int row,Symbol glyph,string label)
         {
-            int y=174+row*65;
-            var rect=new Rect(1000,y,220,55);
+            var rect=Layout!=null?Layout.homeMenu:new Rect(1000,174,220,55);
+            rect.y+=row*(Layout!=null?Layout.menuStep:65);
+            float y=rect.y;
             if(Hover(rect)) Box(rect.x,rect.y,rect.width,rect.height,Carbon);
             var tint=Hover(rect)?Chalk:Carbon;
-            Icon(glyph,1015,y+15,25,tint);
-            Text(1065,y+8,label,21,tint);
-            Icon(Symbol.Arrow,1182,y+20,15,tint);
+            Icon(glyph,rect.x+15,y+15,25,tint);
+            Text(rect.x+65,y+8,label,21,tint);
+            Icon(Symbol.Arrow,rect.xMax-38,y+20,15,tint);
             return GUI.Button(rect,GUIContent.none,GUIStyle.none);
         }
 
@@ -64,7 +67,8 @@ namespace NOEMA.Presentation
             Text(68,433,"斩切型  /  递归剑阵",17,Chalk);
             for(int i=0;i<3;i++) Box(69+i*12,567,6,42,Chalk);
             Icon(Symbol.Blade,120,569,38,Chalk);
-            Layer(seated,285,10+2*Mathf.Sin(Time.unscaledTime*1.5f),692,786);
+            var portrait=Layout!=null?Layout.homePortrait:new Rect(285,10,692,786);
+            Layer(seated,portrait.x,portrait.y+2*Mathf.Sin(Time.unscaledTime*1.5f),portrait.width,portrait.height);
             Box(0,649,1280,71,Chalk);
             Text(40,22,"N O E M A",29,Carbon,300,50);
             if(Tile(0,Symbol.Shield,"机  体")) Enter(2);
@@ -129,7 +133,8 @@ namespace NOEMA.Presentation
                 var profiles=new[]{art.Character(b.Team[0].Frame.Id),art.Character(b.Team[1].Frame.Id)};
                 var images=actors;
                 for(int i=0;i<images.Length;i++) if(profiles[i]!=null && profiles[i].battle!=null) images[i]=profiles[i].battle;
-                stage=new ShoulderStage(arena,observer,images,blossom,profiles);
+                var scene=art.Override<BackgroundArtProfile>("background.battle");
+                stage=new ShoulderStage(scene!=null && scene.background!=null?scene.background:arena,scene!=null && scene.enemyAtlas!=null?scene.enemyAtlas:observer,images,scene!=null && scene.foreground!=null?scene.foreground:blossom,profiles,scene);
             }
             int kind=practice!=null || game.At(Kind.Boss)?2:game.At(Kind.Risk)?1:0;
             var frame=stage.Render(b,kind,cameraPosition,paused,castUntil,hitUntil);

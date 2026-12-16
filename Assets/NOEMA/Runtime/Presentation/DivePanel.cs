@@ -18,7 +18,7 @@ namespace NOEMA.Presentation
         GUIStyle style;
         Expedition game,saved;
         uint seed;
-        int lead;
+        int lead, homePage, homeFrame;
         bool branches,confirm,help;
         string notice="",warning="";
         RunState Run=>game.Run;
@@ -80,8 +80,9 @@ namespace NOEMA.Presentation
         {
             if(style==null) style=new GUIStyle(GUI.skin.label){font=font,clipping=TextClipping.Clip,padding=new RectOffset()};
             var old=GUI.matrix;
-            float s=Mathf.Min(Screen.width/1280f,Screen.height/720f);
-            GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*s)/2,(Screen.height-720*s)/2,0),Quaternion.identity,Vector3.one*s);
+            var safe=Screen.safeArea;
+            float s=Mathf.Min(safe.width/1280f,safe.height/720f);
+            GUI.matrix=Matrix4x4.TRS(new Vector3(safe.x+(safe.width-1280*s)/2,Screen.height-safe.yMax+(safe.height-720*s)/2,0),Quaternion.identity,Vector3.one*s);
             Box(0,0,1280,720,Ink);
             if((practice!=null || game?.Fight!=null) && !help)
             {
@@ -110,7 +111,7 @@ namespace NOEMA.Presentation
             }
             Box(44,83,1192,1,Edge);
             if(help) Guide();
-            else if(game==null) Setup();
+            else if(game==null) Home();
             else if(game.Modern && (game.Preparing || inspecting || game.At(Kind.Rebuild))) Workshop();
             else if(game.BossChoice) BossGate();
             else if(game.Finished) Report();
@@ -121,6 +122,52 @@ namespace NOEMA.Presentation
             else Rest();
             Text(44,672,notice!=""?notice:warning!=""?warning:receipt!="" && game!=null?receipt:game==null?"NOEMA    /    双 AI 档案    ·    每次行动自动保存":"已自动保存    /    退出后可继续本次深潜",15,notice!=""||warning!=""?Gold:Soft);
             GUI.matrix=old;
+        }
+
+        void Home()
+        {
+            string[] tabs={"深潜","AI 档案","Frame 图鉴"};
+            for(int i=0;i<tabs.Length;i++)
+                if(Button(46+i*174,94,164,tabs[i],homePage==i,true,36)) homePage=i;
+            if(homePage==0)
+            {
+                Setup();
+                return;
+            }
+            if(homePage==1)
+            {
+                Text(46,145,"AI 档案",32,White);
+                var rows=HomeRoster.Read(saved);
+                if(rows.Length==0)
+                {
+                    Text(46,210,"尚无个人档案。首次深潜配置后建立档案。",20,Soft);
+                    return;
+                }
+                for(int i=0;i<rows.Length;i++)
+                {
+                    var row=rows[i];
+                    int x=46+i*600;
+                    Box(x,205,570,350,Panel);
+                    Text(x+24,225,row.AiId,30,Mint);
+                    Text(x+24,280,"绑定机体  "+row.FrameId,22,White);
+                    Text(x+24,330,$"归档模块  {row.ArchivedCount}",20,Soft);
+                    Text(x+24,375,$"存储  {row.Storage} / {row.Capacity} GB",20,Soft);
+                    Text(x+24,420,$"攻击加成  {row.AttackBonus}%",20,Soft);
+                }
+                return;
+            }
+            var frames=FrameCatalog.All();
+            for(int i=0;i<frames.Length;i++)
+            {
+                var frame=frames[i];
+                if(Button(46,150+i*76,330,frame.Name+"  /  "+frame.Id,homeFrame==i,true,62)) homeFrame=i;
+            }
+            var chosen=frames[homeFrame];
+            Box(402,150,834,442,Panel);
+            Text(434,180,chosen.Name+"  /  "+chosen.Id,34,White);
+            Text(434,250,"专属机制  "+chosen.Mechanism,23,Mint);
+            Text(434,310,chosen.DemoPlayable?"当前深潜可用":"仅独立战斗测试，尚未开放深潜",20,Gold);
+            Text(434,370,"图鉴只读；不会改变 AI 绑定或当前存档。",18,Soft);
         }
 
         void Setup()

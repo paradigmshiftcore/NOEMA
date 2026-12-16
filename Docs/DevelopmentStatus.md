@@ -198,3 +198,8 @@ Windows 交付位置 Builds/Windows/NOEMA.exe。构建副本输出到 Builds/Rel
 - FrameBindings.cs/.meta：独立 AI/Frame ID、一对一绑定、冲突拒绝、兼容性回调、深潜锁、解绑与确定性快照。无库存修改。
 - ArchiveTests.FrameBindingsRejectConflictsAndPreserveExistingAssignment：覆盖冲突、锁定、兼容性拒绝、换绑及解绑。
 - 尚未接入正式存档、Loadout 或 HOME；不改变 Demo06 固定绑定。兼容性具体实现与费用未确定，未运行 Unity。
+
+## G6-Frame-01 · UNVERIFIED
+- FrameCatalog.cs/.meta：GDD 六机体 ID、名称、机制及 Demo 可玩标记；仅 REI/AEGIS 可玩，不添加未批准属性。
+- PredictionQueue.cs/.meta：NYX 延迟队列，记录来源、目标、到期回合、伤害，按到期回合及 ID 稳定取出且不重复。未接入战斗、资源或热结算。
+- ArchiveTests 新增六机体身份及队列顺序测试。未运行 Unity；下一步 ECHO/IRIS/VERA 独立机制与统一战斗接入。

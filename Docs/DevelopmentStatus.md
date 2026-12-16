@@ -1,3 +1,8 @@
+## Editable page scenes — authoring foundation (UNVERIFIED)
+
+- Added PageSceneLayout and Tools/NOEMA/Pages/Generate Editable Page Scenes. Generates 21 scene/UXML pairs and shared PanelSettings; preserves existing assets. Run locally and commit generated assets and meta files.
+- Bootstrap remains sole build scene; existing IMGUI runtime remains active. Runtime routing, persistent session migration and functional page binding pending. No tests or compilation performed per requested workflow; no gate increase.
+
 ## G7 UI-03/04 — HOME view decomposition (UNVERIFIED)
 
 - DivePanel HOME dispatch now separates tab rendering, AI archive and Frame catalog views. AI-to-Frame navigation resolves stable Frame ID instead of assuming matching list indices. HomeNavigation centralizes page and archive-owner transitions.

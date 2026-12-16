@@ -258,3 +258,8 @@ Windows 交付位置 Builds/Windows/NOEMA.exe。构建副本输出到 Builds/Rel
 ## G7-FEEDBACK-01 · UNVERIFIED
 - BattlePanel 新增基于最近命令 Trace 的飘字反馈，按事件 ID 去重，最多12条，1.2秒淡出；切换战斗清空，不重放旧事件。支持伤害、预测、侵蚀、修复、护盾、温度事件映射。
 - 仅表现层，使用 unscaledTime，不改变随机、存档或战斗规则。事件名匹配及实际视觉布局仍需 Unity 验证；终结战斗可能在切换页面时不显示最后一击，尚未实现动画/音频资源。
+
+## G7-FEEDBACK-02 · UNVERIFIED
+- BattlePanel 依据实际 Trace 增加施法青色、受击红色、护盾冰蓝色边框脉冲；切换战斗清空计时。修正结算修复事件名为 post-battle-repair，飞剑使用总伤害避免重复飘字。
+- 可选音效 Resources/Combat/Audio/Hit、Shield、Cast（AudioClip），存在 AudioListener 时使用 AudioSource.PlayOneShot，缺失资源静默；未导入正式音频，未确认场景 AudioListener。
+- 仅 UI 脉冲，不是正式角色骨骼动画；Unity 编译、音频、末击显示仍待验证。

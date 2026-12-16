@@ -23,6 +23,23 @@ namespace NOEMA.Presentation
         float masterVolume;
         const string VolumeKey="NOEMA.Settings.MasterVolume";
         bool branches,confirm,help;
+        Action modalAction;
+        string modalTitle,modalBody,modalConfirm;
+        void ConfirmAction(string title,string body,string action,Action callback)
+        { modalTitle=title; modalBody=body; modalConfirm=action; modalAction=callback; }
+        void DrawModal()
+        {
+            Box(0,0,1280,720, new Color(0,0,0,.72f));
+            Box(330,200,620,320,Panel);
+            Box(330,200,620,4,Mint);
+            Text(358,225,modalTitle,28,White,564,50);
+            Text(358,290,modalBody,19,Soft,564,100);
+            if(Event.current.type==EventType.KeyDown && Event.current.keyCode==KeyCode.Escape)
+            { modalAction=null; Event.current.Use(); return; }
+            if(Button(358,440,260,"取消")) { modalAction=null; return; }
+            if(Button(634,440,288,modalConfirm,true))
+            { var action=modalAction; modalAction=null; action?.Invoke(); }
+        }
         string notice="",warning="";
         RunState Run=>game.Run;
         internal DivePanel(uint initial,SaveSlot testSlot=null)
@@ -89,6 +106,12 @@ namespace NOEMA.Presentation
             float s=Mathf.Min(safe.width/1280f,safe.height/720f);
             GUI.matrix=Matrix4x4.TRS(new Vector3(safe.x+(safe.width-1280*s)/2,Screen.height-safe.yMax+(safe.height-720*s)/2,0),Quaternion.identity,Vector3.one*s);
             Box(0,0,1280,720,Ink);
+            if(modalAction!=null)
+            {
+                DrawModal();
+                GUI.matrix=old;
+                return;
+            }
             if(settings)
             {
                 SettingsView();
@@ -112,11 +135,7 @@ namespace NOEMA.Presentation
             {
                 if(game==null)
                 {
-                    #if UNITY_EDITOR
-                    UnityEditor.EditorApplication.isPlaying=false;
-                    #else
-                    Application.Quit();
-                    #endif
+                    ConfirmAction("退出游戏","已保存的深潜进度不会丢失。","退出",QuitGame);
                 }
                 else { Save(); game=null; practice=null; workPage=0; training=confirm=help=inspecting=false; warning=""; }
             }
@@ -133,6 +152,15 @@ namespace NOEMA.Presentation
             else Rest();
             Text(44,672,notice!=""?notice:warning!=""?warning:receipt!="" && game!=null?receipt:game==null?"NOEMA    /    双 AI 档案    ·    每次行动自动保存":"已自动保存    /    退出后可继续本次深潜",15,notice!=""||warning!=""?Gold:Soft);
             GUI.matrix=old;
+        }
+
+        static void QuitGame()
+        {
+            #if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying=false;
+            #else
+            Application.Quit();
+            #endif
         }
 
         void Home()
@@ -262,7 +290,7 @@ namespace NOEMA.Presentation
 
         void Setup()
         {
-            Text(46,123,"深潜准备",38,White,600,60);
+            Text(46,140,"深潜准备",34,White,600,48);
             Text(46,192,"选择首发机体。两人共同出战，战斗中可随时切换。",19,Soft);
             for(int i=0;i<2;i++)
             {
@@ -278,8 +306,8 @@ namespace NOEMA.Presentation
             if(Button(254,538,196,"种子分支",branches)) branches=true;
             if(Button(462,538,271,$"更换种子   /   {seed}")) seed++;
             Text(46,606,branches?"每次分叉只能选一条路线。":"推荐初次体验，依次经过事件、修复、重构和首领。",16,Soft);
-            Box(780,124,456,520,Dim);
-            Text(812,153,"01   /   回声深井",26,Mint);
+            Box(780,145,456,499,Dim);
+            Text(812,160,"01   /   回声深井",26,Mint);
             Text(812,218,"无限深渊，每 7 层迎战一次首领。\n\n机体损伤会带入下一场战斗。\n在修复站恢复，在重构站搭载强化。",18,White,400,154);
             if(saved!=null && saved.Modern)
                 for(int i=0;i<2;i++)
@@ -295,9 +323,14 @@ namespace NOEMA.Presentation
             }
             if(Button(812,535,392,confirm?"确认覆盖并出发":"新深潜   /   配置机体",!resume||confirm))
             {
-                if(resume && !confirm) confirm=true;
-                else { receipt=""; game=Expedition.Begin(seed,branches,lead,saved); SelectPilot(lead); confirm=false; Save(); }
+                if(resume) ConfirmAction("开始新深潜","将替换当前深潜进度，保留已有 AI 档案。","确认新深潜",StartNewDive);
+                else StartNewDive();
             }
+        }
+
+        void StartNewDive()
+        {
+            receipt=""; game=Expedition.Begin(seed,branches,lead,saved); SelectPilot(lead); confirm=false; Save();
         }
 
         void Guide()

@@ -18,6 +18,12 @@
 
 **验收状态**　G0 有完整基础验证记录。G1–G4 有实现与局部证据，尚未逐条完成技术文档全部验收。G5–G7 尚未通过。当前 39 项 EditMode 和 1 项 PlayMode 全部通过，详见 [EditMode](../Logs/EditMode.xml)、[PlayMode](../Logs/PlayMode.xml) 和 [构建日志](../Logs/Build.log)。测试数量单独统计。
 
+## Demo 07 开发分支 · G2-Trace-01 · UNVERIFIED
+- Battle.cs 新增每条成功命令的只读诊断事件链，记录 ID、父 ID、深度、来源、回合、角色、目标和数值。记录出牌、切换、飞剑原生及追加命中、有效伤害、资源、温度、返电、护盾、维修和敌方行动。
+- 每条命令最多保留 128 条诊断事件，超限标记截断；此为诊断预算，不是通用执行预算。原伤害聚合、返电规则、随机序列与存档格式未主动修改。仅保留最近成功命令的追踪；无新增 Inspector 参数。
+- DemoTests.cs 新增 CombatTraceHasDeterministicParentsAndRejectsInvalidCommands、CombatTraceBudgetDoesNotChangeDamage。尚未运行 Unity；无新增测试通过证据、退出码或构建。旧 Demo 06 日志不作为本次证据。
+- 待审计：在 Unity 6000.2.9f1 运行 Test-G0.ps1，检查上述测试及旧存档回归；后续补全通用执行预算、MOD 实例来源、完整回合追踪与 Sandbox。当前不提高 G2 或全项目覆盖率。
+
 ## Demo 06 本次交付
 - 奖励页选择 MOD 后点人物卡，写入该人物绑定的 AI。显示容量变化、兼容性与接收人，双满时可回收为数据。归档不自动搭载。新开局试用件不占归档空间。旧存档保留原局预算规则。
 - AI-07 和 AI-01 的归档奖励、独立实例强化及培养记录跨局保存。与当前探索共用一个原子存档及备份。只有一个进行中的路线，重开替换路线。现为固定绑定，无自由换绑。试用件、搭载方案、材料和硬件改造不跨局。

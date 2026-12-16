@@ -244,3 +244,8 @@ Windows 交付位置 Builds/Windows/NOEMA.exe。构建副本输出到 Builds/Rel
 - Bootstrap 实际运行时 DivePanel 增加深潜/AI档案/Frame图鉴导航；保留原 Setup、继续与新深潜流程。
 - AI 档案只读现有存档；Frame 图鉴读取六机体目录，未开放正式深潜的机体明确标识；不改变绑定或存档。
 - 1280×720 逻辑画布按 Screen.safeArea 缩放居中；尚非移动端触控重排。沿用现有 IMGUI 原型与配色，非最终美术。未执行 Unity 编译、截图或运行测试。
+
+## G7-HOME-02 · UNVERIFIED
+- DivePanel HOME Frame 图鉴显示已绑定机体实际完整度上限、供电、耐热、散热、容量；未开放机体不填假数据。
+- 新增 MOD 归档页，按 AI 切换、分页，显示归档模块等级、GB、W、搭载状态，排除试用模块；只读，不允许绕过整备权限。未实现编辑/删除/批量操作。
+- 沿用现有 IMGUI，未执行 Unity 编译及运行测试。下一步战斗 HUD 与正式 UI 交互。

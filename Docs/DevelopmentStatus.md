@@ -1,3 +1,9 @@
+## Mobile page layouts and archive detail navigation (UNVERIFIED)
+
+- Committed seven authored UXML layouts (Home, AI/Frame/MOD archive and detail) and shared PageTheme.uss. Landscape-oriented wrapping navigation, scroll containers, 56 reference-unit minimum buttons and 72-unit list rows. Existing local custom layouts are not automatically overwritten by the generator; resolve Git conflicts carefully.
+- PagePreviewPresenter binds named controls, opens independent detail scenes and reads AI/Frame/MOD details without modifying save data. Dynamic rows and AI detail link remain code-generated; safe-area adaptation, virtualization, localization and gameplay migration pending. Scene generation/registration still required locally.
+- No tests or Unity compilation per user request; no gate increase. Existing legacy gameplay remains default.
+
 ## Page scene preview — navigation and read-only binding (UNVERIFIED)
 
 - Added additive PageSceneRouter and explicit registration menu; Bootstrap optional preview opens Home and keeps existing DivePanel session. PagePreviewPresenter binds navigation, AI roster, Frame catalog and MOD archive from the existing saved expedition; return to legacy closes page scene. No independent save or gameplay commands added.

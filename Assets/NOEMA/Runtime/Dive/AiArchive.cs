@@ -15,15 +15,41 @@ namespace NOEMA.Dive
     }
 
     [Serializable]
+    internal sealed class RegionDepthRecord
+    {
+        public string regionId;
+        public int depth;
+    }
+
+    [Serializable]
     internal sealed class AiProfile
     {
         public string aiId;
         public int[] ranks;
         public ArchivedChip[] inventory;
+        public RegionDepthRecord[] regionDepths;
     }
 
     internal sealed partial class Expedition
     {
+        // Test-region records only; legacy routes have no approved region identity.
+        internal int RegionBestDepth(string aiId,string region)
+        {
+            if(string.IsNullOrWhiteSpace(region) || !Builds.Any(b=>b.AiId==aiId)) return 0;
+            var prior=Record.profiles?.FirstOrDefault(p=>p.aiId==aiId)?.regionDepths;
+            int best=prior==null?0:prior.Where(d=>d.regionId==region).Select(d=>d.depth).DefaultIfEmpty(0).Max();
+            return RegionId==region?Math.Max(best,Depth):best;
+        }
+
+        RegionDepthRecord[] SnapshotDepths(string aiId)
+        {
+            var prior=Record.profiles?.FirstOrDefault(p=>p.aiId==aiId)?.regionDepths;
+            var ids=(prior??Array.Empty<RegionDepthRecord>()).Select(d=>d.regionId).ToList();
+            if(RegionId!=null) ids.Add(RegionId);
+            return ids.Distinct().OrderBy(id=>id,StringComparer.Ordinal)
+                .Select(id=>new RegionDepthRecord{regionId=id,depth=RegionBestDepth(aiId,id)}).ToArray();
+        }
+
         internal int FirstReward {get;private set;}
         internal string BoundAi(int frame)=>Builds[frame].AiId;
 
@@ -32,6 +58,7 @@ namespace NOEMA.Dive
             if(!Modern) return Array.Empty<AiProfile>();
             return Builds.Select(b=>new AiProfile{
                 aiId=b.AiId,
+                regionDepths=SnapshotDepths(b.AiId),
                 ranks=Enumerable.Range(0,3).Select(b.Rank).ToArray(),
                 inventory=b.Owned.Where(c=>c.Serial>=8).Select(c=>new ArchivedChip{
                     key=c.Key??Run.RunId.ToString("N")+"-"+c.Serial,
@@ -60,6 +87,9 @@ namespace NOEMA.Dive
                 int owner=Array.FindIndex(Builds,b=>b.AiId==profile.aiId);
                 if(owner<0) throw new InvalidOperationException("Unknown AI");
                 var build=Builds[owner];
+                if(profile.regionDepths!=null && (profile.regionDepths.Any(d=>d==null || string.IsNullOrWhiteSpace(d.regionId) || d.depth<0) ||
+                    profile.regionDepths.Select(d=>d.regionId).Distinct().Count()!=profile.regionDepths.Length))
+                    throw new InvalidOperationException("Invalid AI region depth records");
                 for(int i=0;i<3;i++)
                     for(int n=0;n<profile.ranks[i];n++)
                         if(!build.Train(i)) throw new InvalidOperationException("Invalid AI rank");

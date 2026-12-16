@@ -12,6 +12,31 @@ namespace NOEMA.Tests
     {
         static Battle Arena(params Mod[] mods)=>new Battle(42,5000,200,0,1000,1000,new HashSet<Mod>(mods));
 
+        [Test] public void CombatTraceIsDeterministicAndRejectedCommandsDoNotRecord()
+        {
+            var a=Arena(Mod.Echo);
+            var b=Arena(Mod.Echo);
+            foreach(var battle in new[]{a,b})
+            {
+                Assert.False(battle.Play(1));
+                Assert.AreEqual(0,battle.Trace.Count);
+                Assert.True(battle.Play(0));
+                Assert.True(battle.Play(1));
+                Assert.True(battle.Swap());
+                Assert.True(battle.End());
+                Assert.AreEqual(4,battle.Trace.Count(e=>e.Parent==0));
+                foreach(var e in battle.Trace.Where(e=>e.Parent!=0))
+                {
+                    Assert.Less(e.Parent,e.Id);
+                    Assert.AreEqual(1,e.Depth);
+                    Assert.True(battle.Trace.Any(p=>p.Id==e.Parent && p.Parent==0));
+                }
+                Assert.AreEqual(4,battle.Trace.Last().Energy);
+            }
+            CollectionAssert.AreEqual(a.Trace.Select(e=>$"{e.Id}/{e.Parent}/{e.Kind}/{e.Turn}/{e.Source}/{e.Target}/{e.CardId}/{e.Energy}/{e.Heat}/{e.Resource}/{e.EnemyHp}"),
+                b.Trace.Select(e=>$"{e.Id}/{e.Parent}/{e.Kind}/{e.Turn}/{e.Source}/{e.Target}/{e.CardId}/{e.Energy}/{e.Heat}/{e.Resource}/{e.EnemyHp}"));
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

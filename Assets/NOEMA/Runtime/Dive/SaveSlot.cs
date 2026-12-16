@@ -20,6 +20,7 @@ namespace NOEMA.Dive
 
         internal void Write(Expedition session)
         {
+            session.Record.regionPolicy=session.CaptureRegionPolicy();
             var json=JsonUtility.ToJson(session.Record);
             File.WriteAllText(path+".tmp",Digest(json)+"\n"+json);
             if(File.Exists(path)) File.Replace(path+".tmp",path,path+".bak");

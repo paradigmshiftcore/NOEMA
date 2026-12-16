@@ -117,6 +117,11 @@
 - Battle Sandbox 增加四阶段指令预览；DemoTests.InstructionPreviewPreservesStageOrderAndSource 覆盖顺序、来源、无 MOD 原生副本。未运行 Unity。
 - 下一步 G4 可编辑条件与编译校验，随后 G5 HOME/AI/Frame 数据与入口。旧 23/40 是粗粒度功能检查项，不是代码工作量；不伪造新百分比，独立记录代码切片及验收。
 
+## G5-Home-01 · UNVERIFIED
+- HomeRoster.cs/.meta：从现有 Expedition 只读投影 AI ID、当前固定 Frame、容量、永久 MOD 占用、攻击加成、归档数量与出战状态；排除借用 MOD，不创建第二份存档。
+- ArchiveTests.HomeRosterSeparatesBorrowedAndArchivedModules 覆盖归档归属及跨局投影，未运行。
+- 当前仅数据层，尚无 HOME 正式页面、自由换绑或新 AI 创建；固定双机体沿用 Demo06，不代表最终绑定规则。下一步接入现有 UI，随后 Frame/AI 管理。G2/G3 验收仍待执行，G4 四阶段仅预览。
+
 ## Demo 06 本次交付
 - 奖励页选择 MOD 后点人物卡，写入该人物绑定的 AI。显示容量变化、兼容性与接收人，双满时可回收为数据。归档不自动搭载。新开局试用件不占归档空间。旧存档保留原局预算规则。
 - AI-07 和 AI-01 的归档奖励、独立实例强化及培养记录跨局保存。与当前探索共用一个原子存档及备份。只有一个进行中的路线，重开替换路线。现为固定绑定，无自由换绑。试用件、搭载方案、材料和硬件改造不跨局。

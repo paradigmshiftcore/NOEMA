@@ -11,7 +11,8 @@ namespace NOEMA.Editor
     public sealed class BattleSandbox : EditorWindow
     {
         int seed=42, enemyHp=5000, attack=200, lead;
-        bool boost, echo, cool, power, testNyx;
+        bool boost, echo, cool, power;
+        int testFrame;
         Battle battle;
         Func<Battle> factory;
         readonly List<string> commands=new List<string>();
@@ -32,8 +33,8 @@ namespace NOEMA.Editor
             if(echo) mods.Add(Mod.Echo);
             if(cool) mods.Add(Mod.Cool);
             if(power) mods.Add(Mod.Power);
-            bool nyx=testNyx;
-            factory=()=>new Battle(s,hp,damage,front,1000,1000,new HashSet<Mod>(mods),testNyx:nyx);
+            bool nyx=testFrame==1, mirror=testFrame==2;
+            factory=()=>new Battle(s,hp,damage,front,1000,1000,new HashSet<Mod>(mods),testNyx:nyx,testEcho:mirror);
             battle=factory();
             commands.Clear();
             notice="已创建独立测试战斗";
@@ -51,7 +52,9 @@ namespace NOEMA.Editor
             var pilots=b.Team.Select(p=>$"{p.Hp}/{p.Heat}/{p.Shield}/{p.Resource}/{p.LockedUntil}/{p.Refunds}/{p.Generated}/{p.Recursive}/{p.Field}/"+
                 string.Join(";",new[]{p.Hand,p.Draw,p.Discard,p.Exhaust}.Select(pile=>string.Join(",",pile.Select(c=>c.Id)))));
             return $"{b.Enemy}/{b.Turn}/{b.Active}/{b.Energy}/{b.Hits}/{b.TraceTruncated}/{b.HistoryTruncated}|"+
-                string.Join("|",pilots)+"|"+string.Join("|",events);
+                string.Join("|",pilots)+"|"+string.Join("|",events)+"|"+
+                string.Join(";",b.PendingPredictions.Select(p=>$"{p.Id}/{p.Source}/{p.Target}/{p.DueTurn}/{p.Damage}"))+"|"+
+                string.Join(";",b.Memories.Select(m=>$"{m.Source}/{m.Operation}/{m.Target}/{m.Amount}"));
         }
 
         void Replay()
@@ -70,8 +73,8 @@ namespace NOEMA.Editor
             seed=EditorGUILayout.IntField(new GUIContent("Seed","确定性随机种子（32位）"),seed);
             enemyHp=EditorGUILayout.IntField(new GUIContent("敌人完整度","INT，至少1"),enemyHp);
             attack=EditorGUILayout.IntField(new GUIContent("敌人基础攻击","INT，至少0"),attack);
-            testNyx=EditorGUILayout.Toggle("NYX 独立测试",testNyx);
-            lead=EditorGUILayout.Popup("初始前排",lead,new[]{"白夜",testNyx?"妮克斯":"艾吉斯"});
+            testFrame=EditorGUILayout.Popup("第二机体（独立测试）",testFrame,new[]{"艾吉斯","妮克斯","艾可"});
+            lead=EditorGUILayout.Popup("初始前排",lead,new[]{"白夜",new[]{"艾吉斯","妮克斯","艾可"}[testFrame]});
             boost=EditorGUILayout.Toggle("数量增幅",boost);
             echo=EditorGUILayout.Toggle("递归释放",echo);
             cool=EditorGUILayout.Toggle("热优化",cool);
@@ -84,6 +87,8 @@ namespace NOEMA.Editor
                 EditorGUILayout.LabelField($"前排 {battle.Active} | 敌方意图 {battle.Intent} | 已执行 {commands.Count} 条指令");
                 foreach(var prediction in battle.PendingPredictions)
                     EditorGUILayout.LabelField($"预测 #{prediction.Id} / T{prediction.DueTurn} / {prediction.Damage}");
+                foreach(var memory in battle.Memories)
+                    EditorGUILayout.LabelField($"记忆 {memory.Source} / {memory.Operation} / {memory.Amount}");
                 showInstructions=EditorGUILayout.Toggle("四阶段指令预览",showInstructions);
                 foreach(var p in battle.Team)
                 {

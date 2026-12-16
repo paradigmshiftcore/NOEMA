@@ -37,6 +37,21 @@ namespace NOEMA.Presentation
         float feedbackUntil;
         string feedback;
 
+        static string ResourceLabel(Battle b,int owner)
+        {
+            var p=b.Team[owner];
+            switch(p.Frame.Mechanism)
+            {
+                case NativeMechanism.Swords: return $"飞剑 {p.Resource}/{p.ResourceMax}";
+                case NativeMechanism.Impact: return $"冲击 {p.Resource}/{p.ResourceMax}";
+                case NativeMechanism.Prediction: return $"预测 {b.PendingPredictions.Length}";
+                case NativeMechanism.Memory: return $"记忆 {b.Memories.Length}/4";
+                case NativeMechanism.Infection: return $"感染 {b.Erosion}/{b.Replication}/{b.Obstruction}";
+                case NativeMechanism.Thermal: return "热能反应堆";
+                default: return "";
+            }
+        }
+
         static Color Alpha(Color c,float a) { c.a=a; return c; }
         static Color Accent(int i)=>i==0?Ice:Rose;
         static void Frame(Rect r,Color tint,float w=2)
@@ -181,19 +196,20 @@ namespace NOEMA.Presentation
             Text(834,20,practice!=null?"训练目标":game.EnemyName,21,White);
             Text(1070,20,$"{b.Enemy} / {b.MaxHp}",18,White);
             Bar(834,59,390,b.Enemy,b.MaxHp,Red);
-            Text(834,71,$"即将攻击 {Calls[b.Active]}   {b.Intent}   ·   预计损伤 {Mathf.Max(0,b.Intent-b.Front.Shield)}",17,Rose);
+            Text(834,71,$"即将攻击 {b.Team[b.Active].Frame.Name}   {b.Intent}   ·   预计损伤 {Mathf.Max(0,b.Intent-b.Front.Shield)}",17,Rose);
             for(int i=0;i<2;i++)
             {
                 var p=b.Team[i];
                 Rect r=Targets[i];
                 Box(r.x,r.y,r.width,r.height,Alpha(Night,.93f));
-                Portrait(i,new Rect(r.x+6,r.y+6,88,88));
+                if(p.Frame.DemoPlayable) Portrait(i,new Rect(r.x+6,r.y+6,88,88));
+                else Text(r.x+6,r.y+6,p.Frame.Id,14,Accent(i),88,88,true);
                 Frame(r,i==b.Active?Accent(i):Edge,i==b.Active?3:1);
-                Text(132,r.y+3,Calls[i],20,White);
+                Text(132,r.y+3,p.Frame.Name,20,White);
                 Text(225,r.y+3,p.Hp==0?"停机":b.Active==i?"前排":"后备",15,Accent(i));
                 Text(132,r.y+33,$"{p.Hp} / {p.MaxHp}    盾 {p.Shield}",15,White);
                 Bar(132,r.y+65,163,p.Hp,p.MaxHp,Mint);
-                Text(132,r.y+69,p.LockedUntil>=b.Turn?$"冷却至第 {p.LockedUntil} 回合末":$"{p.Heat}/{p.Limit}°   "+(i==0?$"飞剑 {p.Resource}/{p.ResourceMax}":$"冲击 {p.Resource}/{p.ResourceMax}"),15,p.Heat>=p.Limit-25?Red:Gold,175,29);
+                Text(132,r.y+69,p.LockedUntil>=b.Turn?$"冷却至第 {p.LockedUntil} 回合末":$"{p.Heat}/{p.Limit}°   "+ResourceLabel(b,i),15,p.Heat>=p.Limit-25?Red:Gold,175,29);
             }
 
             Card preview=chosen;
@@ -233,7 +249,7 @@ namespace NOEMA.Presentation
             string hint="自身牌上拖至战场    ·    单敌攻击上拖    ·    支援拖至头像    ·    右键取消";
             if(preview!=null)
             {
-                info=Calls[owner]+"    /    "+preview.Name+"    ·    "+preview.Description.Replace("\n","，");
+                info=b.Team[owner].Frame.Name+"    /    "+preview.Name+"    ·    "+preview.Description.Replace("\n","，");
                 var why=b.Block(preview,owner);
                 hint=why!=""?"无法执行    /    "+why:Battle.Attack(preview)?"攻击   →   单个敌人时向上拖至战场即可":Battle.Support(preview)?"支援   →   拖至自身或队友头像":"自身   →   上拖到战场空白处，或拖至"+Calls[owner]+"头像";
             }
@@ -248,7 +264,7 @@ namespace NOEMA.Presentation
                     var stats=b.Team[actor];
                     int left=26+actor*626;
                     Box(left,491,596,172,Panel);
-                    Text(left+20,514,Frames[actor],22,Accent(actor));
+                    Text(left+20,514,stats.Frame.Name+" / "+stats.Frame.Id,22,Accent(actor));
                     Text(left+20,575,$"出牌   {stats.CardsPlayed}      有效伤害   {stats.DamageDealt}      抵挡伤害   {stats.Blocked}",19,White);
                 }
                 if(Button(1043,366,205,"重新试战",true,true,89)) StartPractice();
@@ -262,7 +278,7 @@ namespace NOEMA.Presentation
             {
                 int x=26+k*626;
                 var p=b.Team[k];
-                Text(x,467,Frames[k]+(k==b.Active?"    /    前排":""),17,Accent(k));
+                Text(x,467,p.Frame.Name+" / "+p.Frame.Id+(k==b.Active?"    /    前排":""),17,Accent(k));
                 if(Button(x+228,464,365,$"查看牌堆    抽 {p.Draw.Count}   弃 {p.Discard.Count}   消耗 {p.Exhaust.Count}",false,true,37))
                 { ClearChoice(); pileOwner=k; return; }
                 if(p.Hand.Count==0) Text(x,569,p.Hp==0?"机体停机":"本回合手牌已用完",18,Soft,590,60,true);
@@ -290,7 +306,9 @@ namespace NOEMA.Presentation
             var tint=Accent(owner);
             float x=r.x,y=r.y;
             Box(x,y,r.width,r.height,Panel);
-            Portrait(owner,new Rect(x+2,y+2,109,54),true);
+            var frame=CurrentBattle.Team[owner].Frame;
+            if(frame.DemoPlayable) Portrait(owner,new Rect(x+2,y+2,109,54),true);
+            else Text(x+31,y+2,frame.Id,13,tint,80,54,true);
             Box(x+2,y+2,29,31,tint);
             Text(x+2,y+2,c.Cost.ToString(),19,Night,29,31,true);
             Text(x,y+59,c.Name+(c.Effects!=""?"+":c.Id>=100?"·副":""),17,White,113,32,true);

@@ -286,6 +286,33 @@ namespace NOEMA.Tests
             finally { UnityEngine.Object.DestroyImmediate(asset); }
         }
 
+        [Test] public void FrameDeckAssetBuildsPlayableIndependentDecks()
+        {
+            var library=UnityEngine.ScriptableObject.CreateInstance<CardLibraryAsset>();
+            var frame=UnityEngine.ScriptableObject.CreateInstance<FrameDeckAsset>();
+            try
+            {
+                var definition=new CardDefinition{Key="frame.attack",Name="test",Target=TargetRule.Enemy,Cost=1};
+                definition.Effects.Add(new EffectSpec{Operation=EffectOperation.Damage,Amount=80});
+                library.definitions.Add(definition);
+                frame.frameKey="test.frame"; frame.library=library;
+                for(int i=0;i<8;i++) frame.slots.Add("frame.attack");
+                var first=frame.CreateLoadout(0);
+                var second=frame.CreateLoadout(1);
+                var b=new Battle(1,5000,0,0,1000,1000,new System.Collections.Generic.HashSet<Mod>(),builds:new[]{first,second});
+                Assert.True(b.Play(0));
+                Assert.AreEqual(4920,b.Enemy);
+                Assert.True(b.Team[1].Hand.Exists(c=>c.Id==0));
+                frame.slots[0]="missing";
+                Assert.Throws<System.InvalidOperationException>(()=>frame.CreateLoadout(0));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(frame);
+                UnityEngine.Object.DestroyImmediate(library);
+            }
+        }
+
         [Test] public void SwordsAndSwitch()
         {
             var b=Arena();

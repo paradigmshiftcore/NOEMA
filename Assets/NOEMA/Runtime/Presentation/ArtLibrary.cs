@@ -38,6 +38,16 @@ namespace NOEMA.Presentation
             return issues.ToArray();
         }
 
+        #if UNITY_EDITOR
+        [ContextMenu("Validate Art Mappings")]
+        void ValidateInEditor()
+        {
+            var issues=ValidateMappings();
+            if(issues.Length==0) Debug.Log("NOEMA: 美术映射校验无错误（允许空资源占位）。",this);
+            else foreach(var issue in issues) Debug.LogWarning("NOEMA: "+issue,this);
+        }
+        #endif
+
         internal T Find<T>(string key) where T:UnityEngine.Object
         {
             foreach(var entry in entries ?? Array.Empty<Entry>())

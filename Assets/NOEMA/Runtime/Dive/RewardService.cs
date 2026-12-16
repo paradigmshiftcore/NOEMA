@@ -14,7 +14,7 @@ namespace NOEMA.Dive
         internal readonly int MinimumDepth;
         internal RewardRule(Mod type,string region,int minimumDepth)
         {
-            if(string.IsNullOrWhiteSpace(region) || minimumDepth<0)
+            if(!Enum.IsDefined(typeof(Mod),type) || string.IsNullOrWhiteSpace(region) || minimumDepth<0)
                 throw new ArgumentException("Invalid reward gate");
             Type=type; Region=region; MinimumDepth=minimumDepth;
         }
@@ -43,6 +43,30 @@ namespace NOEMA.Dive
                 pool.Remove(m);
             }
             return result;
+        }
+
+        internal static List<string> Validate(IEnumerable<RewardRule> rules,string region,int depth,
+            IEnumerable<Mod> compatible,int count=3)
+        {
+            if(count<1) throw new ArgumentOutOfRangeException(nameof(count));
+            var list=rules.ToList();
+            var issues=new List<string>();
+            if(list.Any(r=>r==null)) { issues.Add("Null reward rule"); return issues; }
+            foreach(var duplicate in list.GroupBy(r=>new {r.Type,r.Region,r.MinimumDepth}).Where(g=>g.Count()>1))
+                issues.Add("Duplicate rule: "+duplicate.Key.Type+"/"+duplicate.Key.Region+"/"+duplicate.Key.MinimumDepth);
+            int eligible=Eligible(list,region,depth,compatible).Count;
+            if(eligible<count) issues.Add("Insufficient eligible rewards: "+eligible+"/"+count);
+            return issues;
+        }
+
+        internal static List<Chip> GenerateGated(uint seed,bool modern,IEnumerable<RewardRule> rules,
+            string region,int depth,IEnumerable<Mod> compatible,IEnumerable<Mod> owned,int count=3)
+        {
+            var list=rules.ToList();
+            var permitted=compatible.ToList();
+            var issues=Validate(list,region,depth,permitted,count);
+            if(issues.Count>0) throw new InvalidOperationException(string.Join("; ",issues));
+            return Generate(seed,modern,Eligible(list,region,depth,permitted),owned,count);
         }
 
         internal static List<Mod> Eligible(IEnumerable<RewardRule> rules,string region,int depth,

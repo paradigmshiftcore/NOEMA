@@ -38,7 +38,7 @@ namespace NOEMA.Presentation
             return mesh;
         }
 
-        internal ShoulderStage(Texture2D background,Texture2D forms,Texture2D[] actors,Texture2D leaves,CharacterArtProfile[] profiles=null)
+        internal ShoulderStage(Texture2D background,Texture2D forms,Texture2D[] actors,Texture2D leaves,CharacterArtProfile[] profiles=null,BackgroundArtProfile scene=null)
         {
             root.transform.position=new Vector3(0,1000,0);
             lens=Node("Shoulder camera",root.transform,Vector3.zero).gameObject.AddComponent<Camera>();
@@ -51,7 +51,7 @@ namespace NOEMA.Presentation
             lens.farClipPlane=80;
             output=new RenderTexture(1600,900,24){name="NOEMA • Stage"};
             lens.targetTexture=output;
-            Plane("Horizon",root.transform,background,new Vector3(4,-1.1f,34),35).sortingOrder=-10;
+            Plane("Horizon",root.transform,background,scene!=null?scene.position:new Vector3(4,-1.1f,34),scene!=null?Mathf.Max(.01f,scene.height):35).sortingOrder=-10;
             for(int i=0;i<3;i++)
                 enemies[i]=Plane("Enemy "+i,root.transform,forms,enemyAnchor,4.7f+i*.86f,i,3);
             for(int i=0;i<2;i++)

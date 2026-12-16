@@ -73,6 +73,24 @@ namespace NOEMA.Tests
         }
 
         [Test]
+        public void IrisTestBattleAppliesThreeStacksAndTicksErosion()
+        {
+            var b=new Battle(42,5000,0,1,1000,1000,new System.Collections.Generic.HashSet<Mod>(),testIris:true);
+            foreach(int code in new[]{16,17,18})
+                Assert.True(b.Play(b.Front.Hand.First(c=>c.Code==code).Id));
+            Assert.AreEqual(1,b.Energy);
+            Assert.AreEqual(3,b.Erosion);
+            Assert.AreEqual(2,b.Replication);
+            Assert.AreEqual(2,b.Obstruction);
+            Assert.AreEqual((InfectionCombination)7,b.Infection);
+            Assert.AreEqual(5000,b.Enemy);
+            Assert.True(b.End());
+            Assert.AreEqual(4970,b.Enemy);
+            Assert.True(b.End());
+            Assert.AreEqual(4940,b.Enemy);
+        }
+
+        [Test]
         public void EchoTestBattleReadsAndMirrorsAllyDamage()
         {
             var b=new Battle(42,5000,0,0,1000,1000,new System.Collections.Generic.HashSet<Mod>(),testEcho:true);
@@ -119,7 +137,7 @@ namespace NOEMA.Tests
                 Assert.AreEqual(new[]{1,7,11}.Contains(code),Battle.Attack(card));
                 Assert.AreEqual(new[]{3,6,9}.Contains(code),Battle.Support(card));
             }
-            Assert.Throws<ArgumentOutOfRangeException>(()=>NativeSkillTargets.For(16));
+            Assert.Throws<ArgumentOutOfRangeException>(()=>NativeSkillTargets.For(19));
         }
 
         [Test]

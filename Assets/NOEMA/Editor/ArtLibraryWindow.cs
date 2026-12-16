@@ -10,7 +10,7 @@ namespace NOEMA.Editor
         ArtLibrary library;
         Vector2 scroll;
         string search="";
-        static readonly string[] Keys={"home.rei","home.foreground","battle.arena","battle.enemies","battle.rei","battle.aegis","card.rei.default","card.aegis.default","portrait.aegis","audio.hit","audio.shield","audio.cast"};
+        static readonly string[] Keys={"home.rei","home.foreground","battle.arena","battle.enemies","battle.rei","battle.aegis","card.rei.default","card.aegis.default","portrait.aegis","audio.hit","audio.shield","audio.cast","background.battle","ui.layout"};
         [MenuItem("Tools/NOEMA/Art Library")]
         static void Open()=>GetWindow<ArtLibraryWindow>("Art Library");
         void OnGUI()

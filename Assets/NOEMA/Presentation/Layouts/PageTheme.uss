@@ -15,3 +15,7 @@ Button:active { background-color: #396477; }
 .hand { min-height: 150px; margin-top: 8px; }
 .map-strip { min-height: 160px; background-color: #132635; }
 .art-slot { min-height: 180px; background-color: #132635; }
+
+Button.selected { background-color: #396477; border-bottom-width: 3px; border-bottom-color: #69f0d1; }
+Button.primary { background-color: #69f0d1; color: #071620; }
+Button:disabled { opacity: 0.45; }

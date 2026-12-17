@@ -10,7 +10,7 @@ namespace NOEMA.Combat
             error="不兼容的原生指令";
             if(native==null || native.Id<0 || native.Id>=8 || mods==null || string.IsNullOrEmpty(owner))return null;
             var card=new Card(native.Id,native.Code,false,false,false,false);
-            var seen=new HashSet<string>();var abilities=new HashSet<string>();bool fieldRewrite=false,routeRewrite=false;int count=0,watts=0;
+            var seen=new HashSet<string>();var abilities=new HashSet<string>();bool fieldRewrite=false,routeRewrite=false,primaryRewrite=false;int count=0,watts=0;
             foreach(var m in mods)
             {
                 error="实例、归属或搭载数量无效";
@@ -19,6 +19,10 @@ namespace NOEMA.Combat
                 foreach(var effect in ProceduralEffectPlan.Compile(m))
                 {
                     error="尚未支持或不兼容的能力："+effect.Id;
+                    var definition=ProceduralMechanisms.Find(effect.Id);
+                    bool primary=effect.Id.StartsWith("field.",StringComparison.Ordinal) || (definition!=null && definition.Operation!=MechanismOperation.RelayAttack && definition.Operation!=MechanismOperation.RelayCool && definition.Operation!=MechanismOperation.SwapGuard && definition.Operation!=MechanismOperation.SpawnBlade);
+                    if(primary && primaryRewrite){error="每张指令只能搭载一种主改造机制";return null;}
+                    if(primary)primaryRewrite=true;
                     switch(effect.Id)
                     {
                         case "field.recursive":

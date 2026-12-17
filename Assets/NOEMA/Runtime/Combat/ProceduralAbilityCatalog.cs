@@ -14,6 +14,11 @@ namespace NOEMA.Combat
     internal static class ProceduralAbilityCatalog
     {
         static readonly ProceduralAbility[] Definitions={
+            new ProceduralAbility("aegis.counter","BASTION","反击护体：本回合护盾吸收伤害的50%反击",35,1,true),
+            new ProceduralAbility("aegis.break","ECO","能源护体：本回合护盾被击破返还1电量",35,1,true),
+            new ProceduralAbility("defense.counter","BASTION","反击防御：本回合护盾吸收伤害的50%反击",35,1,true),
+            new ProceduralAbility("defense.break","ECO","能源防御：本回合护盾被击破返还1电量",35,1,true),
+            new ProceduralAbility("defense.carry","CHRONOS","继承防御：下回合保留剩余护盾的一半",35,1,true),
             new ProceduralAbility("counter.guard","BASTION","守护反制：释放冲击后按实际消耗的冲击一半获得自身护盾",35,1,true),
             new ProceduralAbility("counter.energy","ECO","能源反制：实际消耗至少100冲击返还1电量，每回合一次",35,1,true),
             new ProceduralAbility("counter.relay","NEXUS","协同反制：下一张其他AI即时攻击增伤30%",35,1,true),

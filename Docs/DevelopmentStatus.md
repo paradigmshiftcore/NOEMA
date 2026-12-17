@@ -1,3 +1,6 @@
+## V0.19 opt-in playable field configuration (UNVERIFIED)
+- Preparation command procedural/0/field/1 replaces native slot 5 with code 22; /0 restores code 4. Requires no procedural mounts and no legacy slot-5 mount. Command journal preserves explicit selection; default deck unchanged. Opt-in rewards generate against available native cards with rolled-rarity compatibility, not guaranteed recipient capacity or a field-specific drop. Workshop page exposes selection. No tests/compile; replay and full gameplay not verified. Existing reward UI remains alternate mode.
+
 ## V0.19 eight-family blade field handlers (UNVERIFIED)
 - Added ECO, CHRONOS, GLITCH, NEXUS and GENESIS field modes, compiler rewrites, event hooks and per-AI program summary. Eight family variants now have source-level handlers. Code 22 still outside production decks; reward compatibility, replay migration, generic program architecture and UI refinement pending. No tests/compile; provisional balance.
 

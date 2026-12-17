@@ -208,6 +208,20 @@ namespace NOEMA.Presentation
                             else foreach(var owned in profile.ais)
                             {
                                 var assigned=profile.bindings.Find(b=>b.aiId==owned.id);
+                                if(saved!=null && saved.Modern && saved.Finished)
+                                {
+                                    int legacyIndex=Array.FindIndex(saved.Builds,b=>b.AiId==owned.definitionId);
+                                    if(legacyIndex>=0)
+                                    {
+                                        var importOwner=owned.id;
+                                        Add(candidates,"导入旧 MOD 库存 · "+owned.definitionId,()=>{
+                                            var run=session.SavedExpedition;
+                                            bool locked=session.ActiveExpedition!=null || run!=saved || !saved.Finished;
+                                            if(profileManager.ImportLegacyInventory(importOwner,saved.ProceduralInventory(legacyIndex),locked))RefreshFrame();
+                                            else candidates.Add(new Label(profileManager.Error));
+                                        });
+                                    }
+                                }
                                 candidates.Add(new Label("持有 AI："+owned.definitionId+" / 局外绑定："+(assigned?.frameId??"未绑定")));
                                 var target=profile.frames.Find(f=>f.definitionId==frameId);
                                 if(target==null)continue;

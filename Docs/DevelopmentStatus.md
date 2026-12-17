@@ -1,3 +1,6 @@
+## V0.19 AEGIS counter repair cooling (UNVERIFIED)
+- Eight abilities: counter.guard/energy/relay, repair.retain/guard/future, cooling.guard/relay. Bounded queue now supports capped repair for living caster. Refund trace uses local source instead of mutating compiled card. Values provisional; repair still requires injured target and delayed repair targets caster. Relay variants reuse existing limiter; distinct relay display names pending. No tests or compile; production reward pool unchanged. Shield-hit/break event subsystem still pending.
+
 ## V0.19 recovery and AEGIS utility expansion (UNVERIFIED)
 - Seven new abilities: recovery.retain/guard/energy/relay, defense.future, impact.future/guard. Reuses bounded delayed queue, shared refund policy and cooling relay. Utility modes mutually exclusive; relay remains extension. Values provisional, delayed shield targets caster. Reward pool unchanged. No tests or compile. Refund trace still uses legacy source for recovery.energy; full data-driven executor and final localization pending.
 

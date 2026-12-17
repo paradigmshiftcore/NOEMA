@@ -58,7 +58,9 @@ namespace NOEMA.Presentation
                 {
                     int cardOwner=owner;
                     var group=new VisualElement();group.AddToClassList("hand");
-                    group.Add(new Label(battle.Team[owner].Frame.Id));hand.Add(group);
+                    group.Add(new Label(battle.Team[owner].Frame.Id));
+                    group.Add(new Label("常驻程序："+battle.Team[owner].Programs.Summary));
+                    hand.Add(group);
                     foreach(var card in battle.Team[owner].Hand)
                     {
                     var item=card; var blocked=battle.Block(item,cardOwner);

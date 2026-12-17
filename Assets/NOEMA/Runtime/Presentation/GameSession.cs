@@ -38,7 +38,8 @@ namespace NOEMA.Presentation
             {
                 if(Active==null) return "Home";
                 if(Active.Fight!=null) return "Battle";
-                if(Active.Modern && (Active.Preparing || Active.At(Kind.Rebuild))) return "Reconstruction";
+                if(Active.Modern && Active.Preparing) return "Workshop";
+                if(Active.Modern && Active.At(Kind.Rebuild)) return "Reconstruction";
                 if(Active.BossChoice) return "BossGate";
                 if(Active.Finished) return "Report";
                 if(Active.Run.Status==Phase.Map) return "DiveMap";

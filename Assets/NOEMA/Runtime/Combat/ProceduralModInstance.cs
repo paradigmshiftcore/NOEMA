@@ -6,7 +6,7 @@ namespace NOEMA.Combat
     {
         public string abilityId;
         public int tier, value;
-        public bool added;
+        public bool added, extension;
         internal ProceduralAffix Copy()=> (ProceduralAffix)MemberwiseClone();
     }
     [Serializable] internal sealed class ProceduralModInstance

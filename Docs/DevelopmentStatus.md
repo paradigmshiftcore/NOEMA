@@ -1,3 +1,6 @@
+## V0.19 infinite field family completion (UNVERIFIED)
+- Added recursive, thermal, energy and discard variants for code 4. Field state copied and reset per turn; energy uses actual native generation and existing refund cap; discard uses actual discarded hand count. Eight family directions now defined for code 4. Values provisional; no tests or compile. Production reward entry unchanged; generator already filters compatible cores. Full primary rewrite exclusivity remains pending.
+
 ## V0.19 concurrent timed programs and infinite field (UNVERIFIED)
 - Distinct timed program kinds coexist; same kind refreshes two turns, deep copy of entries, independent expiry. Battle page displays timed summaries and shield response kind. Four code-4 variants guard/future/relay/spawn reuse existing systems; native field remains turn-limited and exhausts. Values provisional, relay/spawn may combine with field core, hand capacity applies. Remaining four families and permanent recursion pending. No tests or compile; reward pool unchanged.
 

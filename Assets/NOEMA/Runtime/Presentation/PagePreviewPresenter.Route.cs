@@ -61,6 +61,9 @@ namespace NOEMA.Presentation
             var options=root.Q<VisualElement>("reward-options");
             var recipients=root.Q<VisualElement>("reward-recipients");
             if(options==null || recipients==null) return;
+            var footer=root.Q<VisualElement>("reward-footer")??recipients;
+            Button collectAction=null;
+            if(active.Record.version==3)root.Q<Button>("legacy-action")?.SetEnabled(false);
             Chip selected=null; int owner=-1; bool random=active.Modern;
             var discard=new System.Collections.Generic.HashSet<string>();
             void Execute(string command)
@@ -71,6 +74,7 @@ namespace NOEMA.Presentation
             }
             void Refresh()
             {
+                collectAction?.RemoveFromHierarchy();collectAction=null;
                 options.Clear(); recipients.Clear();
                 if(active.Modern && active.Record.version!=3) Add(options,random?"切换至旧版奖励":"切换至随机 MOD 奖励",()=>{random=!random;owner=-1;selected=null;Refresh();});
                 foreach(var offer in active.Offers)
@@ -129,7 +133,7 @@ namespace NOEMA.Presentation
                             var encoded=string.Join(",",ids.Select(id=>System.Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(id)).Replace('+','-').Replace('/','_')));
                             Execute("procedural/"+owner+"/exchange/"+index+"/"+encoded);
                         }){text=ids.Length==0?"确认收纳":"确认永久抛弃并收纳"};
-                        collect.SetEnabled(previewOk && projected<=ai.Capacity && next!=null);recipients.Add(collect);
+                        collect.SetEnabled(previewOk && projected<=ai.Capacity && next!=null);collectAction=collect;footer.Add(collect);
                         if(next==null)recipients.Add(new Label(reason));
                         return;
                     }

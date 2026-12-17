@@ -2,7 +2,7 @@ using System;
 namespace NOEMA.Combat
 {
     internal enum MechanismTrigger { NativeExecution, AfterConsumption, TurnDiscard, VoluntarySwap, AfterCast }
-    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade, RelayAttack, RelayCool, GenerationRepeat, GenerationThermal, GenerationGuard, GenerationEnergy, GenerationFuture, ReleaseThermal, ReleaseInverse }
+    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade, RelayAttack, RelayCool, GenerationRepeat, GenerationThermal, GenerationGuard, GenerationEnergy, GenerationFuture, ReleaseThermal, ReleaseInverse, RecursiveGuard, RecursiveFuture, AegisRefund, AegisFuture }
     internal sealed class MechanismDefinition
     {
         internal readonly string Id;
@@ -15,6 +15,12 @@ namespace NOEMA.Combat
     internal static class ProceduralMechanisms
     {
         static readonly MechanismDefinition[] Definitions={
+            new MechanismDefinition("release.spawn",1,MechanismTrigger.AfterCast,MechanismOperation.SpawnBlade),
+            new MechanismDefinition("recursive.guard",2,MechanismTrigger.NativeExecution,MechanismOperation.RecursiveGuard),
+            new MechanismDefinition("recursive.future",2,MechanismTrigger.NativeExecution,MechanismOperation.RecursiveFuture),
+            new MechanismDefinition("recursive.relay",2,MechanismTrigger.AfterCast,MechanismOperation.RelayAttack),
+            new MechanismDefinition("aegis.refund",3,MechanismTrigger.AfterConsumption,MechanismOperation.AegisRefund),
+            new MechanismDefinition("aegis.future",3,MechanismTrigger.NativeExecution,MechanismOperation.AegisFuture),
             new MechanismDefinition("generation.future",0,MechanismTrigger.NativeExecution,MechanismOperation.GenerationFuture),
             new MechanismDefinition("release.thermal",1,MechanismTrigger.NativeExecution,MechanismOperation.ReleaseThermal),
             new MechanismDefinition("release.inverse",1,MechanismTrigger.NativeExecution,MechanismOperation.ReleaseInverse),
@@ -44,6 +50,13 @@ namespace NOEMA.Combat
             if(d==null || c.Code!=d.Code)return false;
             switch(d.Operation)
             {
+                case MechanismOperation.RecursiveGuard:
+                case MechanismOperation.RecursiveFuture:
+                case MechanismOperation.AegisRefund:
+                case MechanismOperation.AegisFuture:
+                    if(c.SupportMode!=0)return false;
+                    c.SupportMode=d.Operation==MechanismOperation.RecursiveGuard?1:d.Operation==MechanismOperation.RecursiveFuture?2:d.Operation==MechanismOperation.AegisRefund?3:4;
+                    c.SupportSource=source;break;
                 case MechanismOperation.ReleaseThermal:
                 case MechanismOperation.ReleaseInverse:
                     if(c.ReleaseMode!=0 || c.BladeShield || c.DelayBlades || c.RetainBlades || c.BladeRecovery || c.Repeat!=0)return false;

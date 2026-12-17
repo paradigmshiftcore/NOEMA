@@ -39,7 +39,7 @@ namespace NOEMA.Presentation
                 SetLabel(root,content,"heat","各AI温度独立");
                 SetLabel(root,content,"combat-log",battle.Log);
                 SetLabel(root,content,"relay-status",string.IsNullOrEmpty(battle.RelaySummary)?"待触发接力：无":"待触发接力："+battle.RelaySummary);
-                SetLabel(root,content,"selection-status",selected==null?"选择卡牌，再选择目标":selected.Name+" · 请选择目标");
+                SetLabel(root,content,"selection-status",selected==null?"选择卡牌，再选择目标":InstructionCardView.DisplayName(selected)+" · 请选择目标");
                 allies.Clear(); enemies.Clear(); hand.Clear();
                 for(int i=0;i<battle.Team.Length;i++)
                 {
@@ -65,7 +65,9 @@ namespace NOEMA.Presentation
                     {
                     var item=card; var blocked=battle.Block(item,cardOwner);
                     var button=new Button(()=>{selected=selected==item?null:item;selectedOwner=cardOwner;Refresh();})
-                    {text=item.Name+"\n"+item.Cost+" Wh · "+item.Heat+" °C\n"+item.Description+(blocked==""?"":"\n"+blocked)};
+                    ;
+                    button.Add(InstructionCardView.Create(item,battle.Team[cardOwner].Frame.Id,true));
+                    if(blocked!="")button.Add(new Label(blocked){pickingMode=PickingMode.Ignore});
                     button.AddToClassList("hand-card");
                     button.EnableInClassList("selected",selected==item);
                     button.SetEnabled(blocked==""); group.Add(button);

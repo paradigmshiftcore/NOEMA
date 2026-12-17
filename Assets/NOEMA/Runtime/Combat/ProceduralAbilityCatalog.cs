@@ -14,6 +14,13 @@ namespace NOEMA.Combat
     internal static class ProceduralAbilityCatalog
     {
         static readonly ProceduralAbility[] Definitions={
+            new ProceduralAbility("recovery.retain","RECURSION","循环回收：返还1把消耗的飞剑",25,1,true),
+            new ProceduralAbility("recovery.guard","BASTION","护盾回收：额外获得100自身护盾",30,1,true),
+            new ProceduralAbility("recovery.energy","ECO","能源回收：返还1电量，每回合一次",35,1,true),
+            new ProceduralAbility("recovery.relay","NEXUS","散热接力：下一张任意AI指令温升降低8",25,1,true),
+            new ProceduralAbility("defense.future","CHRONOS","时序防御：下回合出牌者获得100护盾",35,1,true),
+            new ProceduralAbility("impact.future","CHRONOS","时序冲击：下回合额外记录100冲击",35,1,true),
+            new ProceduralAbility("impact.guard","BASTION","守护解析：每实际记录1冲击获得1自身护盾",35,1,true),
             new ProceduralAbility("release.spawn","GENESIS","创生归一：释放后生成一张临时剑影生成，每回合一次",40,1,true),
             new ProceduralAbility("recursive.guard","BASTION","守护递归：启动递归时获得100自身护盾",35,1,true),
             new ProceduralAbility("recursive.future","CHRONOS","时序递归：下回合额外生成2剑",35,1,true),

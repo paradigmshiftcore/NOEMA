@@ -56,6 +56,7 @@ namespace NOEMA.Presentation
             var preview=new VisualElement();preview.AddToClassList("preset-mod-right");columns.Add(preview);
             var status=new Label();panel.Add(status);
             bool locked=session.ActiveExpedition!=null || session.HasUnfinishedDive;
+            bool confirming=false;
             void Refresh()
             {
                 inventory.Clear();preview.Clear();
@@ -67,7 +68,7 @@ namespace NOEMA.Presentation
                 foreach(var m in ai.inventory)
                 {
                     var id=m.id;
-                    var tile=new Button(()=>{if(!selected.Add(id))selected.Remove(id);Refresh();}){text=ProceduralSummary(m)};
+                    var tile=new Button(()=>{if(!selected.Add(id))selected.Remove(id);confirming=false;Refresh();}){text=ProceduralSummary(m)};
                     tile.AddToClassList("tile");StyleProcedural(tile,m);tile.EnableInClassList("selected",selected.Contains(id));tiles.Add(tile);
                 }
                 long freed=ai.inventory.Where(m=>selected.Contains(m.id)).Sum(m=>(long)m.gb);
@@ -87,13 +88,15 @@ namespace NOEMA.Presentation
                     }
                 }
                 var discard=new Button(()=>{
+                    if(!confirming){confirming=true;Refresh();return;}
                     if(!profileManager.ExchangeInventory(owner,null,selected.ToArray(),locked)){status.text=profileManager.Error;return;}
-                    selected.Clear();status.text="已永久抛弃";Refresh();
-                }){text="确认永久抛弃"};
+                    selected.Clear();confirming=false;status.text="已永久抛弃";Refresh();
+                }){text=confirming?"确认永久抛弃":"抛弃选中 MOD"};
+                if(confirming){preview.Add(new Label("此操作不可恢复，将解除所有受影响构筑的搭载。"));Add(preview,"取消",()=>{confirming=false;Refresh();});}
                 discard.SetEnabled(selected.Count>0 && !locked);preview.Add(discard);
                 if(locked)preview.Add(new Label("当前深渊尚未结束，永久库存暂只读"));
             }
-            foreach(var ai in profile.ais){var id=ai.id;Add(nav,ai.definitionId,()=>{owner=id;selected.Clear();Refresh();});}
+            foreach(var ai in profile.ais){var id=ai.id;Add(nav,ai.definitionId,()=>{owner=id;selected.Clear();confirming=false;Refresh();});}
             Refresh();
         }
         void BindProceduralArchive(VisualElement parent,Expedition expedition)

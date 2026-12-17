@@ -21,6 +21,8 @@ namespace NOEMA.Combat
                     error="尚未支持或不兼容的能力："+effect.Id;
                     switch(effect.Id)
                     {
+                        case "blade.recovery":if(card.Code!=1 || card.BladeRecovery)return null;card.BladeRecovery=true;break;
+                        case "impact.retain":if(card.Code!=7 || card.RetainImpact)return null;card.RetainImpact=true;break;
                         case "blade.retain":if(card.Code!=1 || card.RetainBlades)return null;card.RetainBlades=true;break;
                         case "shield.impact":if(card.Code!=6 || card.ShieldImpact)return null;card.ShieldImpact=true;break;
                         case "repeat.partial":if(card.Code!=1 || card.Repeat!=0)return null;card.Repeat=50;card.ModSources[Mod.Echo]="procedural:"+m.id;break;
@@ -30,7 +32,7 @@ namespace NOEMA.Combat
                         case "resource.extra":if(card.Code!=0 && card.Code!=8)return null;card.ProceduralResource=Math.Min(2,card.ProceduralResource+effect.Value);break;
                         default:return null;
                     }
-                    card.Effects+="  "+ProceduralAbilityCatalog.Find(effect.Id).Label+" "+effect.Value;
+                    card.Effects+="  "+ProceduralAbilityCatalog.Find(effect.Id).Label+(effect.Mechanism?"":" "+effect.Value);
                 }
             }
             error="";return card;

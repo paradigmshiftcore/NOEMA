@@ -12,6 +12,9 @@ namespace NOEMA.Dive
     [Serializable] internal sealed class OwnedAI
     {
         public string id, definitionId;
+        public int storageRank;
+        internal int Capacity=>48+8*storageRank;
+        internal long Storage=>inventory.Sum(m=>(long)m.gb);
         public List<ProceduralModInstance> inventory=new List<ProceduralModInstance>();
     }
     [Serializable] internal sealed class BuildPreset
@@ -40,7 +43,9 @@ namespace NOEMA.Dive
                 var b=AiCatalog.LegacyBinding(i);
                 p.frames.Add(new OwnedFrame{id=b.Frame.Id,definitionId=b.Frame.Id});
                 p.ais.Add(new OwnedAI{id=b.Ai.Id,definitionId=b.Ai.Id});
-                p.bindings.Add(new ProfileBinding{frameId=b.Frame.Id,aiId=b.Ai.Id});
+                var preset=new BuildPreset{id="default-"+b.Frame.Id,name="初始构筑",aiId=b.Ai.Id,frameId=b.Frame.Id};
+                p.presets.Add(preset);
+                p.bindings.Add(new ProfileBinding{frameId=b.Frame.Id,aiId=b.Ai.Id,presetId=preset.id});
             }
             return p;
         }
@@ -67,6 +72,8 @@ namespace NOEMA.Dive
                 foreach(var mod in ai.inventory)
                     if(mod==null || ProceduralModValidator.Validate(mod)!="" || mod.ownerId!=ai.id || !modIds.Add(mod.id))
                     {reason="Invalid shared MOD inventory";return false;}
+            if(ais.Any(a=>a.storageRank<0 || a.storageRank>3 || a.Storage>a.Capacity))
+            {reason="AI 存储容量不足或等级无效";return false;}
             var presetIds=new HashSet<string>();
             foreach(var preset in presets)
             {

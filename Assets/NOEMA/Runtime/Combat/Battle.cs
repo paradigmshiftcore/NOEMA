@@ -48,6 +48,7 @@ namespace NOEMA.Combat
         internal string SwapSource, SpawnSource;
         internal string RelayAttackSource, RelayCoolSource;
         internal bool Temporary;
+        internal int SpawnCode;
         internal InstructionProperties Properties;
         internal BladeProgramMode ProgramMode;
         internal string DelaySource;
@@ -395,7 +396,7 @@ namespace NOEMA.Combat
 
         internal int EnemyCount=>Enemy>0?1:0;
         internal const int EnemyTarget=2;
-        internal static bool Attack(Card c) => c.Code!=22 && !c.BladeShield && NativeSkillTargets.For(c.Code)==NativeTarget.Enemy;
+        internal static bool Attack(Card c) => c.Code!=22 && !c.BladeShield && (c.AdvancedMode==3 || NativeSkillTargets.For(c.Code)==NativeTarget.Enemy);
         internal static bool Support(Card c) => c.Code!=22 && NativeSkillTargets.For(c.Code)==NativeTarget.Ally;
 
         internal bool Accepts(Card c,int target)
@@ -408,7 +409,7 @@ namespace NOEMA.Combat
             if(c.Code==22)return target==owner;
             if(Attack(c)) return target==EnemyTarget;
             if(target<0 || target>=Team.Length || Team[target].Hp<=0) return false;
-            if(c.Code==9 && Team[target].Hp>=Team[target].MaxHp) return false;
+            if(c.Code==9 && c.UtilityMode!=10 && Team[target].Hp>=Team[target].MaxHp) return false;
             return Support(c) || target==owner;
         }
 
@@ -432,7 +433,7 @@ namespace NOEMA.Combat
                 case 3: if(p.Resource<3) return "需要 3 剑"; if(c.SupportMode==4 && !delayedMechanisms.HasRoom)return "延迟队列已满"; break;
                 case 5: if(p.Resource<2) return "需要 2 剑"; break;
                 case 7: if(p.Resource==0) return "需要冲击"; break;
-                case 9: if(p.Resource<50 || Array.TrueForAll(Team,t=>t.Hp==0 || t.Hp==t.MaxHp)) return "需损伤及 50 冲击"; break;
+                case 9: if(p.Resource<50 || (c.UtilityMode!=10 && Array.TrueForAll(Team,t=>t.Hp==0 || t.Hp==t.MaxHp))) return "需损伤及 50 冲击"; break;
             }
             return "";
         }
@@ -508,9 +509,9 @@ namespace NOEMA.Combat
             {relays.Arm(RelayKind.Attack,actor,Turn,30,true,c.RelayAttackSource);Record(root,actor,actor,"relay-ready",c.RelayAttackSource,30);}
             if(c.RelayCoolSource!=null && mechanismTriggers.TryFire(Turn,actor,"relay.cool"))
             {relays.Arm(RelayKind.Cooling,actor,Turn,8,false,c.RelayCoolSource);Record(root,actor,actor,"relay-ready",c.RelayCoolSource,8);}
-            if(c.SpawnBlade && p.Hand.Count<5 && mechanismTriggers.TryFire(Turn,actor,"blade.spawn"))
+            if(c.SpawnBlade && !c.Temporary && p.Hand.Count<6 && !p.Hand.Exists(x=>x.Id==1000+actor) && mechanismTriggers.TryFire(Turn,actor,"blade.spawn"))
             {
-                p.Hand.Add(new Card(1000+actor,0,false,false,false,false){Temporary=true});
+                p.Hand.Add(new Card(1000+actor,c.SpawnCode,false,false,false,false){Temporary=true});
                 Record(root,actor,actor,"temporary-card",c.SpawnSource,1);
             }
             if(damage>0) Record(root,actor,EnemyTarget,"damage",source,Math.Min(Enemy,damage));
@@ -795,7 +796,7 @@ namespace NOEMA.Combat
                     int gain=p.Programs.OnEvent(p,BladeProgramMode.Discard,Array.FindAll(oldCards,c=>c.Id>=0 && c.Id<8).Length);
                     if(gain>0)Record(start,i,i,"program-discard","program:blade-field",gain);
                     if(p.Programs.Mode==BladeProgramMode.Energy && SharedRefundWh<2 && p.Programs.TakeEnergy()>0){Energy++;SharedRefundWh++;Record(start,i,i,"program-refund","program:blade-field",1);}
-                    if(p.Programs.Mode==BladeProgramMode.Spawn && p.Hand.Count<5){p.Hand.Add(new Card(1100+i,0,false,false,false,false){Temporary=true});Record(start,i,i,"temporary-card","program:blade-field",1);}
+                    if(p.Programs.Mode==BladeProgramMode.Spawn && p.Hand.Count<6 && !p.Hand.Exists(x=>x.Id==1100+i)){p.Hand.Add(new Card(1100+i,0,false,false,false,false){Temporary=true});Record(start,i,i,"temporary-card","program:blade-field",1);}
                 }
                 if(oldShield!=0) Record(start,i,i,"shield-reset","turn",carried-oldShield);
                 if(oldRefunds!=0) Record(start,i,i,"refund-reset","turn",-oldRefunds);

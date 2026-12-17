@@ -544,7 +544,7 @@ namespace NOEMA.Presentation
                 }
             }
             string chosen=null, chosenAi=null, chosenFrame=null;
-            void OpenSaves(string definition)
+            void OpenSaves(string definition,string preferredPreset=null)
             {
                 if(team==null || saves==null || list==null || deckHost==null || use==null)return;
                 team.style.display=DisplayStyle.None;saves.style.display=DisplayStyle.Flex;
@@ -587,14 +587,7 @@ namespace NOEMA.Presentation
                     void Exit()
                     {
                         list.SetEnabled(true);returnButton?.SetEnabled(true);
-                        OpenSaves(definition);
-                        var latest=profileManager.Snapshot()?.presets.Find(p=>p.id==presetId);
-                        // Reopen the same saved preset, even if not currently active.
-                        if(latest!=null)
-                        {
-                            profile=profileManager.Snapshot();
-                            Preview(profile.presets.Find(p=>p.id==presetId));
-                        }
+                        OpenSaves(definition,presetId);
                     }
                     void ShowGrid()
                     {
@@ -663,7 +656,7 @@ namespace NOEMA.Presentation
                 }
                 var options=profile.presets.Where(p=>p.aiId==binding.aiId && p.frameId==binding.frameId).ToArray();
                 foreach(var preset in options)Add(list,preset.name,()=>Preview(preset));
-                var initial=options.FirstOrDefault(p=>p.id==binding.presetId)??options.FirstOrDefault();
+                var initial=options.FirstOrDefault(p=>p.id==preferredPreset)??options.FirstOrDefault(p=>p.id==binding.presetId)??options.FirstOrDefault();
                 if(initial!=null)Preview(initial);else saveStatus.text="暂无构筑，请先在机体管理创建";
             }
             Wire(root,content,"rei-save","白夜存档",()=>OpenSaves("REI-07"));

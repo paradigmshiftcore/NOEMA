@@ -1,3 +1,6 @@
+## V0.19 concurrent timed programs and infinite field (UNVERIFIED)
+- Distinct timed program kinds coexist; same kind refreshes two turns, deep copy of entries, independent expiry. Battle page displays timed summaries and shield response kind. Four code-4 variants guard/future/relay/spawn reuse existing systems; native field remains turn-limited and exhausts. Values provisional, relay/spawn may combine with field core, hand capacity applies. Remaining four families and permanent recursion pending. No tests or compile; reward pool unchanged.
+
 ## V0.19 timed programs (UNVERIFIED)
 - Five timed abilities across recursion, repair, cooling and impact. Per-pilot single timed slot, latest installation replaces prior, two subsequent turn starts, copied with pilot. Discard checks actual turn-end discarded cards. Added bilingual timed and shield names and symmetric shield/utility compatibility. Values and shared-slot replacement provisional; not permanent programs, not yet shown in battle HUD. No tests or compile; reward pool unchanged.
 

@@ -12,6 +12,31 @@ namespace NOEMA.Presentation
         public string PageId => pageId;
         /// <summary>UI Builder 布局根节点。</summary>
         public VisualElement Root => GetComponent<UIDocument>().rootVisualElement;
+        static string Theme(string id)
+        {
+            switch(id)
+            {
+                case "Home": return "home";
+                case "AIArchive": case "AIDetail": return "ai";
+                case "FrameCatalog": case "FrameDetail": return "frame";
+                case "InstructionEditor": return "instruction";
+                case "MODArchive": case "MODDetail": case "ProtocolCatalog": return "mod";
+                case "Research": return "research";
+                case "Region": case "Guide": case "Items": case "Settings": return "world";
+                case "DiveSetup": case "DiveMap": return "map";
+                case "Battle": case "BossGate": return "battle";
+                case "Rewards": return "reward";
+                case "Encounter": return "event";
+                case "Restoration": return "repair";
+                case "Workshop": case "Reconstruction": return "rebuild";
+                case "Report": return "report";
+                default:return "home";
+            }
+        }
+        void Start()
+        {
+            Root?.Q<VisualElement>("page-root")?.AddToClassList("theme-"+Theme(pageId));
+        }
         Rect lastSafe;
         int lastWidth,lastHeight;
         float lastPanelWidth,lastPanelHeight;

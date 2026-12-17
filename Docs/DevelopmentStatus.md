@@ -1,3 +1,6 @@
+## V0.19 instruction property foundation (UNVERIFIED)
+- Added independent instruction and MOD trait enums, typed trait patch validation, per-pilot card routing and unique activation ledger, deterministic draw-top priority and retain handling. Existing native code 4 remains exhaust and turn-only. No live MOD patch definitions or persistent programs yet; no tests/compile. Historical default routing preserved. Preview copies activation ledger; broader preview state isolation remains pending.
+
 ## Card relay system (UNVERIFIED)
 - Added turn-local relay queue, migrated handoff shield, added next-other-AI attack amplification and next-card heat reduction, and exposed pending effects in page battle. No switch dependency. Provisional values, no tests/compile. Production drops, legacy IMGUI and enemy target policy still pending.
 

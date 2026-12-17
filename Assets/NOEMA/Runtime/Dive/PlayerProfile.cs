@@ -12,6 +12,12 @@ namespace NOEMA.Dive
     [Serializable] internal sealed class OwnedAI
     {
         public string id, definitionId;
+        public List<ProceduralModInstance> inventory=new List<ProceduralModInstance>();
+    }
+    [Serializable] internal sealed class BuildPreset
+    {
+        public string id, name, aiId, frameId;
+        public List<ProceduralMount> mounts=new List<ProceduralMount>();
     }
     [Serializable] internal sealed class ProfileBinding
     {
@@ -23,6 +29,8 @@ namespace NOEMA.Dive
         public List<OwnedFrame> frames=new List<OwnedFrame>();
         public List<OwnedAI> ais=new List<OwnedAI>();
         public List<ProfileBinding> bindings=new List<ProfileBinding>();
+
+        public List<BuildPreset> presets=new List<BuildPreset>();
 
         internal static PlayerProfile CreateDefault()
         {
@@ -53,6 +61,30 @@ namespace NOEMA.Dive
             if(bindings.Select(b=>b.frameId).Distinct().Count()!=bindings.Count ||
                 bindings.Select(b=>b.aiId).Distinct().Count()!=bindings.Count)
             {reason="Duplicate binding";return false;}
+            if(presets==null || ais.Any(a=>a.inventory==null)) {reason="Missing preset or inventory";return false;}
+            var modIds=new HashSet<string>();
+            foreach(var ai in ais)
+                foreach(var mod in ai.inventory)
+                    if(mod==null || ProceduralModValidator.Validate(mod)!="" || mod.ownerId!=ai.id || !modIds.Add(mod.id))
+                    {reason="Invalid shared MOD inventory";return false;}
+            var presetIds=new HashSet<string>();
+            foreach(var preset in presets)
+            {
+                if(preset==null || string.IsNullOrWhiteSpace(preset.id) || string.IsNullOrWhiteSpace(preset.name) || !presetIds.Add(preset.id) || preset.mounts==null || !frames.Any(f=>f.id==preset.frameId))
+                {reason="Invalid preset";return false;}
+                var ai=ais.Find(a=>a.id==preset.aiId);
+                if(ai==null || preset.mounts.Any(m=>m==null || m.cardId<0 || m.cardId>=8 || !ai.inventory.Any(i=>i.id==m.instanceId)) || preset.mounts.Select(m=>m.instanceId).Distinct().Count()!=preset.mounts.Count)
+                {reason="Invalid preset mount";return false;}
+            }
+            return true;
+        }
+
+        internal bool TryCreatePreset(string aiId,string frameId,string name,out string reason)
+        {
+            if(!Validate(out reason))return false;
+            if(string.IsNullOrWhiteSpace(name) || !ais.Any(a=>a.id==aiId) || !frames.Any(f=>f.id==frameId))
+            {reason="Invalid preset owner or name";return false;}
+            presets.Add(new BuildPreset{id=Guid.NewGuid().ToString("N"),name=name.Trim(),aiId=aiId,frameId=frameId});
             return true;
         }
 

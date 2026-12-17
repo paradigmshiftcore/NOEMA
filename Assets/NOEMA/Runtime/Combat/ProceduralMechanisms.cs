@@ -2,7 +2,7 @@ using System;
 namespace NOEMA.Combat
 {
     internal enum MechanismTrigger { NativeExecution, AfterConsumption, TurnDiscard, VoluntarySwap, AfterCast }
-    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade, RelayAttack, RelayCool, GenerationRepeat, GenerationThermal, GenerationGuard, GenerationEnergy, GenerationFuture, ReleaseThermal, ReleaseInverse, RecursiveGuard, RecursiveFuture, AegisRefund, AegisFuture, RecoveryRetain, RecoveryGuard, RecoveryEnergy, DefenseFuture, ImpactFuture, ImpactGuard }
+    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade, RelayAttack, RelayCool, GenerationRepeat, GenerationThermal, GenerationGuard, GenerationEnergy, GenerationFuture, ReleaseThermal, ReleaseInverse, RecursiveGuard, RecursiveFuture, AegisRefund, AegisFuture, RecoveryRetain, RecoveryGuard, RecoveryEnergy, DefenseFuture, ImpactFuture, ImpactGuard, CounterGuard, CounterEnergy, RepairRetain, RepairGuard, RepairFuture, CoolingGuard }
     internal sealed class MechanismDefinition
     {
         internal readonly string Id;
@@ -15,6 +15,14 @@ namespace NOEMA.Combat
     internal static class ProceduralMechanisms
     {
         static readonly MechanismDefinition[] Definitions={
+            new MechanismDefinition("counter.guard",7,MechanismTrigger.NativeExecution,MechanismOperation.CounterGuard),
+            new MechanismDefinition("counter.energy",7,MechanismTrigger.NativeExecution,MechanismOperation.CounterEnergy),
+            new MechanismDefinition("counter.relay",7,MechanismTrigger.AfterCast,MechanismOperation.RelayAttack),
+            new MechanismDefinition("repair.retain",9,MechanismTrigger.NativeExecution,MechanismOperation.RepairRetain),
+            new MechanismDefinition("repair.guard",9,MechanismTrigger.NativeExecution,MechanismOperation.RepairGuard),
+            new MechanismDefinition("repair.future",9,MechanismTrigger.NativeExecution,MechanismOperation.RepairFuture),
+            new MechanismDefinition("cooling.guard",10,MechanismTrigger.NativeExecution,MechanismOperation.CoolingGuard),
+            new MechanismDefinition("cooling.relay",10,MechanismTrigger.AfterCast,MechanismOperation.RelayCool),
             new MechanismDefinition("recovery.retain",5,MechanismTrigger.NativeExecution,MechanismOperation.RecoveryRetain),
             new MechanismDefinition("recovery.guard",5,MechanismTrigger.NativeExecution,MechanismOperation.RecoveryGuard),
             new MechanismDefinition("recovery.energy",5,MechanismTrigger.NativeExecution,MechanismOperation.RecoveryEnergy),
@@ -57,6 +65,15 @@ namespace NOEMA.Combat
             if(d==null || c.Code!=d.Code)return false;
             switch(d.Operation)
             {
+                case MechanismOperation.CounterGuard:
+                case MechanismOperation.CounterEnergy:
+                case MechanismOperation.RepairRetain:
+                case MechanismOperation.RepairGuard:
+                case MechanismOperation.RepairFuture:
+                case MechanismOperation.CoolingGuard:
+                    if(c.UtilityMode!=0)return false;
+                    c.UtilityMode=d.Operation==MechanismOperation.CounterGuard?7:d.Operation==MechanismOperation.CounterEnergy?8:d.Operation==MechanismOperation.RepairRetain?9:d.Operation==MechanismOperation.RepairGuard?10:d.Operation==MechanismOperation.RepairFuture?11:12;
+                    c.UtilitySource=source;break;
                 case MechanismOperation.RecoveryRetain:
                 case MechanismOperation.RecoveryGuard:
                 case MechanismOperation.RecoveryEnergy:

@@ -1,0 +1,22 @@
+# MOD mechanism-first design (proposal)
+Core MODs should rewrite native card behavior rather than merely increase damage. Numerical affixes support the build. Family identifies mechanism, rarity identifies budget and affix structure; low rarity may carry transformative cores.
+## Typed effect model
+Native card -> compatible rewrite -> trigger -> condition -> bounded operation -> feedback. Use stable IDs and explicit card compatibility. No arbitrary scripts or copied MOD inheritance. Terminal follow-ups cannot trigger themselves. Preserve cost, target and resource validation unless a specific approved rewrite changes them.
+## Family directions
+- RECURSION: retain blades, terminal follow-up, repeated execution.
+- OVERDRIVE: resource sacrifice for burst, charge conversion.
+- BASTION: shield-to-impact, counterattack, shield consumption.
+- ECO: bounded refund and heat/resource exchange.
+- CHRONOS: delayed payload and next-turn execution.
+- GLITCH: discard triggers and native-only mirror.
+- NEXUS: ally feedback and swap triggers.
+- GENESIS: temporary native instruction generation and resource conversion.
+## First implemented opt-in mechanisms
+blade.retain: card code 1 retains floor(half) of original blades; does not stack with Recursive.
+repeat.partial: code 1 terminal extra floor(half) blade hits.
+shield.impact: code 6 grants caster 50 impact when shield is generated, capped at native capacity.
+These values and costs are provisional. Production rewards remain numeric-only. Future acquisition must filter unsupported mechanisms and incompatible combinations. No automatic rarity gate for core mechanisms.
+## UI
+Show original skill and compiled skill side by side, highlight replaced behavior and resource changes, display trigger and limit in plain language. Keep deck overview separate from single-card editor and use independent editable scenes.
+## Future work
+Typed trigger pipeline for discard, turn start, shield absorption and swap; shared per-turn trigger ledger; deterministic delayed payload; compatibility-aware generation; event/material authorization and durable transactions. Do not enable unimplemented abilities in production drops.

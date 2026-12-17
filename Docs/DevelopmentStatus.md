@@ -1,3 +1,8 @@
+## V0.17 UX and protocol families (UNVERIFIED)
+
+- User-approved design recorded in GDD chapter 17. HOME reduced to five primary destinations; AI detail links to read-only instruction archive. Added InstructionEditor and ProtocolCatalog (24 layouts). Workshop/reconstruction share card-first editor, compatible owned MOD selection, effect/power preview, mount/unmount, opening priority and reconstruction-only improvement. Global Regen remains separate. Existing commands enforce permissions; HOME remains read-only pending persistence boundary decision. Hardware/training remain legacy; editor currently combines overview and detail in one scene, not final separate screens.
+- Eight protocol families with display-only mapping for existing seven MOD types; family markers independent of 14 page accents. No new drop weights, rarity, affixes, hardware families or combat effects. Theme assigned at runtime; not all UI Builder previews show it. No tests or compilation; no gate increase. Local scene generation and registration required.
+
 ## Route, reward and workshop scene commands (UNVERIFIED)
 
 - Map reads existing Domain nodes, seven layers, branches, cleared and CanEnter state; selection and explicit entry dispatch existing node IDs. Next IDs shown in details; graphical edges pending.

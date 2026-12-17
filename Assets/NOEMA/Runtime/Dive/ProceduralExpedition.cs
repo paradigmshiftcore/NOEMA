@@ -22,9 +22,29 @@ namespace NOEMA.Dive
             var s=procedural[owner];
             return new ProceduralLoadoutSnapshot{aiCapacity=s.aiCapacity,inventory=Array.ConvertAll(s.inventory,m=>m.Copy()),mounts=Array.ConvertAll(s.mounts,m=>new ProceduralMount{instanceId=m.instanceId,cardId=m.cardId})};
         }
+        internal ProceduralLoadoutSnapshot PreviewRewardExchange(int owner,int index,string[] discardIds,out string error)
+        {
+            error="奖励阶段无效";
+            if(Record.version!=3 || Fight!=null || Offers.Count==0 || owner<0 || owner>=Builds.Length || discardIds==null)return null;
+            var state=ProceduralInventory(owner);
+            var ids=new HashSet<string>(discardIds);
+            if(ids.Count!=discardIds.Length || System.Linq.Enumerable.Any(ids,id=>!System.Array.Exists(state.inventory,m=>m.id==id)))return null;
+            state.inventory=System.Array.FindAll(state.inventory,m=>!ids.Contains(m.id));
+            state.mounts=System.Array.FindAll(state.mounts,m=>!ids.Contains(m.instanceId));
+            return ProceduralReward.Archive(Builds[owner],state,ProceduralOffer(index),out error,true);
+        }
         bool ProceduralCommand(string cmd)
         {
             var a=cmd.Split('/');
+            if(a.Length==5 && a[2]=="exchange" && int.TryParse(a[1],out int target) && int.TryParse(a[3],out int offer))
+            {
+                string[] ids;
+                try{ids=System.Array.ConvertAll(a[4].Split(new[]{','},System.StringSplitOptions.RemoveEmptyEntries),x=>System.Text.Encoding.UTF8.GetString(System.Convert.FromBase64String(x)));}
+                catch(System.FormatException){return false;}
+                var next=PreviewRewardExchange(target,offer,ids,out var reason);Message=reason;
+                if(next==null || !Run.Resolve(Run.Current.Id,true))return false;
+                procedural[target]=next;Offers.Clear();return true;
+            }
             if(!Modern || a.Length!=4 || !int.TryParse(a[1],out int owner) || owner<0 || owner>=Builds.Length || !int.TryParse(a[3],out int index))return false;
             if(a[2]=="claim")
             {

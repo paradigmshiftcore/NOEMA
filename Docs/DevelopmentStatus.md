@@ -1,3 +1,6 @@
+## V0.19 delayed generation and convergence (UNVERIFIED)
+- Shared bounded delayed queue supports resource payloads; generation.future schedules 3 blades next turn, capped by capacity and living owner. release.thermal spends up to 30 heat for +2 damage per degree; release.inverse uses missing blade capacity instead of consuming blades; release.relay arms next other AI immediate attack +30% once per turn. Thermal/inverse mutually exclusive with existing release transformations. Values provisional. Immediate attack relay excludes known non-immediate sandbox codes 13/16/17/18; remaining sandbox semantics need review. Dynamic bilingual names added. No tests or compile. Production reward availability not changed.
+
 ## V0.19 generation mechanism expansion (UNVERIFIED)
 - Four code-0 generation cores: repeat +1 blade, thermal +3 blades/+12 heat, guard +25 self shield per actual blade, energy refund 1 Wh for at least 3 actual blades once per owner/turn under existing refund policy. Four mutually exclusive generation modes; existing discard/spawn/relay extensions remain separately compatible. Values provisional; no tests or compile. Delayed generation and dedicated ally attack relay for code 0 remain pending.
 

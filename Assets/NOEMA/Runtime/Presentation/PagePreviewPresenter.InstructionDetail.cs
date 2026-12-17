@@ -35,6 +35,16 @@ namespace NOEMA.Presentation
                 preview.Add(InstructionCardView.Create(build.NativeCard(instructionCard),build.AiId,false,0));
                 if(current==null){preview.Add(new Label("当前不可用："+error));return;}
                 preview.Add(new Label("当前配置"));
+                var sockets=new VisualElement();sockets.style.flexDirection=FlexDirection.Row;
+                var mounted=state.mounts.Where(x=>x.cardId==instructionCard).ToArray();
+                for(int slot=0;slot<2;slot++)
+                {
+                    string id=slot<mounted.Length?mounted[slot].instanceId:null;
+                    var item=state.inventory.FirstOrDefault(x=>x.id==id);
+                    var socket=new Button(()=>{selected=id;family="全部";dropdown.SetValueWithoutNotify(family);compatibleOnly=true;toggle.SetValueWithoutNotify(true);Refresh();}){text=item==null?"＋ 空插槽":ProceduralSummary(item)};
+                    socket.style.flexGrow=1;if(item!=null)StyleProcedural(socket,item);sockets.Add(socket);
+                }
+                preview.Add(sockets);
                 preview.Add(InstructionCardView.Create(current,build.AiId,false,state.mounts.Count(x=>x.cardId==instructionCard)));
                 if(!Editable())preview.Add(new Label("只读：仅整备或重构节点可编辑"));
                 foreach(var m in state.inventory)
@@ -54,6 +64,7 @@ namespace NOEMA.Presentation
                     preview.Add(InstructionCardView.Create(candidate,build.AiId,false,next.mounts.Count(x=>x.cardId==instructionCard)));
                     int power=build.Power+next.inventory.Where(x=>next.mounts.Any(y=>y.instanceId==x.id)).Sum(x=>x.watts);
                     preview.Add(new Label("改造后供电 "+power+"/"+build.Supply+" W"));
+                    preview.Add(new Label("电量 "+current.Cost+" → "+candidate.Cost+" Wh · 温度 "+current.Heat+" → "+candidate.Heat+"°C"));
                     var confirm=new Button(()=>{
                         if(!Editable() || router.Busy)return;
                         var latest=expedition.ProceduralInventory(instructionOwner);

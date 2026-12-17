@@ -19,3 +19,6 @@ Button:active { background-color: #396477; }
 Button.selected { background-color: #396477; border-bottom-width: 3px; border-bottom-color: #69f0d1; }
 Button.primary { background-color: #69f0d1; color: #071620; }
 Button:disabled { opacity: 0.45; }
+
+.combat-unit { flex-grow: 1; min-height: 100px; white-space: normal; }
+.hand-card { width: 190px; min-height: 145px; flex-shrink: 0; white-space: normal; font-size: 17px; }

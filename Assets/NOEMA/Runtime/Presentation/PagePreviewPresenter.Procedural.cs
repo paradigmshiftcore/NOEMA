@@ -43,6 +43,59 @@ namespace NOEMA.Presentation
             foreach(var page in new[]{"Enhancement","Evolution","Recompilation","Salvage"})
             {var target=page;Add(content,ModOperationName(target),()=>{if(!router.Busy)router.Open(target);});}
         }
+        void BindPermanentInventory(VisualElement parent)
+        {
+            var panel=new VisualElement();panel.AddToClassList("panel");parent.Add(panel);
+            var profile=profileManager.Snapshot();
+            if(profile==null){panel.Add(new Label(profileManager.Error));return;}
+            string owner=profile.ais.FirstOrDefault()?.id;
+            var selected=new System.Collections.Generic.HashSet<string>();
+            var nav=new VisualElement();nav.AddToClassList("nav");panel.Add(nav);
+            var columns=new VisualElement();columns.AddToClassList("preset-mod-columns");panel.Add(columns);
+            var inventory=new VisualElement();inventory.AddToClassList("preset-mod-left");columns.Add(inventory);
+            var preview=new VisualElement();preview.AddToClassList("preset-mod-right");columns.Add(preview);
+            var status=new Label();panel.Add(status);
+            bool locked=session.ActiveExpedition!=null || session.HasUnfinishedDive;
+            void Refresh()
+            {
+                inventory.Clear();preview.Clear();
+                var snapshot=profileManager.Snapshot();
+                var ai=snapshot?.ais.Find(a=>a.id==owner);
+                if(ai==null)return;
+                inventory.Add(new Label("永久库存 · "+ai.Storage+"/"+ai.Capacity+" GB"));
+                var tiles=new VisualElement();tiles.AddToClassList("tiles");inventory.Add(tiles);
+                foreach(var m in ai.inventory)
+                {
+                    var id=m.id;
+                    var tile=new Button(()=>{if(!selected.Add(id))selected.Remove(id);Refresh();}){text=ProceduralSummary(m)};
+                    tile.AddToClassList("tile");StyleProcedural(tile,m);tile.EnableInClassList("selected",selected.Contains(id));tiles.Add(tile);
+                }
+                long freed=ai.inventory.Where(m=>selected.Contains(m.id)).Sum(m=>(long)m.gb);
+                preview.Add(new Label("预计释放 "+freed+" GB · 删除后 "+(ai.Storage-freed)+"/"+ai.Capacity+" GB"));
+                if(!profileManager.PreviewDiscard(owner,selected.ToArray(),out var impacts))
+                {preview.Add(new Label(profileManager.Error));return;}
+                preview.Add(new Label("受影响卡牌："+impacts.Count));
+                foreach(var impact in impacts)
+                {
+                    preview.Add(new Label(impact.PresetName+" / "+impact.FrameId));
+                    var row=new VisualElement();row.AddToClassList("deployment-row");preview.Add(row);
+                    foreach(bool after in new[]{false,true})
+                    {
+                        var side=new VisualElement();side.AddToClassList("deployment-person");row.Add(side);
+                        side.Add(new Label(after?"删除后":"删除前"));
+                        side.Add(InstructionCardView.Create(after?impact.After:impact.Before,owner,false,after?impact.AfterSlots:impact.BeforeSlots));
+                    }
+                }
+                var discard=new Button(()=>{
+                    if(!profileManager.ExchangeInventory(owner,null,selected.ToArray(),locked)){status.text=profileManager.Error;return;}
+                    selected.Clear();status.text="已永久抛弃";Refresh();
+                }){text="确认永久抛弃"};
+                discard.SetEnabled(selected.Count>0 && !locked);preview.Add(discard);
+                if(locked)preview.Add(new Label("当前深渊尚未结束，永久库存暂只读"));
+            }
+            foreach(var ai in profile.ais){var id=ai.id;Add(nav,ai.definitionId,()=>{owner=id;selected.Clear();Refresh();});}
+            Refresh();
+        }
         void BindProceduralArchive(VisualElement parent,Expedition expedition)
         {
             var section=new VisualElement();section.AddToClassList("panel");parent.Add(section);

@@ -257,41 +257,80 @@ namespace NOEMA.Presentation
                                             var tile=new Button(()=>{
                                                 detail.Clear();grid.style.display=DisplayStyle.None;detail.style.display=DisplayStyle.Flex;
                                                 Add(detail,"返回卡组",()=>{detail.style.display=DisplayStyle.None;grid.style.display=DisplayStyle.Flex;});
-                                                detail.Add(new Label("原始指令："+InstructionCardView.DisplayName(native)+" / "+native.Effects));
+                                                var columns=new VisualElement();columns.AddToClassList("preset-mod-columns");detail.Add(columns);
+                                                var left=new VisualElement();left.AddToClassList("preset-mod-left");columns.Add(left);
+                                                var right=new VisualElement();right.AddToClassList("preset-mod-right");columns.Add(right);
+                                                var previewHost=new VisualElement();left.Add(previewHost);
                                                 var deck=ProceduralLoadout.CompileDeck(baseline,state,out var error,true);
-                                                var compiled=deck?.Find(c=>c.Id==cardId);
-                                                detail.Add(new Label(compiled==null?error:"当前效果："+compiled.Effects));
-                                                var modGrid=new VisualElement();modGrid.AddToClassList("preset-mod-grid");detail.Add(modGrid);
+                                                var compiled=deck?.Find(c=>c.Id==cardId)??native;
+                                                var mode=new Label("当前指令");left.Insert(0,mode);
+                                                void ShowCard(Card card,int slots)
+                                                {
+                                                    previewHost.Clear();
+                                                    previewHost.Add(InstructionCardView.Create(card,selected.aiId,false,slots));
+                                                    previewHost.Add(new Label(card.Effects){style={whiteSpace=WhiteSpace.Normal}});
+                                                }
+                                                int mountedCount=state.mounts.Count(m=>m.cardId==cardId);
+                                                ShowCard(compiled,mountedCount);
+                                                right.Add(new Label("可搭载 MOD"));
+                                                var modGrid=new VisualElement();modGrid.AddToClassList("preset-mod-grid");right.Add(modGrid);
+                                                var status=new Label(error);status.style.whiteSpace=WhiteSpace.Normal;right.Add(status);
+                                                var powerLabel=new Label();right.Add(powerLabel);
+                                                long Power(ProceduralLoadoutSnapshot snapshot)=>baseline.Power+snapshot.inventory.Where(m=>snapshot.mounts.Any(x=>x.instanceId==m.id)).Sum(m=>(long)m.watts);
+                                                powerLabel.text=$"供电 {Power(state)}/{baseline.Supply} W";
+                                                string pending=null;
+                                                var confirm=new Button(()=>{
+                                                    if(pending==null)return;
+                                                    var run=session.SavedExpedition;
+                                                    bool locked=session.ActiveExpedition!=null || (run!=null && !run.Finished);
+                                                    if(profileManager.MountPreset(selected.id,pending,cardId,locked))RefreshFrame();
+                                                    else status.text=profileManager.Error;
+                                                }){text="确认搭载"};
+                                                confirm.SetEnabled(false);
+                                                int available=0;
                                                 foreach(var mod in state.inventory)
                                                 {
                                                     var candidate=profileManager.Snapshot();
                                                     var reason=PresetCompiler.TryMount(candidate,selected.id,mod.id,cardId);
-                                                    var modTile=new VisualElement();modTile.AddToClassList("preset-mod-tile");modGrid.Add(modTile);
-                                                    var status=new Label(reason==""?"兼容":reason);
-                                                    if(reason=="")
-                                                    {
-                                                        var proposed=candidate.presets.Find(p=>p.id==selected.id);
-                                                        var preview=ProceduralLoadout.CompileDeck(baseline,PresetCompiler.State(candidate,proposed,baseline),out var previewError,true);
-                                                        modTile.Add(new Label(preview?.Find(c=>c.Id==cardId)?.Effects??previewError));
-                                                    }
+                                                    if(reason!="")continue;
+                                                    var proposed=candidate.presets.Find(p=>p.id==selected.id);
+                                                    var proposedState=PresetCompiler.State(candidate,proposed,baseline);
+                                                    var preview=ProceduralLoadout.CompileDeck(baseline,proposedState,out var previewError,true);
+                                                    var proposedCard=preview?.Find(c=>c.Id==cardId);
+                                                    if(proposedCard==null)continue;
+                                                    available++;
+                                                    var modTile=new Button();
+                                                    modTile.AddToClassList("preset-mod-tile");
                                                     modTile.Add(new Label(ProceduralSummary(mod)));
-                                                    modTile.Add(status);
-                                                    var button=new Button(()=>{
+                                                    modTile.clicked+=()=>{
+                                                        pending=mod.id;
+                                                        foreach(var child in modGrid.Children())child.EnableInClassList("selected",child==modTile);
+                                                        mode.text="改造预览";
+                                                        ShowCard(proposedCard,proposedState.mounts.Count(m=>m.cardId==cardId));
+                                                        status.text=ProceduralSummary(mod);
+                                                        powerLabel.text=$"预计供电 {Power(proposedState)}/{baseline.Supply} W";
+                                                        confirm.SetEnabled(!state.mounts.Any(m=>m.instanceId==mod.id && m.cardId==cardId));
+                                                    };
+                                                    modGrid.Add(modTile);
+                                                }
+                                                if(available==0)right.Add(new Label("暂无可搭载 MOD"));
+                                                Add(right,"取消预览",()=>{
+                                                    pending=null;mode.text="当前指令";ShowCard(compiled,mountedCount);
+                                                    foreach(var child in modGrid.Children())child.RemoveFromClassList("selected");
+                                                    status.text=error;powerLabel.text=$"供电 {Power(state)}/{baseline.Supply} W";confirm.SetEnabled(false);
+                                                });
+                                                right.Add(confirm);
+                                                foreach(var mount in state.mounts.Where(m=>m.cardId==cardId))
+                                                {
+                                                    var id=mount.instanceId;
+                                                    var installed=state.inventory.First(m=>m.id==id);
+                                                    Add(left,"卸载 · "+ProceduralSummary(installed),()=>{
                                                         var run=session.SavedExpedition;
                                                         bool locked=session.ActiveExpedition!=null || (run!=null && !run.Finished);
-                                                        if(profileManager.MountPreset(selected.id,mod.id,cardId,locked))RefreshFrame();
+                                                        if(profileManager.MountPreset(selected.id,id,-1,locked))RefreshFrame();
                                                         else status.text=profileManager.Error;
-                                                    }){text="搭载"};
-                                                    button.SetEnabled(reason=="");modTile.Add(button);
-                                                    if(state.mounts.Any(m=>m.instanceId==mod.id))
-                                                        Add(modTile,"卸载",()=>{
-                                                            var run=session.SavedExpedition;
-                                                            bool locked=session.ActiveExpedition!=null || (run!=null && !run.Finished);
-                                                            if(profileManager.MountPreset(selected.id,mod.id,-1,locked))RefreshFrame();
-                                                            else status.text=profileManager.Error;
-                                                        });
+                                                    });
                                                 }
-                                                if(state.inventory.Length==0)detail.Add(new Label("AI 共享库存为空"));
                                             });
                                             tile.AddToClassList("preset-card-tile");
                                             tile.Add(new Label(InstructionCardView.DisplayName(shown)));

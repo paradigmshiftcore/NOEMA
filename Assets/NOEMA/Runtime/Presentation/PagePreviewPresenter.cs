@@ -23,17 +23,21 @@ namespace NOEMA.Presentation
             var nav=root.Q<VisualElement>("navigation") ?? content;
             var rows=root.Q<VisualElement>("rows") ?? content;
             Wire(root,nav,"home","首页",()=>{if(router.Busy)return; session.LeavePageSession();router.Open("Home");});
-            Wire(root,nav,"back","返回",()=>{if(session.ActiveExpedition==null)router.Back();});
-            root.Q<Button>("back")?.SetEnabled(session.ActiveExpedition==null);
+            Wire(root,nav,"back","返回",()=>{if(layout.PageId=="InstructionEditor" && session.ActiveExpedition!=null)router.Open(session.GameplayPage);else if(session.ActiveExpedition==null)router.Back();});
+            root.Q<Button>("back")?.SetEnabled(session.ActiveExpedition==null || layout.PageId=="InstructionEditor");
             Wire(root,nav,"legacy","返回原版游戏",legacy);
             var saved=session.SavedExpedition;
             switch(layout.PageId)
             {
                 case "Home":
-                    foreach(var id in new[]{"DiveSetup","AIArchive","FrameCatalog","MODArchive","Research","Items","Settings","Region"})
+                    foreach(var id in new[]{"DiveSetup","AIArchive","MODArchive","Research","Settings","Region"})
                     { var target=id; Wire(root,content,"open-"+id,id,()=>router.Open(target)); }
-                    Add(content,"核心玩法布局预览",()=>router.Open("Guide"));
+
                     break;
+                case "InstructionEditor":
+                    BindInstructions(root,content); break;
+                case "ProtocolCatalog":
+                    BindProtocols(rows); break;
                 case "DiveSetup":
                     BindSetup(root,content);
                     break;
@@ -71,6 +75,7 @@ namespace NOEMA.Presentation
                             Detail(root,content,row.AiId,"绑定机体："+row.FrameId+"\n归档模块："+row.ArchivedCount+"\n存储："+row.Storage+"/"+row.Capacity+" GB\n攻击加成："+row.AttackBonus+"%");
                             var id=row.FrameId;
                             Add(content,"查看绑定机体",()=>{frameId=id;router.Open("FrameDetail");});
+                            Add(content,"指令档案",()=>{instructionOwner=Array.FindIndex(saved.Builds,b=>b.AiId==aiId);if(instructionOwner<0)instructionOwner=0;instructionCard=0;router.Open("InstructionEditor");});
                             break;
                         }
                     break;
@@ -88,6 +93,7 @@ namespace NOEMA.Presentation
                         { Detail(root,content,frame.Name+" / "+frame.Id,frame.Mechanism+"\n"+(frame.DemoPlayable?"当前深潜可用":"尚未开放正式深潜")); break; }
                     break;
                 case "MODArchive":
+                    Wire(root,content,"open-ProtocolCatalog","协议家族图鉴",()=>router.Open("ProtocolCatalog"));
                     if(saved!=null && saved.Modern)
                         foreach(var build in saved.Builds)
                         {
@@ -97,7 +103,7 @@ namespace NOEMA.Presentation
                                 if(chip.Serial>=8)
                                 {
                                     var serial=chip.Serial;
-                                    Add(rows,chip.Name+" / Lv."+chip.Level+" / "+chip.GB+" GB",()=>{modOwner=owner;modSerial=serial;router.Open("MODDetail");});
+                                    Add(rows,ProtocolFamilies.Name(chip.Type)+" / "+chip.Name+" / Lv."+chip.Level+" / "+chip.GB+" GB",()=>{modOwner=owner;modSerial=serial;router.Open("MODDetail");});
                                 }
                         }
                     else rows.Add(new Label("尚无归档"));

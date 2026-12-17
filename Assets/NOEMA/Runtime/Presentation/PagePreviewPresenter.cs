@@ -245,7 +245,7 @@ namespace NOEMA.Presentation
                                         if(baseline==null){editor.Add(new Label("机体尚未开放"));return;}
                                         var state=PresetCompiler.State(latest,selected,baseline);
                                         editor.Add(new Label($"存储 {state.inventory.Sum(m=>m.gb)}/{baseline.Capacity} GB / 供电 {baseline.Power+state.inventory.Where(m=>state.mounts.Any(x=>x.instanceId==m.id)).Sum(m=>m.watts)}/{baseline.Supply} W"));
-                                        var detail=new VisualElement();
+                                        var detail=new VisualElement();detail.AddToClassList("preset-mod-detail");detail.style.display=DisplayStyle.None;
                                         var grid=new VisualElement();grid.AddToClassList("preset-card-grid");editor.Add(grid);
                                         var currentDeck=ProceduralLoadout.CompileDeck(baseline,state,out var deckError,true);
                                         if(currentDeck==null)editor.Add(new Label(deckError));
@@ -255,27 +255,36 @@ namespace NOEMA.Presentation
                                             var native=baseline.NativeCard(cardId);
                                             var shown=currentDeck?.Find(c=>c.Id==cardId)??native;
                                             var tile=new Button(()=>{
-                                                detail.Clear();
+                                                detail.Clear();grid.style.display=DisplayStyle.None;detail.style.display=DisplayStyle.Flex;
+                                                Add(detail,"返回卡组",()=>{detail.style.display=DisplayStyle.None;grid.style.display=DisplayStyle.Flex;});
                                                 detail.Add(new Label("原始指令："+InstructionCardView.DisplayName(native)+" / "+native.Effects));
                                                 var deck=ProceduralLoadout.CompileDeck(baseline,state,out var error,true);
                                                 var compiled=deck?.Find(c=>c.Id==cardId);
                                                 detail.Add(new Label(compiled==null?error:"当前效果："+compiled.Effects));
+                                                var modGrid=new VisualElement();modGrid.AddToClassList("preset-mod-grid");detail.Add(modGrid);
                                                 foreach(var mod in state.inventory)
                                                 {
                                                     var candidate=profileManager.Snapshot();
                                                     var reason=PresetCompiler.TryMount(candidate,selected.id,mod.id,cardId);
+                                                    var modTile=new VisualElement();modTile.AddToClassList("preset-mod-tile");modGrid.Add(modTile);
                                                     var status=new Label(reason==""?"兼容":reason);
-                                                    detail.Add(new Label(ProceduralSummary(mod)));
-                                                    detail.Add(status);
+                                                    if(reason=="")
+                                                    {
+                                                        var proposed=candidate.presets.Find(p=>p.id==selected.id);
+                                                        var preview=ProceduralLoadout.CompileDeck(baseline,PresetCompiler.State(candidate,proposed,baseline),out var previewError,true);
+                                                        modTile.Add(new Label(preview?.Find(c=>c.Id==cardId)?.Effects??previewError));
+                                                    }
+                                                    modTile.Add(new Label(ProceduralSummary(mod)));
+                                                    modTile.Add(status);
                                                     var button=new Button(()=>{
                                                         var run=session.SavedExpedition;
                                                         bool locked=session.ActiveExpedition!=null || (run!=null && !run.Finished);
                                                         if(profileManager.MountPreset(selected.id,mod.id,cardId,locked))RefreshFrame();
                                                         else status.text=profileManager.Error;
                                                     }){text="搭载"};
-                                                    button.SetEnabled(reason=="");detail.Add(button);
+                                                    button.SetEnabled(reason=="");modTile.Add(button);
                                                     if(state.mounts.Any(m=>m.instanceId==mod.id))
-                                                        Add(detail,"卸载",()=>{
+                                                        Add(modTile,"卸载",()=>{
                                                             var run=session.SavedExpedition;
                                                             bool locked=session.ActiveExpedition!=null || (run!=null && !run.Finished);
                                                             if(profileManager.MountPreset(selected.id,mod.id,-1,locked))RefreshFrame();

@@ -11,6 +11,7 @@ namespace NOEMA.Combat
     [Serializable] internal sealed class ProceduralLoadoutSnapshot
     {
         public int version=1;
+        public int aiCapacity;
         public ProceduralModInstance[] inventory=Array.Empty<ProceduralModInstance>();
         public ProceduralMount[] mounts=Array.Empty<ProceduralMount>();
     }
@@ -27,7 +28,8 @@ namespace NOEMA.Combat
                 if(ProceduralModValidator.Validate(m)!="" || m.ownerId!=build.AiId || items.ContainsKey(m.id))return "库存实例无效";
                 items.Add(m.id,m);storage+=m.gb;
             }
-            if(storage>build.Capacity)return "存储不足";
+            if(state.aiCapacity<0)return "存储参数无效";
+            if(storage>(state.aiCapacity>0?state.aiCapacity:build.Capacity))return "存储不足";
             var used=new HashSet<string>();
             foreach(var mount in state.mounts)
             {
@@ -61,7 +63,7 @@ namespace NOEMA.Combat
             error=Validate(build,state,allowAdapters);
             // An invalid combination may be repaired by removing a mount, but never by adding one.
             if(error!="" && (cardId!=-1 || build==null || state==null || state.version!=1 || state.inventory==null || state.mounts==null || state.inventory.Any(m=>m==null) || state.mounts.Any(m=>m==null)))return null;
-            var next=new ProceduralLoadoutSnapshot{inventory=Array.ConvertAll(state.inventory,m=>m.Copy()),mounts=state.mounts.Where(m=>m.instanceId!=id).Select(m=>new ProceduralMount{instanceId=m.instanceId,cardId=m.cardId}).ToArray()};
+            var next=new ProceduralLoadoutSnapshot{aiCapacity=state.aiCapacity,inventory=Array.ConvertAll(state.inventory,m=>m.Copy()),mounts=state.mounts.Where(m=>m.instanceId!=id).Select(m=>new ProceduralMount{instanceId=m.instanceId,cardId=m.cardId}).ToArray()};
             if(!next.inventory.Any(m=>m.id==id)){error="实例不存在";return null;}
             if(cardId!=-1)next.mounts=next.mounts.Concat(new[]{new ProceduralMount{instanceId=id,cardId=cardId}}).ToArray();
             error=Validate(build,next,allowAdapters);return error==""?next:null;

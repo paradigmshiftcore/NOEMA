@@ -1,3 +1,6 @@
+## V0.19 eight-family blade field handlers (UNVERIFIED)
+- Added ECO, CHRONOS, GLITCH, NEXUS and GENESIS field modes, compiler rewrites, event hooks and per-AI program summary. Eight family variants now have source-level handlers. Code 22 still outside production decks; reward compatibility, replay migration, generic program architecture and UI refinement pending. No tests/compile; provisional balance.
+
 ## V0.19 persistent program and property compiler (UNVERIFIED)
 - Added native code 22 eternal blade field (not inserted into production decks), persistent program state, three family rewrites and two property MODs, trait labels and turn-start execution. Existing code 4 unchanged. Values provisional. Production generation remains unchanged; new card deck selection, remaining five field variants, program UI and save migration pending. No tests or compile.
 

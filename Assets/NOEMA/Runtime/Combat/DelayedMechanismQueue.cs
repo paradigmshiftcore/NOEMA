@@ -5,7 +5,7 @@ namespace NOEMA.Combat
     {
         internal sealed class Payload
         {
-            internal int Owner, Due, Damage;
+            internal int Owner, Due, Damage, Resource;
             internal string Source;
         }
         readonly List<Payload> pending=new List<Payload>();
@@ -14,6 +14,11 @@ namespace NOEMA.Combat
         {
             if(!HasRoom || owner<0 || owner>1 || damage<=0)return false;
             pending.Add(new Payload{Owner=owner,Due=due,Damage=damage,Source=source});return true;
+        }
+        internal bool AddResource(int owner,int due,int amount,string source)
+        {
+            if(!HasRoom || owner<0 || owner>1 || amount<=0)return false;
+            pending.Add(new Payload{Owner=owner,Due=due,Resource=amount,Source=source});return true;
         }
         internal Payload[] TakeDue(int turn)
         {

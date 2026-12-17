@@ -55,3 +55,11 @@ Button:disabled { opacity: 0.45; }
 .preset-mod-grid { flex-direction: row; flex-wrap: wrap; }
 .preset-mod-tile { width: 30%; margin: 4px; padding: 8px; background-color: #1b2b3c; }
 .preset-mod-tile Label { white-space: normal; }
+
+/* Single-card modification: aligned columns, shared height. */
+.preset-mod-columns { flex-direction: row; align-items: stretch; flex-grow: 1; min-height: 540px; margin-top: 8px; }
+.preset-mod-left { width: 37%; flex-shrink: 0; padding: 12px; margin-right: 12px; background-color: #172634; border-radius: 8px; }
+.preset-mod-right { flex-grow: 1; flex-basis: 0; min-width: 0; padding: 12px; background-color: #172634; border-radius: 8px; }
+.preset-mod-grid { flex-grow: 1; align-content: flex-start; }
+.preset-mod-tile { min-height: 100px; justify-content: center; white-space: normal; border-width: 1px; border-color: #34495b; }
+.preset-mod-tile.selected { background-color: #304358; border-color: #86b5e5; }

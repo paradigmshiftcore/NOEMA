@@ -31,6 +31,8 @@ namespace NOEMA.Combat
     {
         internal readonly int Id, Code, Cost;
         internal int Heat, Extra, Repeat, Refund;
+        internal int GenerationMode;
+        internal string GenerationSource;
         internal int ProceduralDamage, ProceduralShield, ProceduralResource;
         internal bool RetainBlades, ShieldImpact, BladeRecovery, RetainImpact, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade;
         internal string SwapSource, SpawnSource;
@@ -464,6 +466,8 @@ namespace NOEMA.Combat
                 damage=ExecuteNative(c,p,recipient,dispatcher,root,actor,target,source);
             },null);
             int requestedRefund=c.Refund;
+            if(c.Code==0 && c.GenerationMode==4 && p.Resource-oldResource>=3 && mechanismTriggers.TryFire(Turn,actor,"generation.energy"))
+            {requestedRefund++;c.ModSources[Mod.Power]=c.GenerationSource;}
             // Only actual consumed blades count; reuse the existing refund policy.
             if(c.BladeRecovery && c.Code==1) requestedRefund+=Math.Max(0,oldResource-p.Resource)/4;
             int refund=sharedRefund?Math.Min(requestedRefund,Math.Max(0,2-SharedRefundWh)):Math.Min(requestedRefund,1);
@@ -522,10 +526,16 @@ namespace NOEMA.Combat
             switch(c.Code)
             {
                 case 0:
-                    int count=3+c.Extra;
+                    int beforeGeneration=p.Resource;
+                    int count=3+c.Extra+(c.GenerationMode==1?1:c.GenerationMode==2?3:0);
                     int extra=p.Field?(p.Generated+count)/3-p.Generated/3:0;
                     p.Generated+=count;
                     p.Resource=Math.Min(p.ResourceMax,p.Resource+count+extra);
+                    if(c.GenerationMode==3)
+                    {
+                        int guard=(p.Resource-beforeGeneration)*25;p.Shield+=guard;
+                        Record(root,actor,actor,"generation-guard",c.GenerationSource,guard);
+                    }
                     break;
                 case 1:
                     // Only original blades trigger follow-ups. No recursive dispatch.

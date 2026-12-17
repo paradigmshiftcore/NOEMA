@@ -37,6 +37,8 @@ namespace NOEMA.Combat
         internal string ShieldSource;
         internal TimedProgramKind TimedMode;
         internal string TimedSource;
+        internal int FieldMode;
+        internal string FieldSource;
         internal string SupportSource;
         internal string ReleaseSource;
         internal string GenerationSource;
@@ -414,7 +416,7 @@ namespace NOEMA.Combat
             if(!p.Zones.CanUse(c))return "唯一指令已使用";
             if(p.LockedUntil>=Turn) return "冷却中";
             if(Energy<c.Cost) return "电量不足";
-            if((c.UtilityMode==4 || c.UtilityMode==5 || c.UtilityMode==11) && !delayedMechanisms.HasRoom)return "延迟队列已满";
+            if((c.UtilityMode==4 || c.UtilityMode==5 || c.UtilityMode==11 || c.FieldMode==2) && !delayedMechanisms.HasRoom)return "延迟队列已满";
             switch(c.Code)
             {
                 case 22: if(!p.Rei || !p.Programs.CanInstall(c.ProgramMode))return "剑域已达上限";break;
@@ -601,7 +603,11 @@ namespace NOEMA.Combat
                     if(c.SupportMode==4){delayedMechanisms.AddShield(actor,Turn+1,100,c.SupportSource);Record(root,actor,actor,"shield-scheduled",c.SupportSource,100);}
                     break;
                 case 22: p.Programs.Install(c.ProgramMode);Record(root,actor,actor,"program-install",source,p.Programs.Layers);break;
-                case 4: p.Field=true; p.Generated=0; break;
+                case 4:
+                    p.Field=true;p.Generated=0;
+                    if(c.FieldMode==1){p.Shield+=100;Record(root,actor,actor,"field-shield",c.FieldSource,100);}
+                    if(c.FieldMode==2){delayedMechanisms.AddResource(actor,Turn+1,3,c.FieldSource);Record(root,actor,actor,"resource-scheduled",c.FieldSource,3);}
+                    break;
                 case 5:
                     p.Resource-=2;
                     if(c.UtilityMode==1){p.Resource++;Record(root,actor,actor,"blade-refund",c.UtilitySource,1);}

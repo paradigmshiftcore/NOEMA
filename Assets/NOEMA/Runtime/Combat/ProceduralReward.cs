@@ -9,6 +9,19 @@ namespace NOEMA.Combat
             if(string.IsNullOrWhiteSpace(runId)||rewardIndex<0)return null;
             return ProceduralModGenerator.Generate(runId+":procedural:"+rewardIndex,unchecked(seed ^ ((uint)rewardIndex+1)*0x9E3779B9u),true);
         }
+        internal static ProceduralModInstance CompatibleOffer(string runId,int rewardIndex,uint seed,System.Collections.Generic.List<Card> cards)
+        {
+            if(string.IsNullOrWhiteSpace(runId)||rewardIndex<0||cards==null||cards.Count==0)return null;
+            uint local=unchecked(seed ^ ((uint)rewardIndex+1)*0x9E3779B9u);
+            var rng=new ProceduralRandom(local);
+            int start=rng.Next(cards.Count);
+            for(int i=0;i<cards.Count;i++)
+            {
+                var item=ProceduralModGenerator.Generate(runId+":procedural:"+rewardIndex,unchecked(local+(uint)i*7919u),false,cards[(start+i)%cards.Count]);
+                if(item!=null)return item;
+            }
+            return null;
+        }
         internal static ProceduralLoadoutSnapshot Archive(Loadout build,ProceduralLoadoutSnapshot state,ProceduralModInstance offer,out string error)
         {
             error=ProceduralLoadout.Validate(build,state);if(error!="")return null;

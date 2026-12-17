@@ -1,3 +1,6 @@
+## V0.19 loadout recovery and responsive hand (UNVERIFIED)
+- Invalid mount combinations can be repaired by a single removal if the resulting snapshot validates; additions still require valid input. Detail page exposes valid recovery removals and collapses native reference. Multiple simultaneous invalid groups may still need explicit migration; command-layer recovery not verified. Battle separates owner status from wrapping card rows, shows permanent recursion, and uses denser compact cards with recursive pointer pass-through. No tests, compile or scene generation. Default reward entry unchanged.
+
 ## V0.19 build integration (UNVERIFIED)
 - Compiler enforces one primary mechanism per card across registered native rewrites and field rewrites; relay, guard relay, spawn and routing remain extensions. Numeric affixes retain existing caps. Opt-in compatible rewards now prefer mechanism cores with a deterministic ordinary-core fallback; default numeric-only reward path unchanged for replay compatibility. Single-card detail exposes two selectable socket buttons and before/after energy and heat. Empty socket resets filters rather than assigning a physical slot. No tests or compile. Existing saved multi-primary builds may require migration; do not enable new rules on historical journals until compatibility is reviewed. Production reward entry remains opt-in.
 

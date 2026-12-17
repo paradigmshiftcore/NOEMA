@@ -1,3 +1,6 @@
+## V0.19 recovery and AEGIS utility expansion (UNVERIFIED)
+- Seven new abilities: recovery.retain/guard/energy/relay, defense.future, impact.future/guard. Reuses bounded delayed queue, shared refund policy and cooling relay. Utility modes mutually exclusive; relay remains extension. Values provisional, delayed shield targets caster. Reward pool unchanged. No tests or compile. Refund trace still uses legacy source for recovery.energy; full data-driven executor and final localization pending.
+
 ## V0.19 support rewrite expansion (UNVERIFIED)
 - Six abilities added: release.spawn creates temporary blade generation via existing spawn limiter; recursive.guard +100 self shield, recursive.future +2 blades next turn, recursive.relay next other AI immediate attack +30%; aegis.refund returns one of three consumed blades, aegis.future schedules 100 self shield. Shared bounded queue supports shield payloads. Values provisional. Spawn is a temporary generation card rather than the originally proposed temporary attack; shared spawn limit and hand capacity remain. No tests or compile; reward pool unchanged.
 

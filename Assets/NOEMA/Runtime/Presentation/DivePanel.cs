@@ -14,12 +14,15 @@ namespace NOEMA.Presentation
             Soft=Hex("#A3BAC8"), White=Hex("#F3F7FA"), Red=Hex("#FF807D"), Gold=Hex("#F8C77B"),
             Edge=Hex("#284355"), Dim=Hex("#0E1F2D");
         readonly Font font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","SimHei","Arial"},24);
-        readonly SaveSlot slot;
+        readonly GameSession session;
         readonly BattlePresenter battlePresenter;
         GUIStyle style;
-        Expedition game,saved;
-        uint seed;
-        int lead;
+        Expedition game { get=>session.Active; set=>session.Active=value; }
+        Expedition saved=>session.Saved;
+        uint seed { get=>session.Seed; set=>session.Seed=value; }
+        int lead { get=>session.Lead; set=>session.Lead=value; }
+        bool branches { get=>session.Branches; set=>session.Branches=value; }
+        internal string GameplayPage=>session.PageId;
         readonly HomeNavigation homeNavigation=new HomeNavigation();
         int homePage { get=>homeNavigation.Page; set=>homeNavigation.Page=value; }
         int homeFrame { get=>homeNavigation.Frame; set=>homeNavigation.Frame=value; }
@@ -37,7 +40,7 @@ namespace NOEMA.Presentation
         Chip archiveDetail;
         float masterVolume;
         const string VolumeKey="NOEMA.Settings.MasterVolume";
-        bool branches,confirm,help;
+        bool confirm,help;
         Action modalAction;
         string modalTitle,modalBody,modalConfirm;
         void ConfirmAction(string title,string body,string action,Action callback)
@@ -74,12 +77,10 @@ namespace NOEMA.Presentation
         internal DivePanel(uint initial,SaveSlot testSlot=null)
         {
             battlePresenter=new BattlePresenter(Do);
-            slot=testSlot??new SaveSlot(Path.Combine(Application.persistentDataPath,"noema-demo-v1.save"));
-            seed=initial;
+            session=new GameSession(initial,testSlot??new SaveSlot(Path.Combine(Application.persistentDataPath,"noema-demo-v1.save")),out notice);
             masterVolume=Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey,1f));
             AudioListener.volume=masterVolume;
-            saved=slot.Load(out notice);
-            if(saved!=null) seed=saved.Record.seed;
+
         }
         static Color Hex(string s) { ColorUtility.TryParseHtmlString(s,out var c); return c; }
 
@@ -116,9 +117,7 @@ namespace NOEMA.Presentation
 
         void Save()
         {
-            saved=game;
-            try { slot.Write(game); notice=""; }
-            catch(Exception e) { notice="保存失败，请检查磁盘权限"; Debug.LogWarning(e.Message); }
+            notice=session.Persist();
         }
 
         void Do(string cmd)
@@ -487,7 +486,7 @@ namespace NOEMA.Presentation
 
         void StartNewDive()
         {
-            receipt=""; game=Expedition.Begin(seed,branches,lead,saved); SelectPilot(lead); confirm=false; Save();
+            receipt=""; session.Begin(); SelectPilot(lead); confirm=false; Save();
         }
 
         void Guide()

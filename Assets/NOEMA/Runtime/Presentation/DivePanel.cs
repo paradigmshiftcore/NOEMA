@@ -58,6 +58,16 @@ namespace NOEMA.Presentation
         string notice="",warning="";
         RunState Run=>game.Run;
         internal Expedition SavedExpedition=>saved;
+        internal uint SetupSeed=>seed;
+        internal int SetupLead=>lead;
+        internal bool SetupBranches=>branches;
+        internal bool HasUnfinishedDive=>saved!=null && (!saved.Finished || saved.BossChoice);
+        internal void ConfigureDive(int pilot,bool branch,uint newSeed)
+        { if(game!=null) return; lead=Mathf.Clamp(pilot,0,1); branches=branch; seed=newSeed; }
+        internal bool ResumeFromPage()
+        { if(game!=null || saved==null) return false; game=saved; if(game.Modern) SelectPilot(game.Lead); return true; }
+        internal bool StartFromPage(bool overwriteConfirmed)
+        { if(game!=null || (HasUnfinishedDive && !overwriteConfirmed)) return false; StartNewDive(); return true; }
         internal float MasterVolume=>masterVolume;
         internal void ChangeMasterVolume(float value)=>SetVolume(value);
         internal void OpenLegacySetup() { if(game==null) { insideHome=true; homeNavigation.Navigate(0); } }

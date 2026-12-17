@@ -1,3 +1,6 @@
+## V0.19 typed Genesis derivatives (UNVERIFIED)
+- Six new Genesis abilities generate native defense/cooling/strike/repair/impact cards with no inherited MODs. Existing shared per-owner spawn limiter retained; temporary cards may occupy a sixth hand slot, duplicate reserved IDs prevented. Field spawn also uses sixth slot. Thermal recovery now targets enemy; overflow repair accepts full-HP living allies. Cross-owner resource mismatch for REI-generated defense/cooling is acceptable because those native cards do not consume impact. Temporary repair still requires 50 impact. Values and overflow slot provisional. No tests or compile; reward entry unchanged.
+
 ## V0.19 advanced strike and recursion (UNVERIFIED)
 - Five new definitions: strike.guard/future/relay, recovery.thermal, recursive.permanent. Permanent recursion is per pilot, once per turn on ordinary blade release, no stacking with half-retention; special release branches bypass it. Shield spending is not enemy absorption. Delayed strike uses bounded queue. Thermal recovery targeting/attack classification still needs integration review; reward entry unchanged. Values provisional; no tests or compile.
 

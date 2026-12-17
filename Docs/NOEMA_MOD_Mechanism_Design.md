@@ -25,3 +25,6 @@ Typed trigger pipeline for discard, turn start, shield absorption and swap; shar
 - blade.recovery: code 1 refunds one Wh per four actually consumed blades, bounded by existing shared refund allowance; legacy policy allows at most one Wh per activation and retains its existing activation cap. Retained blades do not count as consumed.
 - impact.retain: code 7 retains floor(half) impact after counterattack. No extra damage event is generated.
 - Both are provisional opt-in handlers, not production drops. No target or cost changes.
+
+## Typed registry and effect replacement
+MechanismDefinition declares native card code, trigger phase and operation. Attach validates mutually exclusive operations; actual execution still uses native handlers, not a general event bus. blade.shield replaces code 1 enemy damage with self shield (30 per consumed blade), clears Recursive, and excludes retention, follow-up, blade refund and damage bonuses in either attachment order. Cost and heat unchanged. Card-compatible generation is opt-in; no change to production reward seeds or pools. Trigger metadata is descriptive until a general dispatcher is integrated.

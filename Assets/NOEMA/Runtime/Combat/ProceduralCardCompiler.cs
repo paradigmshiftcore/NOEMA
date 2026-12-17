@@ -21,7 +21,7 @@ namespace NOEMA.Combat
                     error="尚未支持或不兼容的能力："+effect.Id;
                     switch(effect.Id)
                     {
-                        case "damage.percent":if(card.BladeShield || !Battle.Attack(card) || card.Code==13 || card.Code==16 || card.Code==17 || card.Code==18)return null;card.ProceduralDamage=Math.Min(30,card.ProceduralDamage+effect.Value);break;
+                        case "damage.percent":if(card.BladeShield || card.DelayBlades || !Battle.Attack(card) || card.Code==13 || card.Code==16 || card.Code==17 || card.Code==18)return null;card.ProceduralDamage=Math.Min(30,card.ProceduralDamage+effect.Value);break;
                         case "shield.percent":if(card.Code!=3 && card.Code!=6)return null;card.ProceduralShield=Math.Min(30,card.ProceduralShield+effect.Value);break;
                         case "heat.reduce":if(native.Heat<=0)return null;card.Heat=Math.Max(0,card.Heat-effect.Value);break;
                         case "resource.extra":if(card.Code!=0 && card.Code!=8)return null;card.ProceduralResource=Math.Min(2,card.ProceduralResource+effect.Value);break;

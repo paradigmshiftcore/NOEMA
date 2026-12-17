@@ -508,6 +508,7 @@ namespace NOEMA.Presentation
                         int max=active.Builds[i].MaxHp;
                         Command((i==0?"白夜":"艾吉斯")+" "+active.Hp[i]+"/"+max+" · 修复","fix"+i,!active.Repaired && active.Hp[i]<max);
                     }
+                    if(active.Record.version==3)Add(options,"修改永久构筑",()=>{instructionOwner=active.Lead;instructionCard=0;router.Open("InstructionEditor");});
                     Command("离开修复节点","leave");
                 }
                 else

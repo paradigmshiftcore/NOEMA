@@ -23,3 +23,6 @@ Use typed triggers, conditions, operations, target selectors, property patches a
 
 ## Approved card visual language
 Neutral blue-gray card, rounded thin border, Wh top left and signed temperature top right, geometric skill artwork, owner and instruction category, Chinese and English name, independent property labels, final effect description and two MOD slots. Family identity and rarity remain separate. Shared data-bound UI Toolkit view for deck, detail and combat; compact combat mode omits secondary details. Artwork, exact slot visualization and full variant localization remain pending. No tests or compilation.
+
+### Shared card view refinement
+Full card view uses scalable procedural line glyphs, separate cost/heat header, property pills, bilingual field and convergence variant names, and two visual sockets. Glyphs are placeholder geometric designs, not final per-skill artwork. Compact battle cards omit artwork. Sockets are informational until independent editor integration. No tests or compilation.

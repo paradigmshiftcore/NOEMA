@@ -1,3 +1,6 @@
+## V0.18 procedural UI integration (UNVERIFIED)
+- Editable scene presenters now expose alternative numeric procedural rewards, recipient validation, procedural mount/unmount with compatibility reasons, combined budgets and compiled card preview, and read-only archive with AI/family/rarity filters and instance details. Rarity borders and family stripe reuse. Legacy reward mode remains default; no new reward probability policy. Fixed null saved archive navigation and same-page fallback. No tests/compile; save reader migration, special events, persistent material transactions, legacy UI parity and final mobile layout pending. Gate unchanged.
+
 ## V0.18 journal integration (UNVERIFIED)
 - Added explicit procedural claim/mount/unmount commands in Expedition, deterministic alternative numeric reward, validated deck injection at battle creation, profile inventory carryover without mounts, and legacy archive capacity accounting. Existing reward UI remains unchanged; new commands not yet exposed. Journal replay is intended to reconstruct accepted commands, but save reader/version validation has not been verified or updated. Conservative legacy edit restriction when procedural inventory exists; unified editing, UI, reward persistence/version migration, events and material transactions pending. No tests/compile. Gate unchanged.
 

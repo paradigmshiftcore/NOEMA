@@ -1,3 +1,10 @@
+## Route, reward and workshop scene commands (UNVERIFIED)
+
+- Map reads existing Domain nodes, seven layers, branches, cleared and CanEnter state; selection and explicit entry dispatch existing node IDs. Next IDs shown in details; graphical edges pending.
+- Rewards select MOD then AI then confirm using ArchiveBlock and claim/index/frame. Capacity projection, incompatible-but-archivable state, existing recycle and legacy take commands retained. Battle settlement screen not yet ported.
+- Workshop/reconstruction show real budgets and owned modules, deploy/leave, lead, preparation presets, unload, reconstruction upgrade/compress/optimize. Manual target mounting, hardware, training and profile selection remain legacy. UXML named controls added; dynamic rows remain code-created.
+- No tests or compilation; no gate increase. Local scene generation/registration still required.
+
 ## Mobile battle and report binding (UNVERIFIED)
 
 - Added retained-mode battle presenter using existing Battle.Block/Accepts and Expedition.Act command bridge. Active hand, target selection, swap, end turn, HP/shield/heat/resource, enemy intent and pile counts are bound. Report displays existing depth, wins and turns. Successful combat commands persist and route on phase change.

@@ -33,6 +33,7 @@ namespace NOEMA.Dive
         public List<OwnedAI> ais=new List<OwnedAI>();
         public List<ProfileBinding> bindings=new List<ProfileBinding>();
 
+        public List<string> collectedRewards=new List<string>();
         public List<BuildPreset> presets=new List<BuildPreset>();
 
         internal static PlayerProfile CreateDefault()

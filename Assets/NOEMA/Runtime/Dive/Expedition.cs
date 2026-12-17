@@ -31,12 +31,19 @@ namespace NOEMA.Dive
         internal bool At(Kind k) => Run.Status==Phase.Inside && Run.Current.Type==k;
         internal string EnemyName => At(Kind.Boss)?"深层核心":At(Kind.Risk)?"异常守卫":"游离残响";
 
-        internal Expedition(uint seed,bool branches,int lead,Guid? id=null)
+        internal Expedition(uint seed,bool branches,int lead,Guid? id=null,ProfileDeployment deployment=null)
         {
             Lead=lead;
             Builds=new[]{new Loadout(0,Chips),new Loadout(1,Chips)};
             Run=new RunState(new DomainDefinition(seed,branches),lead==0?"REI-07":"AEGIS-01",id);
             Record=new Journal {seed=seed,branches=branches,lead=lead,id=Run.RunId.ToString()};
+            if(deployment!=null)
+            {
+                var copy=UnityEngine.JsonUtility.FromJson<ProfileDeployment>(UnityEngine.JsonUtility.ToJson(deployment));
+                if(!copy.TryCompile(Builds,out _,out var reason))throw new ArgumentException(reason);
+                Record.deployment=copy;
+                Record.version=3;
+            }
         }
 
         RewardRule[] regionRules;
@@ -54,7 +61,7 @@ namespace NOEMA.Dive
             regionRules=copy.Snapshot();
             RegionId=copy.regionId;
             Record.regionPolicy=copy;
-            Record.version=2;
+            Record.version=Record.deployment==null?2:3;
         }
 
         // Export a fresh snapshot of the effective policy, not mutable journal input.
@@ -213,6 +220,7 @@ namespace NOEMA.Dive
     {
         public int version=1;
         public RegionRunPolicy regionPolicy;
+        public ProfileDeployment deployment;
         public bool personal;
         public int bestDepth;
         public AiProfile[] profiles;

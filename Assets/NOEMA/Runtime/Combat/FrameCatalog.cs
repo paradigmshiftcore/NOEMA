@@ -13,6 +13,34 @@ namespace NOEMA.Combat
         { Id=id; Name=name; Mechanism=mechanism; DemoPlayable=playable; }
     }
 
+    // Identity is separate from the combat slot. Legacy journals resolve the same defaults.
+    internal sealed class AiIdentity
+    {
+        internal readonly string Id;
+        internal AiIdentity(string id) { Id=id; }
+    }
+    internal sealed class FrameBinding
+    {
+        internal readonly AiIdentity Ai;
+        internal readonly FrameIdentity Frame;
+        internal FrameBinding(AiIdentity ai,FrameIdentity frame)
+        {
+            Ai=ai??throw new ArgumentNullException(nameof(ai));
+            Frame=frame??throw new ArgumentNullException(nameof(frame));
+        }
+    }
+    internal static class AiCatalog
+    {
+        static readonly AiIdentity[] entries={new AiIdentity("AI-07"),new AiIdentity("AI-01")};
+        internal static AiIdentity Find(string id)=>entries.FirstOrDefault(a=>a.Id==id);
+        internal static AiIdentity[] All()=>entries.ToArray();
+        internal static FrameBinding LegacyBinding(int slot)
+        {
+            if(slot<0 || slot>=entries.Length) throw new ArgumentOutOfRangeException(nameof(slot));
+            return new FrameBinding(entries[slot],FrameCatalog.Find(slot==0?"REI-07":"AEGIS-01"));
+        }
+    }
+
     // GDD v0.16 chapter 16 identities; no unapproved combat balance values.
     internal static class FrameCatalog
     {

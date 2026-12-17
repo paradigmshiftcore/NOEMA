@@ -7,7 +7,6 @@ namespace NOEMA.Presentation
     internal sealed partial class PagePreviewPresenter
     {
         int instructionOwner, instructionCard;
-        string instructionSource;
         void BindInstructions(VisualElement root,VisualElement content)
         {
             var active=session.ActiveExpedition;
@@ -62,6 +61,12 @@ namespace NOEMA.Presentation
                     preview.Add(new Label(Loadout.Effect(chip,instructionOwner)));
                     preview.Add(new Label("供电 "+build.Power+" → "+(build.Power+(chip.Equipped?-chip.Watts:chip.Watts))+" / "+build.Supply+" W"));
                     if(edit)Add(preview,chip.Equipped?"确认卸载":"确认搭载",()=>Execute(chip.Equipped?"off":instructionCard.ToString(),chip.Serial));
+                    if(edit && session.GameplayPage=="Reconstruction")
+                    {
+                        if(!chip.Structural && chip.Level<10)Add(preview,"强化 · "+chip.Cost+" 数据 / "+chip.Rate+"%",()=>Execute("up",chip.Serial));
+                        if(chip.GB>1 && !(chip.Serial<8 && build.TrialExempt))Add(preview,"压缩 · 40 数据",()=>Execute("zip",chip.Serial));
+                        if(chip.Watts>1)Add(preview,"优化 · 50 数据",()=>Execute("opt",chip.Serial));
+                    }
                 }
                 if(!edit)preview.Add(new Label("出战整备或重构时可编辑"));
             }

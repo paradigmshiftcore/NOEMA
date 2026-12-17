@@ -747,10 +747,12 @@ namespace NOEMA.Combat
                 p.Field=false;
                 p.Heat=Math.Max(0,p.Heat-(wasLocked?30:p.Dissipation));
                 p.Deal(rng,false);
-                if(p.Hp>0 && p.Timed.Remaining>0)
+                if(p.Hp>0)
                 {
+                    foreach(var program in p.Timed.Snapshot())
+                    {
                     int amount=0;
-                    switch(p.Timed.Kind)
+                    switch(program.Kind)
                     {
                         case TimedProgramKind.Recursion:p.Recursive=true;amount=1;break;
                         case TimedProgramKind.DiscardBlades:
@@ -759,7 +761,8 @@ namespace NOEMA.Combat
                         case TimedProgramKind.Cooling:amount=Math.Min(10,p.Heat);p.Heat-=amount;break;
                         case TimedProgramKind.Impact:amount=Math.Min(50,p.ResourceMax-p.Resource);p.Resource+=amount;break;
                     }
-                    Record(start,i,i,"timed-"+p.Timed.Kind,p.Timed.Source,amount);
+                    Record(start,i,i,"timed-"+program.Kind,program.Source,amount);
+                    }
                     p.Timed.Advance();
                 }
                 if(p.Programs.Layers>0 && p.Hp>0){int beforeHeat=p.Heat,beforeShield=p.Shield;int generated=p.Programs.Tick(p,Turn);Record(start,i,i,"program-resource","program:blade-field",generated);if(p.Heat!=beforeHeat)Record(start,i,i,"program-heat","program:blade-field",p.Heat-beforeHeat);if(p.Shield!=beforeShield)Record(start,i,i,"program-shield","program:blade-field",p.Shield-beforeShield);}

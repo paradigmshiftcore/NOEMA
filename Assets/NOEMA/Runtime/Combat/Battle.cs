@@ -87,7 +87,7 @@ namespace NOEMA.Combat
         internal readonly List<Card> Hand=new List<Card>(), Draw=new List<Card>(), Discard=new List<Card>(), Exhaust=new List<Card>();
         internal readonly bool Rei;
         internal readonly FrameIdentity Frame;
-        internal Pilot(bool rei,int hp,HashSet<Mod> mods,Loadout build=null,bool testNyx=false,bool testEcho=false,bool testIris=false,bool testVera=false)
+        internal Pilot(bool rei,int hp,HashSet<Mod> mods,Loadout build=null,bool testNyx=false,bool testEcho=false,bool testIris=false,bool testVera=false,List<Card> compiledDeck=null)
         {
             Rei=rei;
             Frame=FrameCatalog.Find(testVera?"VERA-05":testIris?"IRIS-09":testEcho?"ECHO-03":testNyx?"NYX-02":rei?"REI-07":"AEGIS-01");
@@ -124,7 +124,7 @@ namespace NOEMA.Combat
                 Dissipation=build.Cooling;
                 MaxHp=build.MaxHp;
                 ResourceMax=build.ResourceMax;
-                var cards=build.Deck();
+                var cards=compiledDeck??build.Deck();
                 foreach(int id in build.Opening())
                 {
                     var opening=cards.Find(c=>c.Id==id);
@@ -305,7 +305,7 @@ namespace NOEMA.Combat
         readonly PredictionQueue predictions=new PredictionQueue();
         internal Prediction[] PendingPredictions=>predictions.Snapshot();
 
-        internal Battle(uint seed,int hp,int damage,int lead,int rei,int aegis,HashSet<Mod> effects,int initialShield=0,Loadout[] builds=null,bool sharedRefund=false,bool testNyx=false,bool testEcho=false,bool testIris=false,bool testVera=false)
+        internal Battle(uint seed,int hp,int damage,int lead,int rei,int aegis,HashSet<Mod> effects,int initialShield=0,Loadout[] builds=null,bool sharedRefund=false,bool testNyx=false,bool testEcho=false,bool testIris=false,bool testVera=false,List<Card>[] compiledDecks=null)
         {
             if((testNyx?1:0)+(testEcho?1:0)+(testIris?1:0)+(testVera?1:0)>1 || ((testNyx || testEcho || testIris || testVera) && builds!=null)) throw new ArgumentException("NYX test cannot use legacy loadout");
             this.sharedRefund=sharedRefund;
@@ -313,7 +313,7 @@ namespace NOEMA.Combat
             rng=new SeedStream(seed);
             MaxHp=Enemy=hp;
             attack=damage;
-            Team=new[]{new Pilot(true,rei,mods,builds?[0]),new Pilot(false,aegis,mods,builds?[1],testNyx,testEcho,testIris,testVera)};
+            Team=new[]{new Pilot(true,rei,mods,builds?[0],compiledDeck:compiledDecks?[0]),new Pilot(false,aegis,mods,builds?[1],testNyx,testEcho,testIris,testVera,compiledDecks?[1])};
             Active=Team[lead].Hp>0 ? lead : 1-lead;
             Front.Shield=initialShield;
             foreach(var p in Team) p.Deal(rng,true);

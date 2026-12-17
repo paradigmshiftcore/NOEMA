@@ -32,7 +32,9 @@ namespace NOEMA.Combat
         internal readonly int Id, Code, Cost;
         internal int Heat, Extra, Repeat, Refund;
         internal int ProceduralDamage, ProceduralShield, ProceduralResource;
-        internal bool RetainBlades, ShieldImpact, BladeRecovery, RetainImpact, BladeShield, DiscardBlades, DelayBlades, HeatStrike;
+        internal bool RetainBlades, ShieldImpact, BladeRecovery, RetainImpact, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade;
+        internal string SwapSource, SpawnSource;
+        internal bool Temporary;
         internal string DelaySource;
         internal string DiscardSource;
         internal string Effects="";
@@ -160,7 +162,7 @@ namespace NOEMA.Combat
 
         internal void Deal(IRandomSource rng,bool first)
         {
-            Discard.AddRange(Hand);
+            Discard.AddRange(Hand.FindAll(c=>!c.Temporary));
             Hand.Clear();
             if(Hp==0) return;
             while(Hand.Count<5)
@@ -357,8 +359,13 @@ namespace NOEMA.Combat
         internal bool Swap()
         {
             if(Over || Team[1-Active].Hp<=0) return false;
-            BeginTrace("swap",Active,1-Active,"command");
+            long root=BeginTrace("swap",Active,1-Active,"command");
             Active=1-Active;
+            var guard=Front.Hand.Find(c=>c.SwapGuard);
+            if(guard!=null && mechanismTriggers.TryFire(Turn,Active,"swap.guard"))
+            {
+                Front.Shield+=80;Record(root,Active,Active,"swap-shield",guard.SwapSource,80);
+            }
             Log="已切换前排，剩余电量由两人共享。";
             return true;
         }
@@ -415,7 +422,7 @@ namespace NOEMA.Combat
             p.CardsPlayed++;
             Energy-=c.Cost;
             p.Hand.Remove(c);
-            (c.Code==4 ? p.Exhaust : p.Discard).Add(c);
+            if(!c.Temporary)(c.Code==4 ? p.Exhaust : p.Discard).Add(c);
             int damage=0;
             var dispatcher=new EffectDispatcher(CommandEffectBudget,CommandEffectDepth);
             Hits=0;
@@ -435,6 +442,11 @@ namespace NOEMA.Combat
                 recipient.Shield+=(recipient.Shield-oldShield)*c.ProceduralShield/100;
             if(c.ProceduralResource>0 && (c.Code==0 || c.Code==8))
                 p.Resource=Math.Min(p.ResourceMax,p.Resource+c.ProceduralResource);
+            if(c.SpawnBlade && p.Hand.Count<5 && mechanismTriggers.TryFire(Turn,actor,"blade.spawn"))
+            {
+                p.Hand.Add(new Card(1000+actor,0,false,false,false,false){Temporary=true});
+                Record(root,actor,actor,"temporary-card",c.SpawnSource,1);
+            }
             if(damage>0) Record(root,actor,EnemyTarget,"damage",source,Math.Min(Enemy,damage));
             if(actor==0 && damage>0) lastAllyDamage=new MemoryEffect(p.Frame.Id,"damage","enemy",Math.Min(Enemy,damage));
             p.DamageDealt+=Math.Min(Enemy,damage);

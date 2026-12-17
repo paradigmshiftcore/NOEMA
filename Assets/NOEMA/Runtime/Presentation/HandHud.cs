@@ -225,7 +225,7 @@ namespace NOEMA.Presentation
             float x=r.x,y=r.y,w=r.width,h=r.height;
             bool compact=w<108;
             var old=GUI.matrix;
-            if(!focus) GUIUtility.RotateAroundPivot(Angle(r),r.center);
+            if(!focus) GUI.matrix=LocalRotation(old,r.center,Angle(r));
             CardBlock(new Rect(x+2,y+4,w,h),Alpha(Color.black,.43f),8);
             CardBlock(r,paper,8);
             float split=y+h*.68f;

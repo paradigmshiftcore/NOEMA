@@ -23,6 +23,13 @@ namespace NOEMA.Presentation
             new[]{12,1,12,13,7,5,3,9,3,9,3,17,3,17,8,22,8,22,16,22,16,22,21,17,21,17,21,9,21,9,17,5}
         };
 
+        // Rotate in design coordinates before applying the viewport and any parent card transform.
+        internal static Matrix4x4 LocalRotation(Matrix4x4 parent, Vector2 pivot, float degrees)
+        {
+            return parent * Matrix4x4.TRS(pivot, Quaternion.Euler(0,0,degrees), Vector3.one)
+                * Matrix4x4.Translate(-pivot);
+        }
+
         static void Icon(Symbol icon,float x,float y,float size,Color tint)
         {
             var path=strokes[(int)icon];
@@ -33,7 +40,7 @@ namespace NOEMA.Presentation
             {
                 var a=new Vector2(x+path[i]*unit,y+path[i+1]*unit);
                 var d=new Vector2(path[i+2]-path[i],path[i+3]-path[i+1])*unit;
-                GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg,a);
+                GUI.matrix=LocalRotation(old,a,Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
                 Box(a.x-width*.35f,a.y-width/2,d.magnitude+width*.7f,width,tint);
                 GUI.matrix=old;
             }

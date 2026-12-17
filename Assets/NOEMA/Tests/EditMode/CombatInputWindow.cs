@@ -28,12 +28,34 @@ namespace NOEMA.Tests
     internal class CombatInputTests
     {
         [Test]
-        public void LayeredArtResolvesAtRuntimePaths()
+        public void IconStrokeStaysAnchoredInScaledViewport()
         {
-            foreach(var key in new[]{"Home/Characters/Rei","Home/Foreground/Blossom",
-                "Battle/Background/Arena","Battle/Characters/Rei","Battle/Characters/Aegis","Battle/Enemies/Forms",
-                "Cards/Rei/Native","Cards/Aegis/Native"})
-                Assert.IsNotNull(Resources.Load<Texture2D>("Library/"+key),key);
+            var viewport=Matrix4x4.TRS(new Vector3(110,0,0),Quaternion.identity,Vector3.one*(1316f/720));
+            var pivot=new Vector3(1027,223,0);
+            var matrix=DivePanel.LocalRotation(viewport,pivot,90);
+            var expected=viewport.MultiplyPoint3x4(pivot+Vector3.up*16);
+            Assert.Less(Vector3.Distance(expected,matrix.MultiplyPoint3x4(pivot+Vector3.right*16)),.001f);
+        }
+
+        [Test]
+        public void LayeredArtRequiresExplicitTextureMapping()
+        {
+            const string key="Battle/Characters/Rei";
+            var library=ScriptableObject.CreateInstance<ArtLibrary>();
+            var texture=new Texture2D(1,1);
+            try
+            {
+                var provider=new ArtProvider(library);
+                Assert.IsNull(provider.Get<Texture2D>(key,"Library/"+key));
+                typeof(ArtLibrary).GetField("entries",System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .SetValue(library,new[]{new ArtLibrary.Entry{key=key,asset=texture}});
+                Assert.AreSame(texture,provider.Get<Texture2D>(key,"Library/"+key));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(texture);
+                UnityEngine.Object.DestroyImmediate(library);
+            }
         }
 
         [Test]

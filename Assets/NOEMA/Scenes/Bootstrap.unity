@@ -149,6 +149,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: NOEMA.Runtime::NOEMA.Presentation.Bootstrap
   seed: 42
+  diagnostics: 0
+  previewPageScenes: 1
 --- !u!4 &305104792
 Transform:
   m_ObjectHideFlags: 0

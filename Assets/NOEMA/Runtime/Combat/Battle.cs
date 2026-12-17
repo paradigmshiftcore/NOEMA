@@ -492,7 +492,8 @@ namespace NOEMA.Combat
             {requestedRefund++;refundSource=c.GenerationSource;}
             // Only actual consumed blades count; reuse the existing refund policy.
             if(c.BladeRecovery && c.Code==1) requestedRefund+=Math.Max(0,oldResource-p.Resource)/4;
-            int refund=sharedRefund?Math.Min(requestedRefund,Math.Max(0,2-SharedRefundWh)):Math.Min(requestedRefund,1);
+            int refund=sharedRefund?Math.Min(requestedRefund,Math.Max(0,2-SharedRefundWh)):
+                (c.BladeRecovery && c.Code==1 ? Math.Min(requestedRefund,1) : requestedRefund);
             dispatcher.Dispatch(refundSource,()=>refund>0,()=>sharedRefund || p.Refunds<2,
                 ()=>{ p.Refunds++; Energy+=refund; if(sharedRefund) SharedRefundWh+=refund; },
                 ()=>Record(root,actor,actor,"refund",refundSource,refund));

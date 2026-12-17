@@ -17,16 +17,16 @@ namespace NOEMA.Presentation
         }
         static Label Small(string value)
         {
-            var label=new Label(value);label.style.color=new Color32(169,184,197,255);label.style.fontSize=14;label.pickingMode=PickingMode.Ignore;return label;
+            var label=new Label(value);label.style.color=(Color)new Color32(169,184,197,255);label.style.fontSize=14;label.pickingMode=PickingMode.Ignore;return label;
         }
         internal static VisualElement Create(Card c,string owner,bool compact,int? slots=null)
         {
             var root=new VisualElement();
-            root.style.backgroundColor=new Color32(25,39,53,255);
+            root.style.backgroundColor=(Color)new Color32(25,39,53,255);
             root.style.marginTop=6;root.style.marginBottom=6;root.style.marginLeft=6;root.style.marginRight=6;
             root.style.paddingTop=compact?6:12;root.style.paddingBottom=compact?6:12;root.style.paddingLeft=compact?6:12;root.style.paddingRight=compact?6:12;
             root.style.borderTopWidth=1;root.style.borderBottomWidth=1;root.style.borderLeftWidth=1;root.style.borderRightWidth=1;
-            var border=new Color32(129,149,168,255);
+            var border=(Color)new Color32(129,149,168,255);
             root.style.borderTopColor=border;root.style.borderBottomColor=border;root.style.borderLeftColor=border;root.style.borderRightColor=border;
             root.style.borderTopLeftRadius=12;root.style.borderTopRightRadius=12;root.style.borderBottomLeftRadius=12;root.style.borderBottomRightRadius=12;
             void Line(string value,int size,bool center=false)
@@ -45,7 +45,7 @@ namespace NOEMA.Presentation
             foreach(var raw in (c.Properties.Summary()+(c.Temporary?" · 临时":"")).Split('·'))
             {
                 if(string.IsNullOrWhiteSpace(raw))continue;
-                var tag=Small(raw.Trim());tag.style.backgroundColor=new Color32(52,68,81,255);
+                var tag=Small(raw.Trim());tag.style.backgroundColor=(Color)new Color32(52,68,81,255);
                 tag.style.paddingLeft=8;tag.style.paddingRight=8;tag.style.marginLeft=3;tag.style.marginRight=3;tag.style.marginBottom=4;
                 tag.style.borderTopLeftRadius=8;tag.style.borderTopRightRadius=8;tag.style.borderBottomLeftRadius=8;tag.style.borderBottomRightRadius=8;tags.Add(tag);
             }

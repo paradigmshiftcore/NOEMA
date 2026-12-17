@@ -494,3 +494,7 @@ Windows 交付位置 Builds/Windows/NOEMA.exe。构建副本输出到 Builds/Rel
 
 本条覆盖上一版图层路径。Resources/Library/Home/Characters/Rei 为白夜正面，Battle/Characters/Rei 为背身，Cards/Rei/Native 为 3×2 墨绘图集。上排依次为剑影生成、万象归一、递归剑式，下排为剑影护体、无限剑域、回收协议。Battle/Enemies/Forms 从左至右为普通、高危、核心。前景复用 Home/Foreground/Blossom，背景为 Battle/Background/Arena。费用签、数字、圆点、状态底色、图标与计算值由 HandHud 和 InkIcons 分层绘制。
 ShoulderStage 使用独立透视相机和固定角色节点，切人移动镜头。待机和出牌为临时位移反馈，尚未绑定 Spine。艾吉斯仍使用前版素材。本轮只重绘白夜。Windows StageQA 构建成功，EditMode 81/81，PlayMode 1/1。Builds/StageQA/Preview/Stage0 至 Stage3 为独立验证副本在 1280×720 的首页、手牌、攻击预览、切换队友实机截图。后续检查移动端手牌文字和高密度触摸区域。
+
+## 2026-12-17 同步验证
+快进 fc64a92 至 91ba6aa。Packages/manifest.json 与 packages-lock.json 启用 UIElements，InstructionCardView.cs 显式转换颜色，Battle.cs 限定飞剑返电上限的适用范围，CombatInputWindow.cs 验证贴图显式映射。Test-G0.ps1 通过 EditMode 83 项、PlayMode 1 项。无自动测试阻塞，后续按 ArtLibrary 映射检查画面。
+2026-12-17 修复 InkIcons.cs 和 HandHud.cs 在窗口缩放下的旋转中心偏移。CombatInputWindow.cs 增加回归测试。EditMode 84 项、PlayMode 1 项通过，Windows 版 2560×1316 首页实测正常。手牌尚未人工复核。

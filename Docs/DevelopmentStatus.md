@@ -1,3 +1,6 @@
+## V0.19 support rewrite expansion (UNVERIFIED)
+- Six abilities added: release.spawn creates temporary blade generation via existing spawn limiter; recursive.guard +100 self shield, recursive.future +2 blades next turn, recursive.relay next other AI immediate attack +30%; aegis.refund returns one of three consumed blades, aegis.future schedules 100 self shield. Shared bounded queue supports shield payloads. Values provisional. Spawn is a temporary generation card rather than the originally proposed temporary attack; shared spawn limit and hand capacity remain. No tests or compile; reward pool unchanged.
+
 ## V0.19 delayed generation and convergence (UNVERIFIED)
 - Shared bounded delayed queue supports resource payloads; generation.future schedules 3 blades next turn, capped by capacity and living owner. release.thermal spends up to 30 heat for +2 damage per degree; release.inverse uses missing blade capacity instead of consuming blades; release.relay arms next other AI immediate attack +30% once per turn. Thermal/inverse mutually exclusive with existing release transformations. Values provisional. Immediate attack relay excludes known non-immediate sandbox codes 13/16/17/18; remaining sandbox semantics need review. Dynamic bilingual names added. No tests or compile. Production reward availability not changed.
 

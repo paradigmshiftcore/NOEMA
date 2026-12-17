@@ -31,7 +31,8 @@ namespace NOEMA.Combat
     {
         internal readonly int Id, Code, Cost;
         internal int Heat, Extra, Repeat, Refund;
-        internal int GenerationMode, ReleaseMode;
+        internal int GenerationMode, ReleaseMode, SupportMode;
+        internal string SupportSource;
         internal string ReleaseSource;
         internal string GenerationSource;
         internal int ProceduralDamage, ProceduralShield, ProceduralResource;
@@ -413,8 +414,8 @@ namespace NOEMA.Combat
                 case 15: if(memory.Snapshot().Length==0) return "需要记忆"; break;
                 case 0: if(p.Resource>=p.ResourceMax) return "飞剑已满"; if(c.GenerationMode==5 && !delayedMechanisms.HasRoom)return "延迟队列已满"; break;
                 case 1: if(c.ReleaseMode==2?p.Resource>=p.ResourceMax:p.Resource==0) return c.ReleaseMode==2?"需要空余飞剑容量":"需要飞剑"; if(c.DelayBlades && !delayedMechanisms.HasRoom)return "延迟队列已满"; break;
-                case 2: if(p.Recursive) return "已生效"; break;
-                case 3: if(p.Resource<3) return "需要 3 剑"; break;
+                case 2: if(p.Recursive) return "已生效"; if(c.SupportMode==2 && !delayedMechanisms.HasRoom)return "延迟队列已满"; break;
+                case 3: if(p.Resource<3) return "需要 3 剑"; if(c.SupportMode==4 && !delayedMechanisms.HasRoom)return "延迟队列已满"; break;
                 case 5: if(p.Resource<2) return "需要 2 剑"; break;
                 case 7: if(p.Resource==0) return "需要冲击"; break;
                 case 9: if(p.Resource<50 || Array.TrueForAll(Team,t=>t.Hp==0 || t.Hp==t.MaxHp)) return "需损伤及 50 冲击"; break;
@@ -575,8 +576,16 @@ namespace NOEMA.Combat
                     p.Resource=(p.Recursive || c.RetainBlades)?p.Resource/2:0;
                     p.Recursive=false;
                     break;
-                case 2: p.Recursive=true; break;
-                case 3: p.Resource-=3; recipient.Shield+=150; break;
+                case 2:
+                    p.Recursive=true;
+                    if(c.SupportMode==1){p.Shield+=100;Record(root,actor,actor,"recursive-guard",c.SupportSource,100);}
+                    if(c.SupportMode==2){delayedMechanisms.AddResource(actor,Turn+1,2,c.SupportSource);Record(root,actor,actor,"resource-scheduled",c.SupportSource,2);}
+                    break;
+                case 3:
+                    p.Resource-=3;recipient.Shield+=150;
+                    if(c.SupportMode==3){p.Resource=Math.Min(p.ResourceMax,p.Resource+1);Record(root,actor,actor,"blade-refund",c.SupportSource,1);}
+                    if(c.SupportMode==4){delayedMechanisms.AddShield(actor,Turn+1,100,c.SupportSource);Record(root,actor,actor,"shield-scheduled",c.SupportSource,100);}
+                    break;
                 case 22: p.Programs.Install(c.ProgramMode);Record(root,actor,actor,"program-install",source,p.Programs.Layers);break;
                 case 4: p.Field=true; p.Generated=0; break;
                 case 5:
@@ -724,6 +733,7 @@ namespace NOEMA.Combat
             {
                 if(Enemy==0)break;
                 var owner=Team[payload.Owner];if(owner.Hp<=0)continue;
+                if(payload.Shield>0){owner.Shield+=payload.Shield;Record(start,payload.Owner,payload.Owner,"delayed-shield",payload.Source,payload.Shield);continue;}
                 if(payload.Resource>0)
                 {int gained=Math.Min(payload.Resource,Math.Max(0,owner.ResourceMax-owner.Resource));owner.Resource+=gained;Record(start,payload.Owner,payload.Owner,"delayed-resource",payload.Source,gained);continue;}
                 int actual=Math.Min(Enemy,payload.Damage);Enemy-=actual;owner.DamageDealt+=actual;

@@ -1,3 +1,6 @@
+## V0.18 mechanism-first direction (UNVERIFIED)
+- User prioritizes gameplay-changing MODs over numerical bonuses. Added opt-in blade retention, shield-to-impact and terminal 50% blade follow-up compilation. Retention does not stack with native Recursive; impact goes to caster and respects resource cap. Numeric-only production reward generation remains unchanged pending mechanism balance and acquisition policy. New values are provisional. No tests/compile.
+
 ## V0.18 reconstruction upgrade integration (UNVERIFIED)
 - Added journal-command procedural upgrade at reconstruction only, using existing DATA costs and validating complete inventory/mount budgets before debit. Instruction editor exposes upgrade availability. Hardened AI profile restore for null records, invalid ranks and duplicate procedural IDs across owners. No tests/compile; save reader version migration, special events, permanent materials and durable rewrite transactions remain pending. No new material prices or inheritance policy introduced. Gate unchanged.
 

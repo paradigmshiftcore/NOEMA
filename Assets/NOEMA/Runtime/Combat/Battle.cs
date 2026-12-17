@@ -37,12 +37,13 @@ namespace NOEMA.Combat
         internal string RelayAttackSource, RelayCoolSource;
         internal bool Temporary;
         internal InstructionProperties Properties;
+        internal BladeProgramMode ProgramMode;
         internal string DelaySource;
         internal string DiscardSource;
         internal string Effects="";
         internal readonly Dictionary<Mod,string> ModSources=new Dictionary<Mod,string>();
         internal string ModSource(Mod type)=>ModSources.TryGetValue(type,out var source)?source:"mod:"+type.ToString().ToLowerInvariant();
-        internal string Description=>(BladeShield?"消耗全部飞剑，每剑生成30自身护盾":DelayBlades?"消耗全部飞剑，下回合每剑造成45伤害":Info)+(Effects==""?"":"   "+Effects);
+        internal string Description=>Properties.Summary()+" · "+(Code==22?(ProgramMode==BladeProgramMode.Recursive?"每次建立1层剑域，最多3层，每层每回合2剑":ProgramMode==BladeProgramMode.Thermal?"每回合4剑并升温12":ProgramMode==BladeProgramMode.Guard?"每回合2剑，溢出每剑转35护盾":Info):BladeShield?"消耗全部飞剑，每剑生成30自身护盾":DelayBlades?"消耗全部飞剑，下回合每剑造成45伤害":Info)+(Effects==""?"":"   "+Effects);
         internal readonly string Name, Info;
         internal Card(int id,int code,bool boost,bool echo,bool cool,bool power)
         {
@@ -50,6 +51,7 @@ namespace NOEMA.Combat
             Id=id;
             Code=code;
             Properties=InstructionProperties.Native(code);
+            if(code==22){Name="永恒剑域";Cost=2;Heat=15;Info="每回合开始生成2把飞剑";return;}
             if(code>=19 && code<=21)
             {
                 Name=new[]{"反应堆启动","热能冲击","紧急排热"}[code-19];
@@ -93,6 +95,7 @@ namespace NOEMA.Combat
         internal bool Recursive, Field;
         internal int Limit=100, Dissipation=12, AttackBonus;
         internal readonly List<Card> Hand=new List<Card>(), Draw=new List<Card>(), Discard=new List<Card>(), Exhaust=new List<Card>();
+        internal readonly PersistentPrograms Programs=new PersistentPrograms();
         internal readonly CardZoneManager Zones=new CardZoneManager();
         internal readonly bool Rei;
         internal readonly FrameIdentity Frame;
@@ -162,7 +165,7 @@ namespace NOEMA.Combat
             Recursive=p.Recursive; Field=p.Field; Limit=p.Limit;
             Dissipation=p.Dissipation; AttackBonus=p.AttackBonus;
             Hand.AddRange(p.Hand);
-            Zones.CopyFrom(p.Zones);
+            Zones.CopyFrom(p.Zones);Programs.CopyFrom(p.Programs);
         }
 
         internal void Deal(IRandomSource rng,bool first)
@@ -375,8 +378,8 @@ namespace NOEMA.Combat
 
         internal int EnemyCount=>Enemy>0?1:0;
         internal const int EnemyTarget=2;
-        internal static bool Attack(Card c) => !c.BladeShield && NativeSkillTargets.For(c.Code)==NativeTarget.Enemy;
-        internal static bool Support(Card c) => NativeSkillTargets.For(c.Code)==NativeTarget.Ally;
+        internal static bool Attack(Card c) => c.Code!=22 && !c.BladeShield && NativeSkillTargets.For(c.Code)==NativeTarget.Enemy;
+        internal static bool Support(Card c) => c.Code!=22 && NativeSkillTargets.For(c.Code)==NativeTarget.Ally;
 
         internal bool Accepts(Card c,int target)
         {
@@ -385,6 +388,7 @@ namespace NOEMA.Combat
         internal bool Accepts(Card c,int target,int owner)
         {
             if(owner<0 || owner>=Team.Length || c==null || !Team[owner].Hand.Contains(c) || Team[owner].Hp<=0) return false;
+            if(c.Code==22)return target==owner;
             if(Attack(c)) return target==EnemyTarget;
             if(target<0 || target>=Team.Length || Team[target].Hp<=0) return false;
             if(c.Code==9 && Team[target].Hp>=Team[target].MaxHp) return false;
@@ -401,6 +405,7 @@ namespace NOEMA.Combat
             if(Energy<c.Cost) return "电量不足";
             switch(c.Code)
             {
+                case 22: if(!p.Rei || !p.Programs.CanInstall(c.ProgramMode))return "剑域已达上限";break;
                 case 14: if(lastAllyDamage==null || memory.Snapshot().Length>=4) return "无可读取记忆或缓存已满"; break;
                 case 15: if(memory.Snapshot().Length==0) return "需要记忆"; break;
                 case 0: if(p.Resource>=p.ResourceMax) return "飞剑已满"; break;
@@ -554,6 +559,7 @@ namespace NOEMA.Combat
                     break;
                 case 2: p.Recursive=true; break;
                 case 3: p.Resource-=3; recipient.Shield+=150; break;
+                case 22: p.Programs.Install(c.ProgramMode);Record(root,actor,actor,"program-install",source,p.Programs.Layers);break;
                 case 4: p.Field=true; p.Generated=0; break;
                 case 5:
                     p.Resource-=2;
@@ -668,6 +674,7 @@ namespace NOEMA.Combat
                 p.Field=false;
                 p.Heat=Math.Max(0,p.Heat-(wasLocked?30:p.Dissipation));
                 p.Deal(rng,false);
+                if(p.Programs.Layers>0 && p.Hp>0){int beforeHeat=p.Heat,beforeShield=p.Shield;int generated=p.Programs.Tick(p,Turn);Record(start,i,i,"program-resource","program:blade-field",generated);if(p.Heat!=beforeHeat)Record(start,i,i,"program-heat","program:blade-field",p.Heat-beforeHeat);if(p.Shield!=beforeShield)Record(start,i,i,"program-shield","program:blade-field",p.Shield-beforeShield);}
                 if(oldShield!=0) Record(start,i,i,"shield-reset","turn",-oldShield);
                 if(oldRefunds!=0) Record(start,i,i,"refund-reset","turn",-oldRefunds);
                 if(wasField) Record(start,i,i,"field-expired","turn",0);

@@ -37,7 +37,7 @@ namespace NOEMA.Dive
         {
             var a=cmd.Split('/');
             if(a.Length==4 && a[2]=="sync" && Record.version==3 && Fight==null && Offers.Count==0 &&
-               (Preparing || At(Kind.Rebuild) || At(Kind.Restore)) && int.TryParse(a[1],out int slot) && slot>=0 && slot<Builds.Length)
+               (Preparing || At(Kind.Rebuild) || At(Kind.Repair)) && int.TryParse(a[1],out int slot) && slot>=0 && slot<Builds.Length)
             {
                 try
                 {

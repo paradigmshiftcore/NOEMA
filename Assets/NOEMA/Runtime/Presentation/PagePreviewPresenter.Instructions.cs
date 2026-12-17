@@ -17,6 +17,11 @@ namespace NOEMA.Presentation
             var mods=root.Q<VisualElement>("compatible-mods");
             if(expedition==null || !expedition.Modern || pilots==null || cards==null || preview==null || mods==null)
             { SetLabel(root,content,"command-status","暂无配置，请先进入出战整备"); return; }
+            if(active!=null && active.Record.version==3)
+            {
+                BindPermanentDiveDeck(root,content,cards,pilots,preview,mods);
+                return;
+            }
             bool edit=active!=null && (session.GameplayPage=="Workshop" || session.GameplayPage=="Reconstruction");
             Chip selected=null;
             void Execute(string action,int value)
@@ -72,6 +77,38 @@ namespace NOEMA.Presentation
                 Add(preview,"打开单卡改造 / MOD 插槽",()=>{if(!router.Busy)router.Open("InstructionDetail");});
                 mods.Add(new Label("随机 MOD 搭载请进入单卡改造页面"));
                 if(!edit)preview.Add(new Label("出战整备或重构时可编辑"));
+            }
+            Refresh();
+        }
+        void BindPermanentDiveDeck(VisualElement root,VisualElement content,VisualElement cards,VisualElement pilots,VisualElement preview,VisualElement mods)
+        {
+            var active=session.ActiveExpedition;
+            void Refresh()
+            {
+                cards.Clear();pilots.Clear();preview.Clear();mods.Clear();
+                cards.AddToClassList("preset-card-grid");
+                foreach(var slot in active.Record.deployment.slots)
+                {
+                    int target=slot.legacySlot;
+                    Add(pilots,slot.aiId,()=>{instructionOwner=target;Refresh();});
+                }
+                var binding=active.Record.deployment.slots.First(s=>s.legacySlot==instructionOwner);
+                var profile=profileManager.Snapshot();
+                var preset=profile?.presets.Find(p=>p.id==binding.presetId);
+                if(preset==null)return;
+                var baseline=NOEMA.Dive.PresetCompiler.Baseline(profile,preset);
+                var state=NOEMA.Dive.PresetCompiler.State(profile,preset,baseline);
+                var deck=ProceduralLoadout.CompileDeck(baseline,state,out var reason,true);
+                SetLabel(root,content,"budget",preset.name+" · 永久构筑");
+                if(deck==null){preview.Add(new Label(reason));return;}
+                foreach(var card in deck)
+                {
+                    int id=card.Id;
+                    var b=new Button(()=>{instructionCard=id;router.Open("InstructionDetail");});
+                    b.AddToClassList("deployment-deck-card");
+                    b.Add(InstructionCardView.Create(card,binding.aiId,false,state.mounts.Count(m=>m.cardId==id)));cards.Add(b);
+                }
+                preview.Add(new Label("选择卡牌修改永久构筑"));
             }
             Refresh();
         }

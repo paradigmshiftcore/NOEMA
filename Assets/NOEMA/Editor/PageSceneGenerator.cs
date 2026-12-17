@@ -43,7 +43,37 @@ namespace NOEMA.Editor
                         File.WriteAllText(layoutPath,"<ui:UXML xmlns:ui=\"UnityEngine.UIElements\"><ui:VisualElement name=\"page-root\" style=\"flex-grow: 1; padding: 32px;\"><ui:Label name=\"page-title\" text=\""+page+"\" style=\"font-size: 32px;\"/><Style src=\"PageTheme.uss\"/><ui:VisualElement name=\"navigation\"/><ui:ScrollView name=\"content\" style=\"flex-grow: 1;\"/></ui:VisualElement></ui:UXML>");
                         AssetDatabase.ImportAsset(layoutPath);
                     }
-                    if(File.Exists(scenePath)) continue;
+                    if(File.Exists(scenePath))
+                    {
+                        var existing=EditorSceneManager.OpenScene(scenePath,OpenSceneMode.Single);
+                        bool changed=false;
+                        foreach(var obj in existing.GetRootGameObjects())
+                            foreach(var docExisting in obj.GetComponentsInChildren<UIDocument>(true))
+                            {
+                                if(docExisting.panelSettings==null)
+                                {
+                                    docExisting.panelSettings=settings;
+                                    EditorUtility.SetDirty(docExisting);
+                                    changed=true;
+                                }
+                                if(docExisting.visualTreeAsset==null)
+                                {
+                                    var asset=AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(layoutPath);
+                                    if(asset!=null)
+                                    {
+                                        docExisting.visualTreeAsset=asset;
+                                        EditorUtility.SetDirty(docExisting);
+                                        changed=true;
+                                    }
+                                }
+                            }
+                        if(changed)
+                        {
+                            EditorSceneManager.MarkSceneDirty(existing);
+                            EditorSceneManager.SaveScene(existing);
+                        }
+                        continue;
+                    }
                     var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
                     var root=new GameObject("Page Layout");
                     var doc=root.AddComponent<UIDocument>();

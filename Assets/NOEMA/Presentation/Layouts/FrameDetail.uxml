@@ -1,1 +1,35 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements"><Style src="PageTheme.uss"/><ui:VisualElement name="page-root"><ui:Label name="page-title" text="Frame 详情" class="title"/><ui:VisualElement name="navigation" class="nav"><ui:Button name="back" text="返回"/><ui:Button name="home" text="首页"/><ui:Button name="legacy" text="原版游戏"/></ui:VisualElement><ui:ScrollView name="content"><ui:Label name="detail-title" class="title"/><ui:Label name="detail-body" class="detail"/></ui:ScrollView></ui:VisualElement></ui:UXML>
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="PageTheme.uss"/>
+    <ui:VisualElement name="page-root">
+        <ui:VisualElement class="nav">
+            <ui:Button name="back" text="返回"/>
+            <ui:Label name="page-title" text="机体管理" class="title"/>
+            <ui:Button name="home" text="首页"/>
+            <ui:Button name="legacy" text="原版游戏"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="content" class="frame-shell">
+            <ui:VisualElement name="frame-tabs" class="frame-sidebar">
+                <ui:Button name="tab-frame" text="机体" class="frame-tab"/>
+                <ui:Button name="tab-ai" text="AI 意识" class="frame-tab"/>
+                <ui:Button name="tab-cards" text="卡牌" class="frame-tab"/>
+                <ui:Button name="tab-mods" text="MOD" class="frame-tab"/>
+                <ui:Button name="tab-build" text="构筑" class="frame-tab"/>
+                <ui:Button name="tab-archive" text="档案" class="frame-tab"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="frame-tab-content" class="frame-tab-content">
+                <ui:ScrollView name="pane-frame" class="frame-pane">
+                    <ui:VisualElement class="editor-columns">
+                        <ui:VisualElement name="frame-art" class="panel art-slot"><ui:Label text="FRAME / 机体立绘"/></ui:VisualElement>
+                        <ui:VisualElement class="panel"><ui:Label name="detail-title" class="title"/><ui:Label name="detail-body" class="detail"/><ui:Label name="frame-stats" class="detail"/></ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:ScrollView>
+                <ui:ScrollView name="pane-ai" class="frame-pane" style="display: none;"><ui:Label text="AI 意识" class="title"/><ui:VisualElement name="frame-bindings" class="panel"/></ui:ScrollView>
+                <ui:ScrollView name="pane-cards" class="frame-pane" style="display: none;"><ui:Label text="全部指令卡牌" class="title"/><ui:VisualElement name="frame-cards" class="tiles"/></ui:ScrollView>
+                <ui:ScrollView name="pane-mods" class="frame-pane" style="display: none;"><ui:Label text="MOD 管理" class="title"/><ui:VisualElement name="frame-mods"/></ui:ScrollView>
+                <ui:ScrollView name="pane-build" class="frame-pane" style="display: none;"><ui:Label text="当前构筑" class="title"/><ui:VisualElement name="frame-build"/></ui:ScrollView>
+                <ui:ScrollView name="pane-archive" class="frame-pane" style="display: none;"><ui:Label text="机体档案" class="title"/><ui:Label name="frame-archive" class="detail"/></ui:ScrollView>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:ScrollView name="frame-selector" mode="Horizontal" class="frame-selector"/>
+    </ui:VisualElement>
+</ui:UXML>

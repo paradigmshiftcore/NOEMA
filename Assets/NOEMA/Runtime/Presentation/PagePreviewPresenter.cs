@@ -561,7 +561,7 @@ namespace NOEMA.Presentation
                     if(baseline==null){saveStatus.text="机体尚未开放";use.SetEnabled(false);return;}
                     var state=PresetCompiler.State(profile,preset,baseline);
                     var cards=ProceduralLoadout.CompileDeck(baseline,state,out var error,true);
-                    saveStatus.text=error==""?"构筑有效 · 战斗接入尚未完成":error;
+                    saveStatus.text=error==""?"构筑存档":error;
                     use.SetEnabled(cards!=null && !Locked());
                     if(cards==null)return;
                     deckHost.Add(new Label(preset.name));
@@ -689,7 +689,10 @@ namespace NOEMA.Presentation
             {
                 if(router.Busy) return;
                 session.ConfigureDive(pilot,branch,seed);
-                if(session.StartFromPage(confirmed)) OpenGameplayPreview();
+                if(!profileManager.CaptureDeployment(out var deployment))
+                {SetLabel(root,content,"session-status",profileManager.Error);return;}
+                if(session.StartFromPage(confirmed,deployment)) OpenGameplayPreview();
+                else SetLabel(root,content,"session-status","无法开始深潜，请确认存档可写入");
             }
             Wire(root,content,"pilot-rei","白夜",()=>{pilot=0;Refresh();});
             Wire(root,content,"pilot-aegis","艾吉斯",()=>{pilot=1;Refresh();});

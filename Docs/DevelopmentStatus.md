@@ -1,3 +1,6 @@
+## V0.18 resource-loop mechanisms (UNVERIFIED)
+- Added blade.recovery and impact.retain catalog definitions, compiler compatibility, and native execution. Actual consumed blades drive refund, using existing refund policy; impact retention is terminal. Mechanism labels no longer append an ambiguous numeric 1. Production rewards remain numeric-only; acquisition, trigger pipeline, save migration and balance remain pending. No tests/compile.
+
 ## V0.18 mechanism-first direction (UNVERIFIED)
 - User prioritizes gameplay-changing MODs over numerical bonuses. Added opt-in blade retention, shield-to-impact and terminal 50% blade follow-up compilation. Retention does not stack with native Recursive; impact goes to caster and respects resource cap. Numeric-only production reward generation remains unchanged pending mechanism balance and acquisition policy. New values are provisional. No tests/compile.
 

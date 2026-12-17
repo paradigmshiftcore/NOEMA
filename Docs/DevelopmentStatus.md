@@ -1,3 +1,6 @@
+## V0.19 procedural instance detail routing (UNVERIFIED)
+- Archive and instruction editor link to independent MODDetail using stable instance ID and owner index. Detail resolves latest snapshot and links enhancement/evolution/recompilation/salvage. Operation previews use selected instance, including actual level, maturity and detached rewrite simulation; no real charges or persistent mutation. Legacy selection clears procedural selection. Active-session back navigation and actual scene generation remain pending. No tests or compile.
+
 ## V0.19 reward page integration (UNVERIFIED)
 - Modern independent Rewards page defaults to procedural offers, retains legacy fallback, resets selection when switching, guards null offers and validates recipient before displaying confirmation. Existing command and deterministic generation paths unchanged; mechanism preference still depends on expedition opt-in. Instruction detail improves wrapping and action labels. No tests, compile or scene generation.
 

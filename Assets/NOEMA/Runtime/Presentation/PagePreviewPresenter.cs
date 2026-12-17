@@ -119,6 +119,7 @@ namespace NOEMA.Presentation
                 case "Report":
                 case "BossGate":
                     content.Add(new Label("布局预览：当前玩法仍由原版游戏执行。"));
+                    SetLabel(root,content,"active-phase","当前实际阶段："+session.GameplayPage);
                     Wire(root,content,"legacy-action","返回现有游戏",legacy);
                     if(layout.PageId=="DiveMap") SetLabel(root,content,"depth-status",saved==null?"尚无深潜记录":"存档深度："+saved.Depth+" / 最深："+saved.BestDepth);
                     break;
@@ -129,6 +130,10 @@ namespace NOEMA.Presentation
                     break;
                 default: content.Add(new Label("布局预览：正式功能尚未迁移")); break;
             }
+        }
+        void OpenGameplayPreview()
+        {
+            if(!router.Open(session.GameplayPage)) legacy();
         }
         void BindSetup(VisualElement root,VisualElement content)
         {
@@ -149,14 +154,14 @@ namespace NOEMA.Presentation
             {
                 if(router.Busy) return;
                 session.ConfigureDive(pilot,branch,seed);
-                if(session.StartFromPage(confirmed)) legacy();
+                if(session.StartFromPage(confirmed)) OpenGameplayPreview();
             }
             Wire(root,content,"pilot-rei","白夜",()=>{pilot=0;Refresh();});
             Wire(root,content,"pilot-aegis","艾吉斯",()=>{pilot=1;Refresh();});
             Wire(root,content,"fixed-route","固定路线",()=>{branch=false;Refresh();});
             Wire(root,content,"branch-route","种子分支",()=>{branch=true;Refresh();});
             Wire(root,content,"next-seed","更换种子",()=>{seed=unchecked(seed+1);Refresh();});
-            Wire(root,content,"resume-dive","继续深潜",()=>{if(!router.Busy && session.ResumeFromPage()) legacy();});
+            Wire(root,content,"resume-dive","继续深潜",()=>{if(!router.Busy && session.ResumeFromPage()) OpenGameplayPreview();});
             root.Q<Button>("resume-dive")?.SetEnabled(session.SavedExpedition!=null);
             Wire(root,content,"new-dive","新深潜",()=>{
                 if(!session.HasUnfinishedDive) Start(false);

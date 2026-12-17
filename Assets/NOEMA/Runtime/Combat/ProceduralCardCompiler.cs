@@ -5,7 +5,7 @@ namespace NOEMA.Combat
     // Explicit opt-in only. Never attaches effects to copied cards.
     internal static class ProceduralCardCompiler
     {
-        internal static Card Compile(Card native,string owner,IEnumerable<ProceduralModInstance> mods,out string error)
+        internal static Card Compile(Card native,string owner,IEnumerable<ProceduralModInstance> mods,out string error,int powerLimit=36)
         {
             error="不兼容的原生指令";
             if(native==null || native.Id<0 || native.Id>=8 || mods==null || string.IsNullOrEmpty(owner))return null;
@@ -15,7 +15,7 @@ namespace NOEMA.Combat
             {
                 error="实例、归属或搭载数量无效";
                 if(ProceduralModValidator.Validate(m)!="" || m.ownerId!=owner || !seen.Add(m.id) || ++count>2)return null;
-                if(m.watts>36-watts){error="预览功耗超过36 W";return null;}watts+=m.watts;
+                if(m.watts>powerLimit-watts){error="功耗超限";return null;}watts+=m.watts;
                 foreach(var effect in ProceduralEffectPlan.Compile(m))
                 {
                     error="尚未支持或不兼容的能力："+effect.Id;
@@ -23,7 +23,7 @@ namespace NOEMA.Combat
                     {
                         case "damage.percent":if(!Battle.Attack(card) || card.Code==13 || card.Code==16 || card.Code==17 || card.Code==18)return null;card.ProceduralDamage=Math.Min(30,card.ProceduralDamage+effect.Value);break;
                         case "shield.percent":if(card.Code!=3 && card.Code!=6)return null;card.ProceduralShield=Math.Min(30,card.ProceduralShield+effect.Value);break;
-                        case "heat.reduce":if(card.Heat<=0)return null;card.Heat=Math.Max(0,card.Heat-effect.Value);break;
+                        case "heat.reduce":if(native.Heat<=0)return null;card.Heat=Math.Max(0,card.Heat-effect.Value);break;
                         case "resource.extra":if(card.Code!=0 && card.Code!=8)return null;card.ProceduralResource=Math.Min(2,card.ProceduralResource+effect.Value);break;
                         default:return null;
                     }

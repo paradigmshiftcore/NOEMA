@@ -104,6 +104,8 @@ namespace NOEMA.Combat
         internal int MaxHp=1000,ResourceMax;
         internal int Hp, Heat=35, Shield, Resource, LockedUntil, Refunds, Generated;
         internal bool Recursive, Field;
+        internal int ActiveFieldMode, FieldActual;
+        internal string ActiveFieldSource;
         internal int Limit=100, Dissipation=12, AttackBonus;
         internal readonly List<Card> Hand=new List<Card>(), Draw=new List<Card>(), Discard=new List<Card>(), Exhaust=new List<Card>();
         internal readonly TimedProgram Timed=new TimedProgram();
@@ -175,7 +177,7 @@ namespace NOEMA.Combat
             Rei=p.Rei; Frame=p.Frame; MaxHp=p.MaxHp; ResourceMax=p.ResourceMax;
             Hp=p.Hp; Heat=p.Heat; Shield=p.Shield; Resource=p.Resource;
             LockedUntil=p.LockedUntil; Refunds=p.Refunds; Generated=p.Generated;
-            Recursive=p.Recursive; Field=p.Field; Limit=p.Limit;
+            Recursive=p.Recursive; Field=p.Field; ActiveFieldMode=p.ActiveFieldMode; FieldActual=p.FieldActual; ActiveFieldSource=p.ActiveFieldSource; Limit=p.Limit;
             Dissipation=p.Dissipation; AttackBonus=p.AttackBonus;
             Hand.AddRange(p.Hand);
             Zones.CopyFrom(p.Zones);Programs.CopyFrom(p.Programs);ShieldEvents.CopyFrom(p.ShieldEvents);Timed.CopyFrom(p.Timed);
@@ -480,6 +482,7 @@ namespace NOEMA.Combat
             },null);
             int requestedRefund=c.Refund;
             string refundSource=c.ModSource(Mod.Power);
+            if(c.Code==0 && p.Field && p.ActiveFieldMode==5 && p.FieldActual>=6 && mechanismTriggers.TryFire(Turn,actor,"infinite.energy")){requestedRefund++;refundSource=p.ActiveFieldSource;}
             if(c.UtilityMode==8 && oldResource-p.Resource>=100 && mechanismTriggers.TryFire(Turn,actor,"counter.energy")){requestedRefund++;refundSource=c.UtilitySource;}
             if(c.UtilityMode==3 && mechanismTriggers.TryFire(Turn,actor,"recovery.energy")){requestedRefund++;refundSource=c.UtilitySource;}
             if(c.Code==0 && c.GenerationMode==4 && p.Resource-oldResource>=3 && mechanismTriggers.TryFire(Turn,actor,"generation.energy"))
@@ -545,9 +548,11 @@ namespace NOEMA.Combat
                 case 0:
                     int beforeGeneration=p.Resource;
                     int count=3+c.Extra+(c.GenerationMode==1?1:c.GenerationMode==2?3:0);
-                    int extra=p.Field?(p.Generated+count)/3-p.Generated/3:0;
+                    int divisor=p.ActiveFieldMode==3?2:3;
+                    int extra=p.Field?((p.Generated+count)/divisor-p.Generated/divisor)*(p.ActiveFieldMode==4?2:1):0;
                     p.Generated+=count;
                     p.Resource=Math.Min(p.ResourceMax,p.Resource+count+extra);
+                    if(p.Field)p.FieldActual+=p.Resource-beforeGeneration;
                     if(c.GenerationMode==5)
                     {delayedMechanisms.AddResource(actor,Turn+1,3,c.GenerationSource);Record(root,actor,actor,"resource-scheduled",c.GenerationSource,3);}
                     if(c.GenerationMode==3)
@@ -604,7 +609,7 @@ namespace NOEMA.Combat
                     break;
                 case 22: p.Programs.Install(c.ProgramMode);Record(root,actor,actor,"program-install",source,p.Programs.Layers);break;
                 case 4:
-                    p.Field=true;p.Generated=0;
+                    p.Field=true;p.Generated=0;p.FieldActual=0;p.ActiveFieldMode=c.FieldMode;p.ActiveFieldSource=c.FieldSource;
                     if(c.FieldMode==1){p.Shield+=100;Record(root,actor,actor,"field-shield",c.FieldSource,100);}
                     if(c.FieldMode==2){delayedMechanisms.AddResource(actor,Turn+1,3,c.FieldSource);Record(root,actor,actor,"resource-scheduled",c.FieldSource,3);}
                     break;
@@ -750,7 +755,12 @@ namespace NOEMA.Combat
                 int carried=p.Hp>0?p.ShieldEvents.Carry(oldShield):0;
                 p.Shield=carried;p.Generated=p.Refunds=0;
                 p.ShieldEvents.Clear();
-                p.Field=false;
+                if(wasField && p.ActiveFieldMode==6 && p.Hp>0)
+                {
+                    int gain=Math.Min(Math.Min(3,oldCards.Length),Math.Max(0,p.ResourceMax-p.Resource));
+                    p.Resource+=gain;Record(start,i,i,"field-discard",p.ActiveFieldSource,gain);
+                }
+                p.Field=false;p.ActiveFieldMode=0;p.FieldActual=0;p.ActiveFieldSource=null;
                 p.Heat=Math.Max(0,p.Heat-(wasLocked?30:p.Dissipation));
                 p.Deal(rng,false);
                 if(p.Hp>0)

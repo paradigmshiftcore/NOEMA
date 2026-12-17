@@ -14,6 +14,12 @@ namespace NOEMA.Combat
     internal static class ProceduralAbilityCatalog
     {
         static readonly ProceduralAbility[] Definitions={
+            new ProceduralAbility("aegis.spawn","GENESIS","创生护体：生成临时防御协议，每回合一次",40,1,true),
+            new ProceduralAbility("recovery.spawn","GENESIS","创生回收：生成临时紧急散热，每回合一次",40,1,true),
+            new ProceduralAbility("strike.spawn","GENESIS","创生重击：生成临时重装打击，每回合一次",40,1,true),
+            new ProceduralAbility("repair.spawn","GENESIS","创生重构：生成临时装甲重构，每回合一次",40,1,true),
+            new ProceduralAbility("defense.spawn","GENESIS","创生防御：生成临时防御协议，每回合一次",40,1,true),
+            new ProceduralAbility("impact.spawn","GENESIS","创生解析：生成临时冲击解析，每回合一次",40,1,true),
             new ProceduralAbility("strike.guard","BASTION","盾击：消耗最多100自身护盾，等量增加伤害",35,1,true),
             new ProceduralAbility("strike.future","CHRONOS","时序重击：下回合额外造成40伤害",35,1,true),
             new ProceduralAbility("strike.relay","NEXUS","共鸣重击：下一张其他AI即时攻击增伤30%",35,1,true),

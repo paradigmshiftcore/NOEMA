@@ -9,6 +9,12 @@ namespace NOEMA.Dive
         internal ProceduralModInstance ProceduralOffer(int index)
         {
             if(!Modern || index<0 || index>=Offers.Count)return null;
+            if(Builds[0].EternalField)
+            {
+                var cards=new List<Card>();
+                foreach(var build in Builds)for(int id=0;id<build.Native.Length;id++)if(!build.Removed(id))cards.Add(build.NativeCard(id));
+                return ProceduralReward.CompatibleOffer(Record.id,Depth*3+index,Record.seed,cards);
+            }
             return ProceduralReward.Offer(Record.id,Depth*3+index,Record.seed);
         }
         internal ProceduralLoadoutSnapshot ProceduralInventory(int owner)
@@ -29,6 +35,12 @@ namespace NOEMA.Dive
                 procedural[owner]=next;Offers.Clear();return true;
             }
             if(!(Preparing || At(Kind.Rebuild)) || Fight!=null || Offers.Count!=0)return false;
+            if(a[2]=="field")
+            {
+                if(!Preparing || owner!=0 || (index!=0 && index!=1) || procedural[owner].mounts.Length!=0)return false;
+                bool changed=Builds[owner].SelectEternalField(index==1);
+                Message=changed?"原生剑域配置已更新":"请先卸载剑域上的MOD";return changed;
+            }
             if(a[2]=="upgrade")return UpgradeProcedural(owner,index);
             if(a[2]!="off" && !int.TryParse(a[2],out _))return false;
             int card=a[2]=="off"?-1:int.Parse(a[2]);

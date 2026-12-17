@@ -60,6 +60,8 @@ namespace NOEMA.Presentation
                     var group=new VisualElement();group.AddToClassList("hand");
                     group.Add(new Label(battle.Team[owner].Frame.Id));
                     group.Add(new Label("常驻程序："+battle.Team[owner].Programs.Summary));
+                    group.Add(new Label("持续程序："+battle.Team[owner].Timed.Summary));
+                    group.Add(new Label("护盾响应："+battle.Team[owner].ShieldEvents.Kind));
                     hand.Add(group);
                     foreach(var card in battle.Team[owner].Hand)
                     {

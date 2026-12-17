@@ -6,8 +6,9 @@ namespace NOEMA.Combat
     {
         internal readonly string Id, Family, Label;
         internal readonly int UnitCost, UnitValue;
-        internal ProceduralAbility(string id,string family,string label,int cost,int value)
-        {Id=id;Family=family;Label=label;UnitCost=cost;UnitValue=value;}
+        internal readonly bool Mechanism;
+        internal ProceduralAbility(string id,string family,string label,int cost,int value,bool mechanism=false)
+        {Id=id;Family=family;Label=label;UnitCost=cost;UnitValue=value;Mechanism=mechanism;}
     }
     internal static class ProceduralAbilityCatalog
     {
@@ -15,11 +16,16 @@ namespace NOEMA.Combat
             new ProceduralAbility("damage.percent","OVERDRIVE","伤害增幅",10,10),
             new ProceduralAbility("heat.reduce","ECO","温升降低",8,2),
             new ProceduralAbility("shield.percent","BASTION","护盾增幅",10,10),
-            new ProceduralAbility("resource.extra","GENESIS","原生资源增幅",12,1)
+            new ProceduralAbility("resource.extra","GENESIS","原生资源增幅",12,1),
+            new ProceduralAbility("repeat.partial","RECURSION","部分追加执行",40,1,true),
+            new ProceduralAbility("delay.execute","CHRONOS","延迟执行",25,1,true),
+            new ProceduralAbility("copy.native","GLITCH","原生镜像",45,1,true),
+            new ProceduralAbility("ally.feedback","NEXUS","队友反馈",25,1,true),
+            new ProceduralAbility("energy.refund","ECO","能源返还",35,1,true)
         };
         internal static ProceduralAbility[] All()=> (ProceduralAbility[])Definitions.Clone();
         internal static ProceduralAbility Find(string id)=>Array.Find(Definitions,d=>d.Id==id);
-        internal static int Value(ProceduralAbility d,int tier)=>Math.Max(1,(d.UnitValue*tier+4)/5);
-        internal static int Cost(ProceduralAbility d,int tier)=>Math.Max(1,(d.UnitCost*tier+4)/5);
+        internal static int Value(ProceduralAbility d,int tier)=>d.Mechanism?d.UnitValue:Math.Max(1,(d.UnitValue*tier+4)/5);
+        internal static int Cost(ProceduralAbility d,int tier)=>d.Mechanism?d.UnitCost:Math.Max(1,(d.UnitCost*tier+4)/5);
     }
 }

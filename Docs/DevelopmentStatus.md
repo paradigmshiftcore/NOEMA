@@ -1,3 +1,6 @@
+## V0.19 advanced strike and recursion (UNVERIFIED)
+- Five new definitions: strike.guard/future/relay, recovery.thermal, recursive.permanent. Permanent recursion is per pilot, once per turn on ordinary blade release, no stacking with half-retention; special release branches bypass it. Shield spending is not enemy absorption. Delayed strike uses bounded queue. Thermal recovery targeting/attack classification still needs integration review; reward entry unchanged. Values provisional; no tests or compile.
+
 ## V0.19 infinite field family completion (UNVERIFIED)
 - Added recursive, thermal, energy and discard variants for code 4. Field state copied and reset per turn; energy uses actual native generation and existing refund cap; discard uses actual discarded hand count. Eight family directions now defined for code 4. Values provisional; no tests or compile. Production reward entry unchanged; generator already filters compatible cores. Full primary rewrite exclusivity remains pending.
 

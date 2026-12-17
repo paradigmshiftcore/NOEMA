@@ -1,3 +1,6 @@
+## V0.19 shared instruction presentation (UNVERIFIED)
+- Added reusable UI Toolkit card view with compiled names, signed heat, properties and description; wired deck preview and simultaneous battle hands. Slot count currently reflects procedural mounts only; artwork, full bilingual variant names, independent detail scene and final layout remain pending. No tests or compilation.
+
 ## V0.19 opt-in playable field configuration (UNVERIFIED)
 - Preparation command procedural/0/field/1 replaces native slot 5 with code 22; /0 restores code 4. Requires no procedural mounts and no legacy slot-5 mount. Command journal preserves explicit selection; default deck unchanged. Opt-in rewards generate against available native cards with rolled-rarity compatibility, not guaranteed recipient capacity or a field-specific drop. Workshop page exposes selection. No tests/compile; replay and full gameplay not verified. Existing reward UI remains alternate mode.
 

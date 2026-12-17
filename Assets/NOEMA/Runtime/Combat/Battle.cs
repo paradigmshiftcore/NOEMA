@@ -35,6 +35,8 @@ namespace NOEMA.Combat
         internal string UtilitySource;
         internal ShieldResponseKind ShieldMode;
         internal string ShieldSource;
+        internal TimedProgramKind TimedMode;
+        internal string TimedSource;
         internal string SupportSource;
         internal string ReleaseSource;
         internal string GenerationSource;
@@ -102,6 +104,7 @@ namespace NOEMA.Combat
         internal bool Recursive, Field;
         internal int Limit=100, Dissipation=12, AttackBonus;
         internal readonly List<Card> Hand=new List<Card>(), Draw=new List<Card>(), Discard=new List<Card>(), Exhaust=new List<Card>();
+        internal readonly TimedProgram Timed=new TimedProgram();
         internal readonly ShieldResponse ShieldEvents=new ShieldResponse();
         internal readonly PersistentPrograms Programs=new PersistentPrograms();
         internal readonly CardZoneManager Zones=new CardZoneManager();
@@ -173,7 +176,7 @@ namespace NOEMA.Combat
             Recursive=p.Recursive; Field=p.Field; Limit=p.Limit;
             Dissipation=p.Dissipation; AttackBonus=p.AttackBonus;
             Hand.AddRange(p.Hand);
-            Zones.CopyFrom(p.Zones);Programs.CopyFrom(p.Programs);ShieldEvents.CopyFrom(p.ShieldEvents);
+            Zones.CopyFrom(p.Zones);Programs.CopyFrom(p.Programs);ShieldEvents.CopyFrom(p.ShieldEvents);Timed.CopyFrom(p.Timed);
         }
 
         internal void Deal(IRandomSource rng,bool first)
@@ -462,6 +465,7 @@ namespace NOEMA.Combat
             // Relay shield is separate from the native shield multiplier.
             oldShield=recipient?.Shield??0;
             p.CardsPlayed++;
+            if(c.TimedMode!=TimedProgramKind.None){p.Timed.Arm(c.TimedMode,c.TimedSource);Record(root,actor,actor,"timed-program",c.TimedSource,2);}
             for(int i=0;i<Team.Length;i++)if(i!=actor){int gain=Team[i].Programs.OnEvent(Team[i],BladeProgramMode.Ally,1);if(gain>0)Record(root,i,i,"program-ally","program:blade-field",gain);}
             Energy-=c.Cost;
             p.Hand.Remove(c);
@@ -743,6 +747,21 @@ namespace NOEMA.Combat
                 p.Field=false;
                 p.Heat=Math.Max(0,p.Heat-(wasLocked?30:p.Dissipation));
                 p.Deal(rng,false);
+                if(p.Hp>0 && p.Timed.Remaining>0)
+                {
+                    int amount=0;
+                    switch(p.Timed.Kind)
+                    {
+                        case TimedProgramKind.Recursion:p.Recursive=true;amount=1;break;
+                        case TimedProgramKind.DiscardBlades:
+                            if(oldCards.Length>0){amount=Math.Min(2,p.ResourceMax-p.Resource);p.Resource+=amount;}break;
+                        case TimedProgramKind.Repair:amount=Math.Min(50,p.MaxHp-p.Hp);p.Hp+=amount;break;
+                        case TimedProgramKind.Cooling:amount=Math.Min(10,p.Heat);p.Heat-=amount;break;
+                        case TimedProgramKind.Impact:amount=Math.Min(50,p.ResourceMax-p.Resource);p.Resource+=amount;break;
+                    }
+                    Record(start,i,i,"timed-"+p.Timed.Kind,p.Timed.Source,amount);
+                    p.Timed.Advance();
+                }
                 if(p.Programs.Layers>0 && p.Hp>0){int beforeHeat=p.Heat,beforeShield=p.Shield;int generated=p.Programs.Tick(p,Turn);Record(start,i,i,"program-resource","program:blade-field",generated);if(p.Heat!=beforeHeat)Record(start,i,i,"program-heat","program:blade-field",p.Heat-beforeHeat);if(p.Shield!=beforeShield)Record(start,i,i,"program-shield","program:blade-field",p.Shield-beforeShield);}
                 if(p.Hp>0 && p.Programs.Layers>0)
                 {

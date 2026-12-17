@@ -1,3 +1,7 @@
+## V0.18 procedural MOD foundation (UNVERIFIED)
+- Approved GDD chapter 18 and technical plan chapter 11. Isolated ProceduralModRules implements rarity weights, quality weights, slot/budget checks, upgrade and rewrite costs. No changes to legacy Chip, combat, reward RNG or save schema.
+- Four authored UXML layouts and scene generator entries; research and MOD detail open read-only rule previews. Existing instances have no assigned rarity; no actual edit, salvage, materials, event or persistent transaction. Scene generation/registration local; new asset metadata pending. No compilation/tests; gate unchanged. Next: versioned instance DTO, deterministic constrained generator and compiler support, then transactions/events.
+
 ## Color system correction (UNVERIFIED)
 - User clarified that colors identify protocol families and rarity, not UI pages. Removed runtime page theme assignment and page-specific USS rules; retained family markers and shared UI theme. GDD updated. Rarity tiers/colors remain pending confirmation; no gameplay changes, tests or compilation.
 

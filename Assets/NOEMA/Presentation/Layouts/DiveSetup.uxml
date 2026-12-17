@@ -12,7 +12,7 @@
     </ui:VisualElement>
     <ui:VisualElement class="nav"><ui:Button name="fixed-route" text="固定路线"/><ui:Button name="branch-route" text="种子分支"/><ui:Button name="next-seed" text="更换种子"/><ui:Label name="seed-value" class="detail"/></ui:VisualElement>
     <ui:Label name="session-status" class="detail"/>
-    <ui:VisualElement class="nav"><ui:Button name="resume-dive" text="继续深潜"/><ui:Button name="new-dive" text="新深潜（旧版战斗）" class="primary"/><ui:Button name="open-Region" text="区域图鉴"/></ui:VisualElement>
+    <ui:VisualElement class="nav"><ui:Button name="resume-dive" text="继续深潜"/><ui:Button name="new-dive" text="开始 DIVE" class="primary"/><ui:Button name="open-Region" text="区域图鉴"/></ui:VisualElement>
     <ui:VisualElement name="overwrite-confirm" class="panel" style="display: none;"><ui:Label text="新深潜将替换当前进度，保留 AI 档案。" class="detail"/><ui:Button name="confirm-new" text="确认新深潜"/><ui:Button name="cancel-new" text="取消"/></ui:VisualElement>
    </ui:VisualElement>
    <ui:VisualElement name="deployment-saves" style="display: none;">

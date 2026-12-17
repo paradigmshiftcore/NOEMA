@@ -1,3 +1,6 @@
+## V0.19 independent instruction detail (UNVERIFIED)
+- Restored missing detail presenter, detached native/current/candidate comparison, family and compatibility filters, explicit mount/unmount confirmation and fresh validation. Deck overview routes procedural mounting to detail. Existing procedural upgrade controls in overview removed with old loop; restore in dedicated enhancement flow. Socket indicators remain informational; editor entry button provided. Scene generator already lists InstructionDetail; actual Unity scene generation and registration pending. No tests or compile.
+
 ## V0.19 card visual refinement (UNVERIFIED)
 - Added scalable UI Toolkit glyph renderer and full-card header, property pills, bilingual variant names and socket indicators. No tests/compile. Final unique artwork, interactive sockets, independent editor and all-card mechanism matrix implementation remain pending. InstructionProperties.cs was not found at the queried path; existing property API retained without assuming its declaration location.
 

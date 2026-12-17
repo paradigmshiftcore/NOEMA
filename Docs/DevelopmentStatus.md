@@ -1,3 +1,9 @@
+# V0.22 — Profile deployment and legacy inventory import (UNVERIFIED)
+
+- Detached deployment capture validates two configured legacy frame slots and compiles candidate decks with adapters; not yet connected to expedition start or journal replay.
+- Explicit completed-run procedural inventory import preserves IDs, rolls and levels, rejects cross-owner collisions and skips existing IDs. Home AI panel exposes import. Does not import mounts, legacy chips, or automatically settle rewards.
+- Unity compilation and runtime verification remain pending. Next: locate actual run creation and replay paths, persist deployment and apply it consistently before first command.
+
 ## V0.21 cross-frame MOD design and preset foundation (UNVERIFIED)
 - Approved design: AI owns MOD instances and immutable rolled values; Frame owns native instructions and resource mechanics; presets are keyed by owned AI and Frame IDs. Universal effects use existing compiler compatibility; adaptive effects require explicit authored mechanism adapters; exclusive effects reject incompatible cards. Never reroll or destroy MODs on switching. Preserve old mounts, restore chosen preset and revalidate card compatibility, storage, power and exclusive active usage before combat. No automatic fallback effect. Example names/numbers from design discussion are not production balance.
 - Added shared procedural inventory to OwnedAI, BuildPreset with mount references, structural validation and transactional preset creation, FrameDetail build panel named preset creation with unfinished expedition lock. Existing journal inventory is not migrated. No adapter implementation, preset mount editing, active preset selection, or battle integration yet. Existing profile schema remains v1 with additive fields; old JSON loading needs Unity verification. No compile/tests.

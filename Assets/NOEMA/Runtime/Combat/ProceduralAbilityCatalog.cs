@@ -14,6 +14,14 @@ namespace NOEMA.Combat
     internal static class ProceduralAbilityCatalog
     {
         static readonly ProceduralAbility[] Definitions={
+            new ProceduralAbility("counter.guard","BASTION","守护反制：释放冲击后按实际消耗的冲击一半获得自身护盾",35,1,true),
+            new ProceduralAbility("counter.energy","ECO","能源反制：实际消耗至少100冲击返还1电量，每回合一次",35,1,true),
+            new ProceduralAbility("counter.relay","NEXUS","协同反制：下一张其他AI即时攻击增伤30%",35,1,true),
+            new ProceduralAbility("repair.retain","RECURSION","循环重构：修复后返还25冲击",30,1,true),
+            new ProceduralAbility("repair.guard","BASTION","装甲重构：溢出修复转化为目标护盾",35,1,true),
+            new ProceduralAbility("repair.future","CHRONOS","时序重构：下回合出牌者额外恢复50完整度",35,1,true),
+            new ProceduralAbility("cooling.guard","BASTION","守护散热：每实际降低1度温度获得5自身护盾",35,1,true),
+            new ProceduralAbility("cooling.relay","NEXUS","协同散热：下一张任意AI指令温升降低8",25,1,true),
             new ProceduralAbility("recovery.retain","RECURSION","循环回收：返还1把消耗的飞剑",25,1,true),
             new ProceduralAbility("recovery.guard","BASTION","护盾回收：额外获得100自身护盾",30,1,true),
             new ProceduralAbility("recovery.energy","ECO","能源回收：返还1电量，每回合一次",35,1,true),

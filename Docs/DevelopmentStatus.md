@@ -1,3 +1,6 @@
+## Card relay system (UNVERIFIED)
+- Added turn-local relay queue, migrated handoff shield, added next-other-AI attack amplification and next-card heat reduction, and exposed pending effects in page battle. No switch dependency. Provisional values, no tests/compile. Production drops, legacy IMGUI and enemy target policy still pending.
+
 ## Simultaneous AI hands correction (UNVERIFIED)
 - User explicitly rejects switching as a gameplay mechanic. Page battle now exposes both hands and owner-addressed casts without swap; NEXUS handoff triggers on next other AI cast instead of switching. Legacy commands retained, enemy targeting unchanged pending decision, legacy IMGUI not migrated. No tests/compile. Handoff shield value and same-turn expiry provisional.
 

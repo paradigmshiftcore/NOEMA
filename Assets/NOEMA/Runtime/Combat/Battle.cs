@@ -31,7 +31,8 @@ namespace NOEMA.Combat
     {
         internal readonly int Id, Code, Cost;
         internal int Heat, Extra, Repeat, Refund;
-        internal int GenerationMode;
+        internal int GenerationMode, ReleaseMode;
+        internal string ReleaseSource;
         internal string GenerationSource;
         internal int ProceduralDamage, ProceduralShield, ProceduralResource;
         internal bool RetainBlades, ShieldImpact, BladeRecovery, RetainImpact, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade;
@@ -410,8 +411,8 @@ namespace NOEMA.Combat
                 case 22: if(!p.Rei || !p.Programs.CanInstall(c.ProgramMode))return "剑域已达上限";break;
                 case 14: if(lastAllyDamage==null || memory.Snapshot().Length>=4) return "无可读取记忆或缓存已满"; break;
                 case 15: if(memory.Snapshot().Length==0) return "需要记忆"; break;
-                case 0: if(p.Resource>=p.ResourceMax) return "飞剑已满"; break;
-                case 1: if(p.Resource==0) return "需要飞剑"; if(c.DelayBlades && !delayedMechanisms.HasRoom)return "延迟队列已满"; break;
+                case 0: if(p.Resource>=p.ResourceMax) return "飞剑已满"; if(c.GenerationMode==5 && !delayedMechanisms.HasRoom)return "延迟队列已满"; break;
+                case 1: if(c.ReleaseMode==2?p.Resource>=p.ResourceMax:p.Resource==0) return c.ReleaseMode==2?"需要空余飞剑容量":"需要飞剑"; if(c.DelayBlades && !delayedMechanisms.HasRoom)return "延迟队列已满"; break;
                 case 2: if(p.Recursive) return "已生效"; break;
                 case 3: if(p.Resource<3) return "需要 3 剑"; break;
                 case 5: if(p.Resource<2) return "需要 2 剑"; break;
@@ -442,7 +443,7 @@ namespace NOEMA.Combat
             int oldResource=p.Resource, oldHeat=p.Heat, oldEnergy=Energy;
             int oldShield=recipient?.Shield??0, oldHp=recipient?.Hp??0;
             int relayDamage=0, relayCooling=0;
-            foreach(var relay in relays.Consume(actor,Turn,Attack(c) && !c.DelayBlades))
+            foreach(var relay in relays.Consume(actor,Turn,Attack(c) && !c.DelayBlades && c.Code!=13 && c.Code!=16 && c.Code!=17 && c.Code!=18))
             {
                 switch(relay.Kind)
                 {
@@ -531,6 +532,8 @@ namespace NOEMA.Combat
                     int extra=p.Field?(p.Generated+count)/3-p.Generated/3:0;
                     p.Generated+=count;
                     p.Resource=Math.Min(p.ResourceMax,p.Resource+count+extra);
+                    if(c.GenerationMode==5)
+                    {delayedMechanisms.AddResource(actor,Turn+1,3,c.GenerationSource);Record(root,actor,actor,"resource-scheduled",c.GenerationSource,3);}
                     if(c.GenerationMode==3)
                     {
                         int guard=(p.Resource-beforeGeneration)*25;p.Shield+=guard;
@@ -540,6 +543,8 @@ namespace NOEMA.Combat
                 case 1:
                     // Only original blades trigger follow-ups. No recursive dispatch.
                     int original=p.Resource;
+                    if(c.ReleaseMode==2)
+                    {Hits=p.ResourceMax-p.Resource;damage=Hits*35;Record(root,actor,target,"inverse-release",c.ReleaseSource,Hits);break;}
                     if(c.DelayBlades)
                     {
                         delayedMechanisms.Add(actor,Turn+1,original*45,c.DelaySource);
@@ -565,6 +570,8 @@ namespace NOEMA.Combat
                         for(int i=original;i<Hits && !TraceTruncated;i++) Record(release,actor,target,"blade-hit",c.ModSource(Mod.Echo),35);
                     }
                     damage=Hits*35;
+                    if(c.ReleaseMode==1)
+                    {int spent=Math.Min(30,p.Heat);p.Heat-=spent;damage+=spent*2;Record(root,actor,actor,"thermal-release",c.ReleaseSource,spent);}
                     p.Resource=(p.Recursive || c.RetainBlades)?p.Resource/2:0;
                     p.Recursive=false;
                     break;
@@ -717,6 +724,8 @@ namespace NOEMA.Combat
             {
                 if(Enemy==0)break;
                 var owner=Team[payload.Owner];if(owner.Hp<=0)continue;
+                if(payload.Resource>0)
+                {int gained=Math.Min(payload.Resource,Math.Max(0,owner.ResourceMax-owner.Resource));owner.Resource+=gained;Record(start,payload.Owner,payload.Owner,"delayed-resource",payload.Source,gained);continue;}
                 int actual=Math.Min(Enemy,payload.Damage);Enemy-=actual;owner.DamageDealt+=actual;
                 Record(start,payload.Owner,EnemyTarget,"delayed-damage",payload.Source,actual);
                 if(Enemy==0)Record(start,payload.Owner,EnemyTarget,"victory","battle",0);

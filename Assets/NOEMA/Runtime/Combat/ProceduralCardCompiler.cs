@@ -21,16 +21,11 @@ namespace NOEMA.Combat
                     error="尚未支持或不兼容的能力："+effect.Id;
                     switch(effect.Id)
                     {
-                        case "blade.recovery":if(card.Code!=1 || card.BladeRecovery)return null;card.BladeRecovery=true;break;
-                        case "impact.retain":if(card.Code!=7 || card.RetainImpact)return null;card.RetainImpact=true;break;
-                        case "blade.retain":if(card.Code!=1 || card.RetainBlades)return null;card.RetainBlades=true;break;
-                        case "shield.impact":if(card.Code!=6 || card.ShieldImpact)return null;card.ShieldImpact=true;break;
-                        case "repeat.partial":if(card.Code!=1 || card.Repeat!=0)return null;card.Repeat=50;card.ModSources[Mod.Echo]="procedural:"+m.id;break;
-                        case "damage.percent":if(!Battle.Attack(card) || card.Code==13 || card.Code==16 || card.Code==17 || card.Code==18)return null;card.ProceduralDamage=Math.Min(30,card.ProceduralDamage+effect.Value);break;
+                        case "damage.percent":if(card.BladeShield || !Battle.Attack(card) || card.Code==13 || card.Code==16 || card.Code==17 || card.Code==18)return null;card.ProceduralDamage=Math.Min(30,card.ProceduralDamage+effect.Value);break;
                         case "shield.percent":if(card.Code!=3 && card.Code!=6)return null;card.ProceduralShield=Math.Min(30,card.ProceduralShield+effect.Value);break;
                         case "heat.reduce":if(native.Heat<=0)return null;card.Heat=Math.Max(0,card.Heat-effect.Value);break;
                         case "resource.extra":if(card.Code!=0 && card.Code!=8)return null;card.ProceduralResource=Math.Min(2,card.ProceduralResource+effect.Value);break;
-                        default:return null;
+                        default:if(!ProceduralMechanisms.Attach(card,effect.Id,"procedural:"+m.id))return null;break;
                     }
                     card.Effects+="  "+ProceduralAbilityCatalog.Find(effect.Id).Label+(effect.Mechanism?"":" "+effect.Value);
                 }

@@ -23,8 +23,8 @@ namespace NOEMA.Presentation
             var nav=root.Q<VisualElement>("navigation") ?? content;
             var rows=root.Q<VisualElement>("rows") ?? content;
             Wire(root,nav,"home","首页",()=>{if(router.Busy)return; session.LeavePageSession();router.Open("Home");});
-            Wire(root,nav,"back","返回",()=>{if(layout.PageId=="InstructionEditor" && session.ActiveExpedition!=null)router.Open(session.GameplayPage);else if(session.ActiveExpedition==null)router.Back();});
-            root.Q<Button>("back")?.SetEnabled(session.ActiveExpedition==null || layout.PageId=="InstructionEditor");
+            Wire(root,nav,"back","返回",()=>{if(layout.PageId=="InstructionDetail")router.Open("InstructionEditor");else if(layout.PageId=="InstructionEditor" && session.ActiveExpedition!=null)router.Open(session.GameplayPage);else if(session.ActiveExpedition==null)router.Back();});
+            root.Q<Button>("back")?.SetEnabled(session.ActiveExpedition==null || layout.PageId=="InstructionEditor" || layout.PageId=="InstructionDetail");
             Wire(root,nav,"legacy","返回原版游戏",legacy);
             var saved=session.SavedExpedition;
             switch(layout.PageId)
@@ -34,6 +34,8 @@ namespace NOEMA.Presentation
                     { var target=id; Wire(root,content,"open-"+id,id,()=>router.Open(target)); }
 
                     break;
+                case "InstructionDetail":
+                    BindInstructionDetail(root,content); break;
                 case "InstructionEditor":
                     BindInstructions(root,content); break;
                 case "ProtocolCatalog":

@@ -23,6 +23,14 @@ namespace NOEMA.Presentation
         int lead { get=>session.Lead; set=>session.Lead=value; }
         bool branches { get=>session.Branches; set=>session.Branches=value; }
         internal string GameplayPage=>session.PageId;
+        internal Expedition ActiveExpedition=>session.Active;
+        internal bool ExecutePageCommand(string expectedPage,string command)
+        {
+            if(game==null || practice!=null || session.PageId!=expectedPage) return false;
+            if(!game.Act(command)) return false;
+            receipt=""; warning=""; Save(); return true;
+        }
+        internal void LeavePageSession() { if(game!=null) Save(); game=null; practice=null; workPage=0; training=confirm=help=inspecting=false; warning=""; }
         readonly HomeNavigation homeNavigation=new HomeNavigation();
         int homePage { get=>homeNavigation.Page; set=>homeNavigation.Page=value; }
         int homeFrame { get=>homeNavigation.Frame; set=>homeNavigation.Frame=value; }

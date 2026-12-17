@@ -408,7 +408,7 @@ namespace NOEMA.Combat
             if(!p.Zones.CanUse(c))return "唯一指令已使用";
             if(p.LockedUntil>=Turn) return "冷却中";
             if(Energy<c.Cost) return "电量不足";
-            if((c.UtilityMode==4 || c.UtilityMode==5) && !delayedMechanisms.HasRoom)return "延迟队列已满";
+            if((c.UtilityMode==4 || c.UtilityMode==5 || c.UtilityMode==11) && !delayedMechanisms.HasRoom)return "延迟队列已满";
             switch(c.Code)
             {
                 case 22: if(!p.Rei || !p.Programs.CanInstall(c.ProgramMode))return "剑域已达上限";break;
@@ -470,15 +470,17 @@ namespace NOEMA.Combat
                 damage=ExecuteNative(c,p,recipient,dispatcher,root,actor,target,source);
             },null);
             int requestedRefund=c.Refund;
-            if(c.UtilityMode==3 && mechanismTriggers.TryFire(Turn,actor,"recovery.energy")){requestedRefund++;}
+            string refundSource=c.ModSource(Mod.Power);
+            if(c.UtilityMode==8 && oldResource-p.Resource>=100 && mechanismTriggers.TryFire(Turn,actor,"counter.energy")){requestedRefund++;refundSource=c.UtilitySource;}
+            if(c.UtilityMode==3 && mechanismTriggers.TryFire(Turn,actor,"recovery.energy")){requestedRefund++;refundSource=c.UtilitySource;}
             if(c.Code==0 && c.GenerationMode==4 && p.Resource-oldResource>=3 && mechanismTriggers.TryFire(Turn,actor,"generation.energy"))
-            {requestedRefund++;c.ModSources[Mod.Power]=c.GenerationSource;}
+            {requestedRefund++;refundSource=c.GenerationSource;}
             // Only actual consumed blades count; reuse the existing refund policy.
             if(c.BladeRecovery && c.Code==1) requestedRefund+=Math.Max(0,oldResource-p.Resource)/4;
             int refund=sharedRefund?Math.Min(requestedRefund,Math.Max(0,2-SharedRefundWh)):Math.Min(requestedRefund,1);
-            dispatcher.Dispatch(c.ModSource(Mod.Power),()=>refund>0,()=>sharedRefund || p.Refunds<2,
+            dispatcher.Dispatch(refundSource,()=>refund>0,()=>sharedRefund || p.Refunds<2,
                 ()=>{ p.Refunds++; Energy+=refund; if(sharedRefund) SharedRefundWh+=refund; },
-                ()=>Record(root,actor,actor,"refund",c.ModSource(Mod.Power),refund));
+                ()=>Record(root,actor,actor,"refund",refundSource,refund));
             damage=damage*(100+p.AttackBonus)/100;
             if(c.ProceduralDamage>0)damage=(int)Math.Min(int.MaxValue,(long)damage*(100+c.ProceduralDamage)/100);
             if(relayDamage>0)damage=(int)Math.Min(int.MaxValue,(long)damage*(100+relayDamage)/100);
@@ -503,6 +505,7 @@ namespace NOEMA.Combat
             Enemy=Math.Max(0,Enemy-damage);
             dispatcher.Dispatch("protocol:heat",null,null,()=>{
                 p.Heat=Math.Max(0,p.Heat+c.Heat-Math.Min(Math.Max(0,c.Heat),relayCooling));
+                if(c.UtilityMode==12){int guard=Math.Max(0,oldHeat-p.Heat)*5;p.Shield+=guard;Record(root,actor,actor,"cooling-shield",c.UtilitySource,guard);}
                 if(p.Heat>=p.Limit) p.LockedUntil=Turn+2;
             },null);
             if(c.Extra>0) Record(root,actor,target,"modifier",c.ModSource(Mod.Boost),c.Extra);
@@ -602,10 +605,12 @@ namespace NOEMA.Combat
                     if(c.ShieldImpact)p.Resource=Math.Min(p.ResourceMax,p.Resource+50);
                     break;
                 case 7:
+                    int beforeCounter=p.Resource;
                     damage=p.Resource;
                     dispatcher.Dispatch(c.ModSource(Mod.Echo),()=>c.Repeat>0,()=>p.Resource>0,
                         ()=>damage+=p.Resource*c.Repeat/100,null);
                     p.Resource=c.RetainImpact?p.Resource/2:0;
+                    if(c.UtilityMode==7){int guard=(beforeCounter-p.Resource)/2;p.Shield+=guard;Record(root,actor,actor,"counter-shield",c.UtilitySource,guard);}
                     break;
                 case 8:
                     int beforeImpact=p.Resource;
@@ -613,7 +618,14 @@ namespace NOEMA.Combat
                     if(c.UtilityMode==5){delayedMechanisms.AddResource(actor,Turn+1,100,c.UtilitySource);Record(root,actor,actor,"resource-scheduled",c.UtilitySource,100);}
                     if(c.UtilityMode==6){int shield=p.Resource-beforeImpact;p.Shield+=shield;Record(root,actor,actor,"impact-shield",c.UtilitySource,shield);}
                     break;
-                case 9: p.Resource-=50; recipient.Hp=Math.Min(recipient.MaxHp,recipient.Hp+100); break;
+                case 9:
+                    p.Resource-=50;
+                    int actualRepair=Math.Min(100,recipient.MaxHp-recipient.Hp);
+                    recipient.Hp+=actualRepair;
+                    if(c.UtilityMode==9){p.Resource=Math.Min(p.ResourceMax,p.Resource+25);Record(root,actor,actor,"impact-refund",c.UtilitySource,25);}
+                    if(c.UtilityMode==10){recipient.Shield+=100-actualRepair;Record(root,actor,target,"repair-overflow",c.UtilitySource,100-actualRepair);}
+                    if(c.UtilityMode==11){delayedMechanisms.AddRepair(actor,Turn+1,50,c.UtilitySource);Record(root,actor,actor,"repair-scheduled",c.UtilitySource,50);}
+                    break;
                 case 11:
                     damage=80;
                     if(c.HeatStrike){int spent=Math.Min(40,p.Heat);p.Heat-=spent;damage+=spent*2;}
@@ -743,6 +755,7 @@ namespace NOEMA.Combat
             {
                 if(Enemy==0)break;
                 var owner=Team[payload.Owner];if(owner.Hp<=0)continue;
+                if(payload.Repair>0){int repaired=Math.Min(payload.Repair,owner.MaxHp-owner.Hp);owner.Hp+=repaired;Record(start,payload.Owner,payload.Owner,"delayed-repair",payload.Source,repaired);continue;}
                 if(payload.Shield>0){owner.Shield+=payload.Shield;Record(start,payload.Owner,payload.Owner,"delayed-shield",payload.Source,payload.Shield);continue;}
                 if(payload.Resource>0)
                 {int gained=Math.Min(payload.Resource,Math.Max(0,owner.ResourceMax-owner.Resource));owner.Resource+=gained;Record(start,payload.Owner,payload.Owner,"delayed-resource",payload.Source,gained);continue;}

@@ -33,6 +33,8 @@ namespace NOEMA.Combat
         internal int Heat, Extra, Repeat, Refund;
         internal int GenerationMode, ReleaseMode, SupportMode, UtilityMode;
         internal string UtilitySource;
+        internal ShieldResponseKind ShieldMode;
+        internal string ShieldSource;
         internal string SupportSource;
         internal string ReleaseSource;
         internal string GenerationSource;
@@ -100,6 +102,7 @@ namespace NOEMA.Combat
         internal bool Recursive, Field;
         internal int Limit=100, Dissipation=12, AttackBonus;
         internal readonly List<Card> Hand=new List<Card>(), Draw=new List<Card>(), Discard=new List<Card>(), Exhaust=new List<Card>();
+        internal readonly ShieldResponse ShieldEvents=new ShieldResponse();
         internal readonly PersistentPrograms Programs=new PersistentPrograms();
         internal readonly CardZoneManager Zones=new CardZoneManager();
         internal readonly bool Rei;
@@ -170,7 +173,7 @@ namespace NOEMA.Combat
             Recursive=p.Recursive; Field=p.Field; Limit=p.Limit;
             Dissipation=p.Dissipation; AttackBonus=p.AttackBonus;
             Hand.AddRange(p.Hand);
-            Zones.CopyFrom(p.Zones);Programs.CopyFrom(p.Programs);
+            Zones.CopyFrom(p.Zones);Programs.CopyFrom(p.Programs);ShieldEvents.CopyFrom(p.ShieldEvents);
         }
 
         internal void Deal(IRandomSource rng,bool first)
@@ -589,6 +592,7 @@ namespace NOEMA.Combat
                     break;
                 case 3:
                     p.Resource-=3;recipient.Shield+=150;
+                    if(c.ShieldMode!=ShieldResponseKind.None)recipient.ShieldEvents.Arm(c.ShieldMode,c.ShieldSource);
                     if(c.SupportMode==3){p.Resource=Math.Min(p.ResourceMax,p.Resource+1);Record(root,actor,actor,"blade-refund",c.SupportSource,1);}
                     if(c.SupportMode==4){delayedMechanisms.AddShield(actor,Turn+1,100,c.SupportSource);Record(root,actor,actor,"shield-scheduled",c.SupportSource,100);}
                     break;
@@ -601,6 +605,7 @@ namespace NOEMA.Combat
                     break;
                 case 6:
                     recipient.Shield+=150+c.Extra;
+                    if(c.ShieldMode!=ShieldResponseKind.None)recipient.ShieldEvents.Arm(c.ShieldMode,c.ShieldSource);
                     if(c.UtilityMode==4){delayedMechanisms.AddShield(actor,Turn+1,100,c.UtilitySource);Record(root,actor,actor,"shield-scheduled",c.UtilitySource,100);}
                     if(c.ShieldImpact)p.Resource=Math.Min(p.ResourceMax,p.Resource+50);
                     break;
@@ -673,6 +678,8 @@ namespace NOEMA.Combat
         {
             if(Over) return false;
             var target=Front;
+            bool shieldBreakRefund=false;
+            string shieldBreakSource=null;
             long root=BeginTrace("end-turn",EnemyTarget,Active,"enemy");
             var dispatcher=new EffectDispatcher(CommandEffectBudget,CommandEffectDepth);
             // Isolated IRIS policy: erosion ticks before enemy action, 10 damage per stack.
@@ -686,7 +693,11 @@ namespace NOEMA.Combat
                 if(Enemy==0) { Record(root,owner,EnemyTarget,"victory","battle",0); return true; }
             }
             dispatcher.Dispatch("enemy:attack",null,null,()=>{
+            int shieldBefore=target.Shield;
             int absorbed=Math.Min(Intent,target.Shield);
+            target.Shield-=absorbed;
+            shieldBreakRefund=target.ShieldEvents.Refund(shieldBefore,absorbed);
+            shieldBreakSource=target.ShieldEvents.Source;
             Record(root,EnemyTarget,Active,"shield-absorbed","enemy",absorbed);
             Record(root,EnemyTarget,Active,"damage","enemy",Math.Min(target.Hp,Intent-absorbed));
             target.Blocked+=absorbed;
@@ -695,6 +706,11 @@ namespace NOEMA.Combat
             if(target.Resource!=oldImpact) Record(root,Active,Active,"resource","protocol:impact",target.Resource-oldImpact);
             target.Hp=Math.Max(0,target.Hp-Intent+absorbed);
             Log=$"敌方攻击 {Intent}   /   护盾吸收 {absorbed}   /   损失 {Intent-absorbed} 完整度";
+            if(target.Hp>0)
+            {
+                int counter=Math.Min(Enemy,target.ShieldEvents.CounterDamage(absorbed));
+                if(counter>0){Enemy-=counter;target.DamageDealt+=counter;Record(root,Active,EnemyTarget,"shield-counter",target.ShieldEvents.Source,counter);}
+            }
             if(target.Hp==0)
             {
                 Record(root,EnemyTarget,Active,"death","enemy",0);
@@ -702,6 +718,7 @@ namespace NOEMA.Combat
                 if(!Over) Record(root,1-Active,Active,"forced-swap","command",0);
             }
             },null);
+            if(Enemy==0){Record(root,Active,EnemyTarget,"victory","battle",0);return true;}
             if(Over) { Record(root,EnemyTarget,Active,"defeat","battle",0); return true; }
             dispatcher.Dispatch("turn:reset",null,null,()=>{
             Turn++;
@@ -710,6 +727,7 @@ namespace NOEMA.Combat
             int oldEnergy=Energy;
             Energy=4;
             SharedRefundWh=0;
+            if(shieldBreakRefund && target.Hp>0){Energy++;SharedRefundWh++;Record(start,Active,Active,"shield-break-refund",shieldBreakSource,1);}
             Record(start,Active,Active,"energy-reset","command",Energy-oldEnergy);
             for(int i=0;i<Team.Length;i++)
             {
@@ -719,7 +737,9 @@ namespace NOEMA.Combat
                 bool wasField=p.Field, wasLocked=p.LockedUntil>=Turn-1;
                 var oldCards=p.Hand.FindAll(c=>!c.Temporary && !c.Properties.Has(InstructionTrait.Transient) && !c.Properties.Has(InstructionTrait.Retain)).ToArray();
                 int[] oldHand=Array.ConvertAll(oldCards,c=>c.Id);
-                p.Shield=p.Generated=p.Refunds=0;
+                int carried=p.Hp>0?p.ShieldEvents.Carry(oldShield):0;
+                p.Shield=carried;p.Generated=p.Refunds=0;
+                p.ShieldEvents.Clear();
                 p.Field=false;
                 p.Heat=Math.Max(0,p.Heat-(wasLocked?30:p.Dissipation));
                 p.Deal(rng,false);
@@ -731,7 +751,7 @@ namespace NOEMA.Combat
                     if(p.Programs.Mode==BladeProgramMode.Energy && SharedRefundWh<2 && p.Programs.TakeEnergy()>0){Energy++;SharedRefundWh++;Record(start,i,i,"program-refund","program:blade-field",1);}
                     if(p.Programs.Mode==BladeProgramMode.Spawn && p.Hand.Count<5){p.Hand.Add(new Card(1100+i,0,false,false,false,false){Temporary=true});Record(start,i,i,"temporary-card","program:blade-field",1);}
                 }
-                if(oldShield!=0) Record(start,i,i,"shield-reset","turn",-oldShield);
+                if(oldShield!=0) Record(start,i,i,"shield-reset","turn",carried-oldShield);
                 if(oldRefunds!=0) Record(start,i,i,"refund-reset","turn",-oldRefunds);
                 if(wasField) Record(start,i,i,"field-expired","turn",0);
                 if(oldHeat!=p.Heat)

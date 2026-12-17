@@ -1,3 +1,9 @@
+## Workshop and guarded node commands (UNVERIFIED)
+
+- Added Workshop UXML and scene generator entry (22 layouts total), separated preparation from reconstruction. Workshop displays read-only roster and hands off full editing to legacy.
+- Added phase-guarded command bridge to existing Expedition.Act and save flow. Encounter barrier/salvage, restoration fix/leave, boss deeper/return now bind actual commands and route on phase changes. Home saves and clears active session; back disabled during active expedition. Map, combat, rewards, full workshop and report still need migration. Dynamic node buttons remain code-created.
+- No tests or compilation per user request; no gate increase. Generated scenes still require local generation/registration.
+
 ## Shared expedition session and initial scene routing (UNVERIFIED)
 
 - Extracted GameSession ownership of active/saved expedition, seed, pilot, route and persistence. Legacy DivePanel delegates to it; no new save format. Session projects current gameplay page using existing legacy phase precedence.

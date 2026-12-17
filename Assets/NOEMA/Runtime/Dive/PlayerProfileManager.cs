@@ -66,6 +66,23 @@ namespace NOEMA.Dive
                 return null;
             },expeditionLocked);
         }
+        internal bool SavePresetMounts(string presetId,NOEMA.Combat.ProceduralMount[] mounts,bool expeditionLocked)
+        {
+            return Edit(p=>{
+                var preset=p.presets.Find(x=>x.id==presetId);
+                if(preset==null || mounts==null)return "构筑不存在";
+                var next=new System.Collections.Generic.List<NOEMA.Combat.ProceduralMount>();
+                foreach(var m in mounts)
+                {
+                    if(m==null)return "无效搭载";
+                    next.Add(new NOEMA.Combat.ProceduralMount{instanceId=m.instanceId,cardId=m.cardId});
+                }
+                preset.mounts=next;
+                if(!p.Validate(out var reason))return reason;
+                var error=PresetCompiler.Validate(p,preset);
+                return error==""?null:error;
+            },expeditionLocked);
+        }
         bool Edit(Func<PlayerProfile,string> change,bool expeditionLocked)
         {
             if(expeditionLocked){Error="An unfinished expedition locks profile editing";return false;}

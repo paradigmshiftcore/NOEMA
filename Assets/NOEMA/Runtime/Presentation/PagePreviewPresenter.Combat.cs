@@ -17,6 +17,7 @@ namespace NOEMA.Presentation
             var end=root.Q<Button>("end-turn");
             if(allies==null || enemies==null || hand==null || end==null) return;
             Card selected=null;
+            int selectedOwner=-1;
             void Execute(string command)
             {
                 if(router.Busy || session.ActiveExpedition?.Fight!=battle) return;
@@ -28,40 +29,46 @@ namespace NOEMA.Presentation
             }
             void Target(int target)
             {
-                if(selected!=null && battle.Accepts(selected,target))
-                    Execute("cast/"+selected.Id+"/"+target);
+                if(selected!=null && battle.Accepts(selected,target,selectedOwner))
+                    Execute("cast/"+selectedOwner+"/"+selected.Id+"/"+target);
             }
             void Refresh()
             {
                 SetLabel(root,content,"turn","回合 "+battle.Turn);
                 SetLabel(root,content,"energy","共享电量 "+battle.Energy+" Wh");
-                SetLabel(root,content,"heat","前排温度 "+battle.Front.Heat+"/"+battle.Front.Limit+" °C");
+                SetLabel(root,content,"heat","各AI温度独立");
                 SetLabel(root,content,"combat-log",battle.Log);
                 SetLabel(root,content,"selection-status",selected==null?"选择卡牌，再选择目标":selected.Name+" · 请选择目标");
                 allies.Clear(); enemies.Clear(); hand.Clear();
                 for(int i=0;i<battle.Team.Length;i++)
                 {
                     int index=i; var p=battle.Team[i];
-                    var button=new Button(()=>{if(selected!=null) Target(index); else if(index!=battle.Active) Execute("swap");})
-                    {text=p.Frame.Id+(index==battle.Active?" · 前排":"")+"\n完整度 "+p.Hp+"/"+p.MaxHp+"\n护盾 "+p.Shield+" · "+p.Heat+" °C\n"+(p.Rei?"飞剑 ":"冲击 ")+p.Resource+"/"+p.ResourceMax};
+                    var button=new Button(()=>{if(selected!=null) Target(index); })
+                    {text=p.Frame.Id+(index==battle.Active?" · 敌方攻击目标":"")+"\n完整度 "+p.Hp+"/"+p.MaxHp+"\n护盾 "+p.Shield+" · "+p.Heat+" °C\n"+(p.Rei?"飞剑 ":"冲击 ")+p.Resource+"/"+p.ResourceMax};
                     button.AddToClassList("combat-unit");
-                    button.SetEnabled(selected!=null?battle.Accepts(selected,index):p.Hp>0);
+                    button.SetEnabled(selected!=null?battle.Accepts(selected,index,selectedOwner):p.Hp>0);
                     allies.Add(button);
                 }
                 var enemy=new Button(()=>Target(Battle.EnemyTarget)){text=active.EnemyName+"\n完整度 "+battle.Enemy+"/"+battle.MaxHp+"\n攻击意图 "+battle.Intent};
                 enemy.AddToClassList("combat-unit");
-                enemy.SetEnabled(selected!=null && battle.Accepts(selected,Battle.EnemyTarget));
+                enemy.SetEnabled(selected!=null && battle.Accepts(selected,Battle.EnemyTarget,selectedOwner));
                 enemies.Add(enemy);
-                foreach(var card in battle.Front.Hand)
+                for(int owner=0;owner<battle.Team.Length;owner++)
                 {
-                    var item=card; var blocked=battle.Block(item);
-                    var button=new Button(()=>{selected=selected==item?null:item;Refresh();})
+                    int cardOwner=owner;
+                    var group=new VisualElement();group.AddToClassList("hand");
+                    group.Add(new Label(battle.Team[owner].Frame.Id));hand.Add(group);
+                    foreach(var card in battle.Team[owner].Hand)
+                    {
+                    var item=card; var blocked=battle.Block(item,cardOwner);
+                    var button=new Button(()=>{selected=selected==item?null:item;selectedOwner=cardOwner;Refresh();})
                     {text=item.Name+"\n"+item.Cost+" Wh · "+item.Heat+" °C\n"+item.Description+(blocked==""?"":"\n"+blocked)};
                     button.AddToClassList("hand-card");
                     button.EnableInClassList("selected",selected==item);
-                    button.SetEnabled(blocked==""); hand.Add(button);
+                    button.SetEnabled(blocked==""); group.Add(button);
+                    }
                 }
-                SetLabel(root,content,"pile-status","抽牌 "+battle.Front.Draw.Count+" / 弃牌 "+battle.Front.Discard.Count+" / 消耗 "+battle.Front.Exhaust.Count);
+                SetLabel(root,content,"pile-status","所有AI手牌同时可用 · 共享电量");
                 end.SetEnabled(!battle.Over);
             }
             end.clicked+=()=>Execute("end");

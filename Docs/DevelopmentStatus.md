@@ -1,3 +1,6 @@
+## V0.18 typed mechanism registry (UNVERIFIED)
+- Added typed trigger/operation registry, migrated five existing mechanism attachments, implemented blade.shield full attack-to-self-shield replacement and target validation, mutually exclusive modifier checks, and opt-in native-card-compatible generation/affix filtering. Production rewards unchanged. Trigger metadata is not a general event dispatcher; discard/delay/swap, editor tooling, dynamic replacement text and save migration remain pending. 30 shield per blade and budget 40 provisional. No tests/compile.
+
 ## V0.18 resource-loop mechanisms (UNVERIFIED)
 - Added blade.recovery and impact.retain catalog definitions, compiler compatibility, and native execution. Actual consumed blades drive refund, using existing refund policy; impact retention is terminal. Mechanism labels no longer append an ambiguous numeric 1. Production rewards remain numeric-only; acquisition, trigger pipeline, save migration and balance remain pending. No tests/compile.
 

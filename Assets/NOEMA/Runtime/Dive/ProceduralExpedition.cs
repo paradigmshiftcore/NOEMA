@@ -29,12 +29,37 @@ namespace NOEMA.Dive
                 procedural[owner]=next;Offers.Clear();return true;
             }
             if(!(Preparing || At(Kind.Rebuild)) || Fight!=null || Offers.Count!=0)return false;
+            if(a[2]=="upgrade")return UpgradeProcedural(owner,index);
             if(a[2]!="off" && !int.TryParse(a[2],out _))return false;
             int card=a[2]=="off"?-1:int.Parse(a[2]);
             if(index<0 || index>=procedural[owner].inventory.Length)return false;
             var result=ProceduralLoadout.Mount(Builds[owner],procedural[owner],procedural[owner].inventory[index].id,card,out string reason);
             Message=reason;if(result==null)return false;
             procedural[owner]=result;return true;
+        }
+        internal string PreviewProceduralUpgrade(int owner,int index,out int cost)
+        {
+            cost=0;
+            return UpgradeProposal(owner,index,out cost,out _) == null ? "强化不可用：阶段、材料或预算不足" : "";
+        }
+        ProceduralLoadoutSnapshot UpgradeProposal(int owner,int index,out int cost,out string reason)
+        {
+            cost=0;reason="强化不可用";
+            if(!Modern || !At(Kind.Rebuild) || Fight!=null || Offers.Count!=0 || owner<0 || owner>=Builds.Length)return null;
+            var state=ProceduralInventory(owner);
+            if(index<0 || index>=state.inventory.Length)return null;
+            var item=ProceduralGrowth.Upgrade(state.inventory[index],Data,out cost);
+            if(item==null)return null;
+            state.inventory[index]=item;
+            reason=ProceduralLoadout.Validate(Builds[owner],state);
+            return reason==""?state:null;
+        }
+        bool UpgradeProcedural(int owner,int index)
+        {
+            var next=UpgradeProposal(owner,index,out int cost,out string reason);
+            Message=reason;
+            if(next==null)return false;
+            Data-=cost;procedural[owner]=next;return true;
         }
         bool TryProceduralDecks(out List<Card>[] decks)
         {

@@ -27,6 +27,7 @@ namespace NOEMA.Dive
         public string aiId;
         public int[] ranks;
         public ArchivedChip[] inventory;
+        public ProceduralModInstance[] proceduralInventory;
         public RegionDepthRecord[] regionDepths;
     }
 
@@ -58,6 +59,7 @@ namespace NOEMA.Dive
             if(!Modern) return Array.Empty<AiProfile>();
             return Builds.Select(b=>new AiProfile{
                 aiId=b.AiId,
+                proceduralInventory=ProceduralInventory(Array.IndexOf(Builds,b)).inventory,
                 regionDepths=SnapshotDepths(b.AiId),
                 ranks=Enumerable.Range(0,3).Select(b.Rank).ToArray(),
                 inventory=b.Owned.Where(c=>c.Serial>=8).Select(c=>new ArchivedChip{
@@ -103,6 +105,12 @@ namespace NOEMA.Dive
                         Optimized=item.optimized,Compressed=item.compressed});
                 }
 
+                if(profile.proceduralInventory!=null)
+                {
+                    var state=new ProceduralLoadoutSnapshot{inventory=profile.proceduralInventory};
+                    if(ProceduralLoadout.Validate(build,state)!="") throw new InvalidOperationException("Invalid procedural inventory");
+                    procedural[owner]=new ProceduralLoadoutSnapshot{inventory=Array.ConvertAll(state.inventory,m=>m.Copy())};
+                }
             }
             FirstReward=Chips.Count;
         }
@@ -111,7 +119,7 @@ namespace NOEMA.Dive
         {
             if(!Modern || offer<0 || offer>=Offers.Count || frame<0 || frame>=Builds.Length) return "无效目标";
             var b=Builds[frame];
-            return b.Storage+Offers[offer].GB>b.Capacity?"容量不足":"";
+            return b.Storage+procedural[frame].inventory.Sum(m=>m.gb)+Offers[offer].GB>b.Capacity?"容量不足":"";
         }
 
         bool ClaimForAi(string cmd)

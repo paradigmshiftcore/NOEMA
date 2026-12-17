@@ -39,7 +39,7 @@ namespace NOEMA.Combat
             foreach(var group in state.mounts.GroupBy(m=>m.cardId))
             {
                 if(build.Live.Any(c=>c.Target==group.Key))return "暂不支持旧版与随机 MOD 混搭";
-                if(ProceduralCardCompiler.Compile(build.NativeCard(group.Key),build.AiId,group.Select(m=>items[m.instanceId]),out string error)==null)return error;
+                if(ProceduralCardCompiler.Compile(build.NativeCard(group.Key),build.AiId,group.Select(m=>items[m.instanceId]),out string error,build.Supply-build.Power)==null)return error;
             }
             return "";
         }
@@ -49,7 +49,7 @@ namespace NOEMA.Combat
             var deck=build.Deck();
             foreach(var group in state.mounts.GroupBy(m=>m.cardId))
             {
-                var card=ProceduralCardCompiler.Compile(build.NativeCard(group.Key),build.AiId,group.Select(m=>state.inventory.First(i=>i.id==m.instanceId)),out error);
+                var card=ProceduralCardCompiler.Compile(build.NativeCard(group.Key),build.AiId,group.Select(m=>state.inventory.First(i=>i.id==m.instanceId)),out error,build.Supply-build.Power);
                 if(card==null)return null;
                 int index=deck.FindIndex(c=>c.Id==group.Key);if(index<0){error="指令不存在";return null;}
                 deck[index]=card;

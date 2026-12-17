@@ -37,3 +37,6 @@ CHRONOS blade.delay replaces code 1 with a terminal next-turn payload of 45 dama
 
 ## NEXUS and GENESIS first cores
 swap.guard: code 6 in incoming AI hand grants 80 shield on voluntary swap, once per owner per turn; forced swap excluded. blade.spawn: code 0 on cast creates a temporary unmodified code 0 card if hand has room (five), once per owner per turn. Temporary card uses ordinary cost/heat, never enters discard/exhaust, expires at refresh, cannot inherit MODs. Values provisional. Delay conflicts now symmetric for follow-up/refund. Production drops unchanged.
+
+## User correction: simultaneous hands (supersedes swap design)
+All participating AI hands are visible and directly playable, with shared energy and independent heat/resources. NEXUS handoff now arms on code 6 cast; next successful cast by a different AI in the same turn grants that caster 80 shield. Once per source owner per turn; no swap trigger. Stable legacy ability ID retained. Owner-addressed cast command added; old commands retained for replay compatibility. Enemy targeting remains legacy until separately specified; no automatic retarget on casting. Legacy IMGUI still needs migration. Future NEXUS effects should strengthen next card or next different caster, not switching.

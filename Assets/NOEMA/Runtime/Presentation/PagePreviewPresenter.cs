@@ -58,7 +58,7 @@ namespace NOEMA.Presentation
                 case "Recompilation": case "Enhancement": case "Evolution": case "Salvage":
                     BindModOperation(layout.PageId,root,content); break;
                 case "Research":
-                    Wire(root,content,"open-Recompilation","再编译实验室",()=>{modOwner=null;router.Open("Recompilation");});
+                    Wire(root,content,"open-Recompilation","再编译实验室",()=>{modOwner=null;proceduralDetailId=null;router.Open("Recompilation");});
                     Wire(root,content,"open-FrameCatalog","查看机体图鉴",()=>router.Open("FrameCatalog"));
                     break;
                 case "Items":
@@ -109,12 +109,14 @@ namespace NOEMA.Presentation
                                 if(chip.Serial>=8)
                                 {
                                     var serial=chip.Serial;
-                                    Add(rows,ProtocolFamilies.Name(chip.Type)+" / "+chip.Name+" / Lv."+chip.Level+" / "+chip.GB+" GB",()=>{modOwner=owner;modSerial=serial;router.Open("MODDetail");});
+                                    Add(rows,ProtocolFamilies.Name(chip.Type)+" / "+chip.Name+" / Lv."+chip.Level+" / "+chip.GB+" GB",()=>{proceduralDetailId=null;modOwner=owner;modSerial=serial;router.Open("MODDetail");});
                                 }
                         }
                     else rows.Add(new Label("尚无归档"));
                     break;
                 case "MODDetail":
+                    var procedural=SelectedProcedural();
+                    if(procedural!=null){BindProceduralDetail(content,procedural);break;}
                     foreach(var id in new[]{"Enhancement","Evolution","Recompilation","Salvage"}) {var target=id;Add(content,ModOperationName(target)+" · 规则预览",()=>router.Open(target));}
                     Detail(root,content,"MOD 详情","请选择模块");
                     if(saved!=null && saved.Modern)

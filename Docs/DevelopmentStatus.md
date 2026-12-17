@@ -1,3 +1,9 @@
+## Shared expedition session and initial scene routing (UNVERIFIED)
+
+- Extracted GameSession ownership of active/saved expedition, seed, pilot, route and persistence. Legacy DivePanel delegates to it; no new save format. Session projects current gameplay page using existing legacy phase precedence.
+- New/resume setup opens corresponding gameplay preview scene, falling back to legacy when routing cannot start. Active phase label added. Workshop/preparation currently projects to Reconstruction; dedicated workshop scene and actual gameplay command bindings remain pending. Routing is initial only, not continuous phase synchronization.
+- No tests or Unity compilation per user request; no gate increase. Scene assets still require local generation and registration.
+
 ## Interactive dive setup migration (UNVERIFIED)
 
 - DiveSetup UXML now includes pilot selection, fixed/branch route, seed, resume/new dive and overwrite confirmation. Presenter uses guarded DivePanel commands and existing Expedition.Begin/save/resume logic; no duplicate game rules. Successful action returns to legacy gameplay. Selected and primary button styles added.

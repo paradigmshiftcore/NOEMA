@@ -77,7 +77,9 @@ namespace NOEMA.Presentation
                     if(compatibleOnly && next==null)continue;
                     var b=new Button(()=>{selected=item.id;Refresh();}){text=ProceduralSummary(item)+"\n"+(next==null?block:target<0?"可卸载":mount==null?"可搭载":"从指令 "+mount.cardId+" 转移")};
                     StyleProcedural(b,item);b.EnableInClassList("selected",selected==item.id);mods.Add(b);
-                    if(selected!=item.id || next==null)continue;
+                    if(selected!=item.id)continue;
+                    Add(preview,"查看 MOD 详情",()=>{if(router.Busy)return;proceduralDetailId=item.id;proceduralDetailOwner=instructionOwner;router.Open("MODDetail");});
+                    if(next==null)continue;
                     var candidate=ProceduralLoadout.CompileDeck(build,next,out string reason)?.Find(c=>c.Id==instructionCard);
                     if(candidate==null){preview.Add(new Label(reason));continue;}
                     preview.Add(new Label("改造后预览"));

@@ -25,6 +25,14 @@ namespace NOEMA.Dive
         {
             Preparing=Modern=true;
             Data=200;
+            if(Record.version==3)
+            {
+                foreach(var slot in Record.deployment.slots)
+                    procedural[slot.legacySlot]=slot.loadout;
+                FirstReward=0;
+                Preparing=false;
+                return true;
+            }
             for(int who=0;who<2;who++)
                 foreach(var mod in new[]{Mod.Boost,Mod.Echo,Mod.Copy,Mod.Trim})
                     Chips.Add(new Chip(mod){Serial=Chips.Count,Owner=who,Stored=true});

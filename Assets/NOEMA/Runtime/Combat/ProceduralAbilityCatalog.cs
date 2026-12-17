@@ -7,12 +7,18 @@ namespace NOEMA.Combat
         internal readonly string Id, Family, Label;
         internal readonly int UnitCost, UnitValue;
         internal readonly bool Mechanism;
+        internal ModTrait Traits=>Id.StartsWith("field.")?ModTrait.Keystone|ModTrait.Rewrite|(Id=="field.recursive"?ModTrait.Reconstruct|ModTrait.Routing:ModTrait.None):Id.StartsWith("route.")?ModTrait.Routing|ModTrait.Reconstruct:Mechanism?ModTrait.Extension:ModTrait.Amplifier;
         internal ProceduralAbility(string id,string family,string label,int cost,int value,bool mechanism=false)
         {Id=id;Family=family;Label=label;UnitCost=cost;UnitValue=value;Mechanism=mechanism;}
     }
     internal static class ProceduralAbilityCatalog
     {
         static readonly ProceduralAbility[] Definitions={
+            new ProceduralAbility("field.recursive","RECURSION","递归剑域：移除唯一，回流，最多3层",75,1,true),
+            new ProceduralAbility("field.thermal","OVERDRIVE","超频剑域：每回合4剑，升温12",40,1,true),
+            new ProceduralAbility("field.guard","BASTION","守护剑域：溢出飞剑转35护盾",35,1,true),
+            new ProceduralAbility("route.retain","GLITCH","保留：回合结束留在手牌",15,1,true),
+            new ProceduralAbility("route.top","CHRONOS","回溯：使用后返回抽牌区顶部",35,1,true),
             new ProceduralAbility("damage.percent","OVERDRIVE","伤害增幅",10,10),
             new ProceduralAbility("heat.reduce","ECO","温升降低",8,2),
             new ProceduralAbility("shield.percent","BASTION","护盾增幅",10,10),

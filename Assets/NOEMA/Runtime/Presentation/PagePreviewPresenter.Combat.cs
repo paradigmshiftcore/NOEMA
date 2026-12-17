@@ -57,11 +57,13 @@ namespace NOEMA.Presentation
                 for(int owner=0;owner<battle.Team.Length;owner++)
                 {
                     int cardOwner=owner;
-                    var group=new VisualElement();group.AddToClassList("hand");
+                    var group=new VisualElement();group.AddToClassList("hand");group.style.flexDirection=FlexDirection.Column;group.style.flexShrink=0;
                     group.Add(new Label(battle.Team[owner].Frame.Id));
                     group.Add(new Label("常驻程序："+battle.Team[owner].Programs.Summary));
                     group.Add(new Label("持续程序："+battle.Team[owner].Timed.Summary));
                     group.Add(new Label("护盾响应："+battle.Team[owner].ShieldEvents.Kind));
+                    if(battle.Team[owner].PermanentRecursion)group.Add(new Label("常驻递归 · 已安装"));
+                    var cards=new VisualElement();cards.style.flexDirection=FlexDirection.Row;cards.style.flexWrap=Wrap.Wrap;group.Add(cards);
                     hand.Add(group);
                     foreach(var card in battle.Team[owner].Hand)
                     {
@@ -72,7 +74,8 @@ namespace NOEMA.Presentation
                     if(blocked!="")button.Add(new Label(blocked){pickingMode=PickingMode.Ignore});
                     button.AddToClassList("hand-card");
                     button.EnableInClassList("selected",selected==item);
-                    button.SetEnabled(blocked==""); group.Add(button);
+                    button.style.flexBasis=160;button.style.flexGrow=1;button.style.minWidth=140;button.style.maxWidth=260;
+                    button.SetEnabled(blocked==""); cards.Add(button);
                     }
                 }
                 SetLabel(root,content,"pile-status","所有AI手牌同时可用 · 共享电量");

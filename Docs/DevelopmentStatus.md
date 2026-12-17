@@ -1,3 +1,8 @@
+## Mobile battle and report binding (UNVERIFIED)
+
+- Added retained-mode battle presenter using existing Battle.Block/Accepts and Expedition.Act command bridge. Active hand, target selection, swap, end turn, HP/shield/heat/resource, enemy intent and pile counts are bound. Report displays existing depth, wins and turns. Successful combat commands persist and route on phase change.
+- Battle controls are dynamically generated; no drag gestures, art, animations or reusable card template yet. Map/rewards/workshop remain legacy fallback. No tests or compilation performed; no gate increase. Scene generation and registration remain local.
+
 ## Workshop and guarded node commands (UNVERIFIED)
 
 - Added Workshop UXML and scene generator entry (22 layouts total), separated preparation from reconstruction. Workshop displays read-only roster and hands off full editing to legacy.

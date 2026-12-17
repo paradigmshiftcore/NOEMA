@@ -32,11 +32,12 @@ namespace NOEMA.Combat
         internal readonly int Id, Code, Cost;
         internal int Heat, Extra, Repeat, Refund;
         internal int ProceduralDamage, ProceduralShield, ProceduralResource;
-        internal bool RetainBlades, ShieldImpact, BladeRecovery, RetainImpact, BladeShield;
+        internal bool RetainBlades, ShieldImpact, BladeRecovery, RetainImpact, BladeShield, DiscardBlades;
+        internal string DiscardSource;
         internal string Effects="";
         internal readonly Dictionary<Mod,string> ModSources=new Dictionary<Mod,string>();
         internal string ModSource(Mod type)=>ModSources.TryGetValue(type,out var source)?source:"mod:"+type.ToString().ToLowerInvariant();
-        internal string Description=>Info+(Effects==""?"":"   "+Effects);
+        internal string Description=>(BladeShield?"消耗全部飞剑，每剑生成30自身护盾":Info)+(Effects==""?"":"   "+Effects);
         internal readonly string Name, Info;
         internal Card(int id,int code,bool boost,bool echo,bool cool,bool power)
         {
@@ -553,6 +554,7 @@ namespace NOEMA.Combat
         }
         bool settlementTraced;
 
+        readonly MechanismTriggerLedger mechanismTriggers=new MechanismTriggerLedger();
         internal bool End()
         {
             if(Over) return false;
@@ -600,6 +602,7 @@ namespace NOEMA.Combat
                 dispatcher.Dispatch("turn:pilot:"+i,null,null,()=>{
                 int oldShield=p.Shield, oldHeat=p.Heat, oldRefunds=p.Refunds;
                 bool wasField=p.Field, wasLocked=p.LockedUntil>=Turn-1;
+                var oldCards=p.Hand.ToArray();
                 int[] oldHand=p.Hand.ConvertAll(c=>c.Id).ToArray();
                 p.Shield=p.Generated=p.Refunds=0;
                 p.Field=false;
@@ -615,6 +618,13 @@ namespace NOEMA.Combat
                 }
                 if(wasLocked && p.LockedUntil<Turn) Record(start,i,i,"cooldown-ended","turn",0);
                 foreach(int id in oldHand) Record(start,i,i,"discard","card:"+id,1);
+                foreach(var discarded in oldCards)
+                {
+                    if(p.Hp<=0 || !discarded.DiscardBlades || p.Resource>=p.ResourceMax || !mechanismTriggers.TryFire(Turn,i,"blade.discard"))continue;
+                    int before=p.Resource;
+                    p.Resource=Math.Min(p.ResourceMax,p.Resource+2);
+                    Record(start,i,i,"discard-resource",discarded.DiscardSource,p.Resource-before);
+                }
                 foreach(var card in p.Hand) Record(start,i,i,"draw","card:"+card.Id,1);
                 },null);
             }

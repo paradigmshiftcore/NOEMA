@@ -83,11 +83,13 @@ namespace NOEMA.Dive
                 return true;
             }
             if(Finished) return false;
+            if(cmd.StartsWith("procedural/")) return ProceduralCommand(cmd);
             if(cmd=="prepare" && Record.steps.Count==0) return Prepare();
             if(Modern && (Preparing || At(Kind.Rebuild)) && Edit(cmd,out bool accepted)) return accepted;
             if(Preparing) return false;
             if(Run.Status==Phase.Map)
             {
+                if(!TryProceduralDecks(out var compiledDecks)) return false;
                 if(!Run.Enter(cmd)) return false;
                 Repaired=false;
                 if(At(Kind.Conflict) || At(Kind.Risk) || At(Kind.Boss))
@@ -98,7 +100,7 @@ namespace NOEMA.Dive
                     hp+=Sector*45;
                     damage+=Sector*3;
                     Fight=new Battle(Run.Domain.Seed+(uint)level*37,hp,damage,Lead,Hp[0],Hp[1],
-                        Chips.Where(c=>c.Equipped).Select(c=>c.Type).ToHashSet(),Shield,Modern?Builds:null);
+                        Chips.Where(c=>c.Equipped).Select(c=>c.Type).ToHashSet(),Shield,Modern?Builds:null,compiledDecks:compiledDecks);
                     Shield=0;
                 }
                 return true;

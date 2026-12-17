@@ -246,11 +246,15 @@ namespace NOEMA.Presentation
                                         var state=PresetCompiler.State(latest,selected,baseline);
                                         editor.Add(new Label($"存储 {state.inventory.Sum(m=>m.gb)}/{baseline.Capacity} GB / 供电 {baseline.Power+state.inventory.Where(m=>state.mounts.Any(x=>x.instanceId==m.id)).Sum(m=>m.watts)}/{baseline.Supply} W"));
                                         var detail=new VisualElement();
+                                        var grid=new VisualElement();grid.AddToClassList("preset-card-grid");editor.Add(grid);
+                                        var currentDeck=ProceduralLoadout.CompileDeck(baseline,state,out var deckError,true);
+                                        if(currentDeck==null)editor.Add(new Label(deckError));
                                         for(int i=0;i<baseline.Native.Length;i++)
                                         {
                                             int cardId=i;
                                             var native=baseline.NativeCard(cardId);
-                                            Add(editor,InstructionCardView.DisplayName(native),()=>{
+                                            var shown=currentDeck?.Find(c=>c.Id==cardId)??native;
+                                            var tile=new Button(()=>{
                                                 detail.Clear();
                                                 detail.Add(new Label("原始指令："+InstructionCardView.DisplayName(native)+" / "+native.Effects));
                                                 var deck=ProceduralLoadout.CompileDeck(baseline,state,out var error,true);
@@ -280,6 +284,12 @@ namespace NOEMA.Presentation
                                                 }
                                                 if(state.inventory.Length==0)detail.Add(new Label("AI 共享库存为空"));
                                             });
+                                            tile.AddToClassList("preset-card-tile");
+                                            tile.Add(new Label(InstructionCardView.DisplayName(shown)));
+                                            var art=new VisualElement();art.AddToClassList("preset-card-art");tile.Add(art);
+                                            var effects=new Label(shown.Effects);effects.AddToClassList("preset-card-effects");tile.Add(effects);
+                                            tile.Add(new Label("MOD "+state.mounts.Count(m=>m.cardId==cardId)));
+                                            grid.Add(tile);
                                         }
                                         editor.Add(detail);
                                     });

@@ -1,3 +1,6 @@
+## Simultaneous AI hands correction (UNVERIFIED)
+- User explicitly rejects switching as a gameplay mechanic. Page battle now exposes both hands and owner-addressed casts without swap; NEXUS handoff triggers on next other AI cast instead of switching. Legacy commands retained, enemy targeting unchanged pending decision, legacy IMGUI not migrated. No tests/compile. Handoff shield value and same-turn expiry provisional.
+
 ## V0.18 NEXUS and GENESIS cores (UNVERIFIED)
 - Added swap.guard and blade.spawn catalog, registry and battle execution; all eight families now have at least one mechanism handler. Temporary native cards expire without entering persistent piles; voluntary swap and generation share per-owner turn ledger. Fixed delayed follow-up/refund attachment-order conflicts. Provisional values; production rewards unchanged, no tests/compile. UI, save migration and general dispatcher pending.
 

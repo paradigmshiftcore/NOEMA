@@ -2,7 +2,7 @@ using System;
 namespace NOEMA.Combat
 {
     internal enum MechanismTrigger { NativeExecution, AfterConsumption, TurnDiscard, VoluntarySwap, AfterCast }
-    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade, RelayAttack, RelayCool, GenerationRepeat, GenerationThermal, GenerationGuard, GenerationEnergy, GenerationFuture, ReleaseThermal, ReleaseInverse, RecursiveGuard, RecursiveFuture, AegisRefund, AegisFuture, RecoveryRetain, RecoveryGuard, RecoveryEnergy, DefenseFuture, ImpactFuture, ImpactGuard, CounterGuard, CounterEnergy, RepairRetain, RepairGuard, RepairFuture, CoolingGuard, ShieldCounter, ShieldBreak, ShieldCarry, TimedRecursion, TimedDiscard, TimedRepair, TimedCooling, TimedImpact }
+    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade, RelayAttack, RelayCool, GenerationRepeat, GenerationThermal, GenerationGuard, GenerationEnergy, GenerationFuture, ReleaseThermal, ReleaseInverse, RecursiveGuard, RecursiveFuture, AegisRefund, AegisFuture, RecoveryRetain, RecoveryGuard, RecoveryEnergy, DefenseFuture, ImpactFuture, ImpactGuard, CounterGuard, CounterEnergy, RepairRetain, RepairGuard, RepairFuture, CoolingGuard, ShieldCounter, ShieldBreak, ShieldCarry, TimedRecursion, TimedDiscard, TimedRepair, TimedCooling, TimedImpact, InfiniteGuard, InfiniteFuture }
     internal sealed class MechanismDefinition
     {
         internal readonly string Id;
@@ -15,6 +15,10 @@ namespace NOEMA.Combat
     internal static class ProceduralMechanisms
     {
         static readonly MechanismDefinition[] Definitions={
+            new MechanismDefinition("infinite.guard",4,MechanismTrigger.NativeExecution,MechanismOperation.InfiniteGuard),
+            new MechanismDefinition("infinite.future",4,MechanismTrigger.NativeExecution,MechanismOperation.InfiniteFuture),
+            new MechanismDefinition("infinite.relay",4,MechanismTrigger.AfterCast,MechanismOperation.RelayAttack),
+            new MechanismDefinition("infinite.spawn",4,MechanismTrigger.AfterCast,MechanismOperation.SpawnBlade),
             new MechanismDefinition("recursive.sustain",2,MechanismTrigger.NativeExecution,MechanismOperation.TimedRecursion),
             new MechanismDefinition("recursive.discard",2,MechanismTrigger.NativeExecution,MechanismOperation.TimedDiscard),
             new MechanismDefinition("repair.sustain",9,MechanismTrigger.NativeExecution,MechanismOperation.TimedRepair),
@@ -75,6 +79,10 @@ namespace NOEMA.Combat
             if(d==null || c.Code!=d.Code)return false;
             switch(d.Operation)
             {
+                case MechanismOperation.InfiniteGuard:
+                case MechanismOperation.InfiniteFuture:
+                    if(c.FieldMode!=0)return false;
+                    c.FieldMode=d.Operation==MechanismOperation.InfiniteGuard?1:2;c.FieldSource=source;break;
                 case MechanismOperation.TimedRecursion:
                 case MechanismOperation.TimedDiscard:
                 case MechanismOperation.TimedRepair:

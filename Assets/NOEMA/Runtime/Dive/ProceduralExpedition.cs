@@ -39,7 +39,7 @@ namespace NOEMA.Dive
             if(a.Length==5 && a[2]=="exchange" && int.TryParse(a[1],out int target) && int.TryParse(a[3],out int offer))
             {
                 string[] ids;
-                try{ids=System.Array.ConvertAll(a[4].Split(new[]{','},System.StringSplitOptions.RemoveEmptyEntries),x=>System.Text.Encoding.UTF8.GetString(System.Convert.FromBase64String(x)));}
+                try{ids=System.Array.ConvertAll(a[4].Split(new[]{','},System.StringSplitOptions.RemoveEmptyEntries),x=>System.Text.Encoding.UTF8.GetString(System.Convert.FromBase64String(x.Replace('-','+').Replace('_','/'))));}
                 catch(System.FormatException){return false;}
                 var next=PreviewRewardExchange(target,offer,ids,out var reason);Message=reason;
                 if(next==null || !Run.Resolve(Run.Current.Id,true))return false;

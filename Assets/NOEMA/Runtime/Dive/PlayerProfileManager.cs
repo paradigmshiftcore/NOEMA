@@ -28,6 +28,10 @@ namespace NOEMA.Dive
         {
             return Edit(p=>p.TryUnbind(frameId)?null:"No binding to remove",expeditionLocked);
         }
+        internal bool CreatePreset(string aiId,string frameId,string name,bool expeditionLocked)
+        {
+            return Edit(p=>p.TryCreatePreset(aiId,frameId,name,out var reason)?null:reason,expeditionLocked);
+        }
         bool Edit(Func<PlayerProfile,string> change,bool expeditionLocked)
         {
             if(expeditionLocked){Error="An unfinished expedition locks profile editing";return false;}

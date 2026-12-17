@@ -17,7 +17,7 @@ namespace NOEMA.Combat
     // Detached loadout: caller must authorize phase and persist accepted snapshots.
     internal static class ProceduralLoadout
     {
-        internal static string Validate(Loadout build,ProceduralLoadoutSnapshot state)
+        internal static string Validate(Loadout build,ProceduralLoadoutSnapshot state,bool allowAdapters=false)
         {
             if(build==null || state==null || state.version!=1 || state.inventory==null || state.mounts==null)return "配置无效";
             var items=new Dictionary<string,ProceduralModInstance>();
@@ -39,17 +39,17 @@ namespace NOEMA.Combat
             foreach(var group in state.mounts.GroupBy(m=>m.cardId))
             {
                 if(build.Live.Any(c=>c.Target==group.Key))return "暂不支持旧版与随机 MOD 混搭";
-                if(ProceduralCardCompiler.Compile(build.NativeCard(group.Key),build.AiId,group.Select(m=>items[m.instanceId]),out string error,build.Supply-build.Power)==null)return error;
+                if(ProceduralCardCompiler.Compile(build.NativeCard(group.Key),build.AiId,group.Select(m=>items[m.instanceId]),out string error,build.Supply-build.Power,allowAdapters)==null)return error;
             }
             return "";
         }
-        internal static List<Card> CompileDeck(Loadout build,ProceduralLoadoutSnapshot state,out string error)
+        internal static List<Card> CompileDeck(Loadout build,ProceduralLoadoutSnapshot state,out string error,bool allowAdapters=false)
         {
-            error=Validate(build,state);if(error!="")return null;
+            error=Validate(build,state,allowAdapters);if(error!="")return null;
             var deck=build.Deck();
             foreach(var group in state.mounts.GroupBy(m=>m.cardId))
             {
-                var card=ProceduralCardCompiler.Compile(build.NativeCard(group.Key),build.AiId,group.Select(m=>state.inventory.First(i=>i.id==m.instanceId)),out error,build.Supply-build.Power);
+                var card=ProceduralCardCompiler.Compile(build.NativeCard(group.Key),build.AiId,group.Select(m=>state.inventory.First(i=>i.id==m.instanceId)),out error,build.Supply-build.Power,allowAdapters);
                 if(card==null)return null;
                 int index=deck.FindIndex(c=>c.Id==group.Key);if(index<0){error="指令不存在";return null;}
                 deck[index]=card;

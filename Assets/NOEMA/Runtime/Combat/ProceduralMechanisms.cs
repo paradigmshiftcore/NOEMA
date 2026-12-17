@@ -15,7 +15,7 @@ namespace NOEMA.Combat
     internal static class ProceduralMechanisms
     {
         static readonly MechanismDefinition[] Definitions={
-            new MechanismDefinition("swap.guard",6,MechanismTrigger.VoluntarySwap,MechanismOperation.SwapGuard),
+            new MechanismDefinition("swap.guard",6,MechanismTrigger.AfterCast,MechanismOperation.SwapGuard),
             new MechanismDefinition("blade.spawn",0,MechanismTrigger.AfterCast,MechanismOperation.SpawnBlade),
             new MechanismDefinition("blade.delay",1,MechanismTrigger.NativeExecution,MechanismOperation.DelayBlades),
             new MechanismDefinition("heat.strike",11,MechanismTrigger.NativeExecution,MechanismOperation.HeatStrike),

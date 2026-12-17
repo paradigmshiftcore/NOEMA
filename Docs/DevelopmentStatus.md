@@ -1,3 +1,6 @@
+## V0.18 reconstruction upgrade integration (UNVERIFIED)
+- Added journal-command procedural upgrade at reconstruction only, using existing DATA costs and validating complete inventory/mount budgets before debit. Instruction editor exposes upgrade availability. Hardened AI profile restore for null records, invalid ranks and duplicate procedural IDs across owners. No tests/compile; save reader version migration, special events, permanent materials and durable rewrite transactions remain pending. No new material prices or inheritance policy introduced. Gate unchanged.
+
 ## V0.18 procedural UI integration (UNVERIFIED)
 - Editable scene presenters now expose alternative numeric procedural rewards, recipient validation, procedural mount/unmount with compatibility reasons, combined budgets and compiled card preview, and read-only archive with AI/family/rarity filters and instance details. Rarity borders and family stripe reuse. Legacy reward mode remains default; no new reward probability policy. Fixed null saved archive navigation and same-page fallback. No tests/compile; save reader migration, special events, persistent material transactions, legacy UI parity and final mobile layout pending. Gate unchanged.
 

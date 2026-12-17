@@ -2,7 +2,7 @@ using System;
 namespace NOEMA.Combat
 {
     internal enum MechanismTrigger { NativeExecution, AfterConsumption, TurnDiscard, VoluntarySwap, AfterCast }
-    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade }
+    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade, RelayAttack, RelayCool }
     internal sealed class MechanismDefinition
     {
         internal readonly string Id;
@@ -15,6 +15,8 @@ namespace NOEMA.Combat
     internal static class ProceduralMechanisms
     {
         static readonly MechanismDefinition[] Definitions={
+            new MechanismDefinition("relay.attack",6,MechanismTrigger.AfterCast,MechanismOperation.RelayAttack),
+            new MechanismDefinition("relay.cool",0,MechanismTrigger.AfterCast,MechanismOperation.RelayCool),
             new MechanismDefinition("swap.guard",6,MechanismTrigger.AfterCast,MechanismOperation.SwapGuard),
             new MechanismDefinition("blade.spawn",0,MechanismTrigger.AfterCast,MechanismOperation.SpawnBlade),
             new MechanismDefinition("blade.delay",1,MechanismTrigger.NativeExecution,MechanismOperation.DelayBlades),
@@ -34,6 +36,8 @@ namespace NOEMA.Combat
             if(d==null || c.Code!=d.Code)return false;
             switch(d.Operation)
             {
+                case MechanismOperation.RelayAttack:if(c.RelayAttackSource!=null)return false;c.RelayAttackSource=source;break;
+                case MechanismOperation.RelayCool:if(c.RelayCoolSource!=null)return false;c.RelayCoolSource=source;break;
                 case MechanismOperation.SwapGuard:if(c.SwapGuard)return false;c.SwapGuard=true;c.SwapSource=source;break;
                 case MechanismOperation.SpawnBlade:if(c.SpawnBlade)return false;c.SpawnBlade=true;c.SpawnSource=source;break;
                 case MechanismOperation.DelayBlades:if(c.DelayBlades || c.BladeShield || c.RetainBlades || c.Repeat!=0 || c.BladeRecovery || c.ProceduralDamage>0)return false;c.DelayBlades=true;c.DelaySource=source;break;

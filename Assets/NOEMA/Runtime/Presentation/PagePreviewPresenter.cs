@@ -209,6 +209,32 @@ namespace NOEMA.Presentation
                             {
                                 var assigned=profile.bindings.Find(b=>b.aiId==owned.id);
                                 candidates.Add(new Label("持有 AI："+owned.definitionId+" / 局外绑定："+(assigned?.frameId??"未绑定")));
+                                var target=profile.frames.Find(f=>f.definitionId==frameId);
+                                if(target==null)continue;
+                                var ownerId=owned.id;
+                                var targetId=target.id;
+                                foreach(var preset in profile.presets.Where(p=>p.aiId==ownerId && p.frameId==targetId))
+                                {
+                                    var presetId=preset.id;
+                                    var check=PresetCompiler.Validate(profile,preset);
+                                    bool occupied=profile.bindings.Any(b=>b.frameId==targetId && b.aiId!=ownerId);
+                                    var status=new Label(occupied?"目标机体已占用":check==""?"构筑兼容":check);
+                                    candidates.Add(status);
+                                    var transfer=new Button(()=>{
+                                        var run=session.SavedExpedition;
+                                        bool locked=session.ActiveExpedition!=null || (run!=null && !run.Finished);
+                                        if(profileManager.Transfer(ownerId,targetId,presetId,locked))RefreshFrame();
+                                        else status.text=profileManager.Error;
+                                    }){text="启用构筑 · "+preset.name};
+                                    transfer.SetEnabled(!occupied && check=="");candidates.Add(transfer);
+                                }
+                                if(assigned!=null && assigned.frameId==targetId)
+                                    Add(candidates,"解绑 · "+ownerId,()=>{
+                                        var run=session.SavedExpedition;
+                                        bool locked=session.ActiveExpedition!=null || (run!=null && !run.Finished);
+                                        if(profileManager.Unbind(targetId,locked))RefreshFrame();
+                                        else candidates.Add(new Label(profileManager.Error));
+                                    });
                             }
                             foreach(var candidate in HomeRoster.Read(saved))
                             {
@@ -217,7 +243,7 @@ namespace NOEMA.Presentation
                                 Add(candidates,id+" / "+candidate.FrameId+" / "+reason,()=>{if(router.Busy)return;aiId=id;router.Open("AIDetail");});
                             }
                             if(HomeRoster.Read(saved).Length==0)candidates.Add(new Label("暂无深潜构筑档案"));
-                            candidates.Add(new Label("当前仅可查看；更换绑定需独立战斗配置与存档支持。"));
+                            candidates.Add(new Label("局外绑定可编辑；深潜战斗仍使用原有配置。"));
                         });
                     }
                     if(cardGrid!=null && cardGrid.childCount==0) cardGrid.Add(new Label("暂无可读取的指令卡牌"));

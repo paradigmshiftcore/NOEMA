@@ -15,11 +15,23 @@ namespace NOEMA.Presentation
         public string Sample { get; private set; }
 
         [SerializeField, Tooltip("勾选后仅运行 G0 随机测试，默认关闭")] bool diagnostics;
+        [SerializeField, Tooltip("启用独立页面预览；尚未迁移正式游戏逻辑")] bool previewPageScenes;
+        PageSceneRouter router;
+        bool previewActive;
         DivePanel panel;
         void Awake()
         {
             ResetStream(seed);
             if (!diagnostics) panel = new DivePanel((uint)seed);
+        }
+
+        void Start()
+        {
+            if(diagnostics || !previewPageScenes) return;
+            router=gameObject.AddComponent<PageSceneRouter>();
+            var presenter=new PagePreviewPresenter(panel,router,()=>{ if(router.Close()) previewActive=false; });
+            router.PageLoaded+=layout=>{ presenter.Bind(layout); previewActive=true; };
+            router.Open("Home");
         }
 
         void ResetStream(int value)
@@ -39,8 +51,11 @@ namespace NOEMA.Presentation
             Debug.Log($"[NOEMA/G0] seed={current} batch={page} {Sample}", this);
         }
 
+        void OnDestroy()=>panel?.ReleaseStage();
+
         void OnGUI()
         {
+            if(previewActive) return;
             if (panel != null) { panel.Draw(); return; }
             float scale = Mathf.Min(Screen.width / 800f, Screen.height / 420f);
             var old = GUI.matrix;
@@ -60,4 +75,3 @@ namespace NOEMA.Presentation
         }
     }
 }
-

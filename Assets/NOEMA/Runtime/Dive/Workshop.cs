@@ -42,6 +42,9 @@ namespace NOEMA.Dive
             if(args.Length!=4 || args[0]!="build") return false;
             if(!int.TryParse(args[1],out int who) || who<0 || who>1 || !int.TryParse(args[3],out int arg)) return true;
             var b=Builds[who];
+            // Conservative guard until legacy edits share a single transactional budget.
+            if(procedural[who].inventory.Length>0 && args[2]!="first" && args[2]!="train" && args[2]!="hardware" && args[2]!="off")
+            { Message="随机库存启用期间暂限旧版配置修改"; return true; }
             if(args[2]=="profile" && Preparing)
             {
                 ok=b.SelectProfile(arg);

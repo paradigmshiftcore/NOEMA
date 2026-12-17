@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="PageTheme.uss"/>
+    <ui:VisualElement name="page-root">
+        <ui:Label name="page-title" text="指令改造" class="title"/>
+        <ui:VisualElement name="navigation" class="nav"><ui:Button name="back" text="返回"/><ui:Button name="home" text="首页"/></ui:VisualElement>
+        <ui:ScrollView name="content" style="flex-grow: 1;">
+            <ui:Label name="budget" class="detail"/>
+            <ui:VisualElement name="editor-columns" class="editor-columns">
+                <ui:VisualElement name="card-preview" class="panel" style="flex-grow: 1;"/>
+                <ui:VisualElement name="compatible-mods" class="panel" style="flex-grow: 1;"/>
+            </ui:VisualElement>
+            <ui:Label name="command-status" class="detail"/>
+        </ui:ScrollView>
+    </ui:VisualElement>
+</ui:UXML>

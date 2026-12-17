@@ -33,7 +33,7 @@ namespace NOEMA.Presentation
             int index=game.Offers.IndexOf(selection);
             Text(44,106,game.At(Kind.Event)?"数据回收":"战斗胜利",30,White,370,49);
             Text(405,115,"01    选择 MOD",19,index<0?Mint:Soft);
-            Text(654,115,"02    点击人物，自动归档至绑定 AI",19,index>=0?Mint:Soft);
+            Text(654,115,"02    选择 AI 并确认归档",19,index>=0?Mint:Soft);
             for(int i=0;i<game.Offers.Count;i++)
             {
                 var item=game.Offers[i];
@@ -43,9 +43,9 @@ namespace NOEMA.Presentation
                 Frame(rect,i==index?Mint:Hover(rect)?Sky:Edge,i==index?3:1);
                 Text(x+20,197,item.Name,23,White);
                 Text(x+257,198,i==index?"已选中":"选择",17,i==index?Mint:Soft);
-                Text(x+20,245,$"容量 {item.GB} GB      搭载功耗 {item.Watts} W",16,Gold);
+                Text(x+20,245,$"Lv.{item.Level}   {item.GB} GB   {item.Watts} W",16,Gold);
                 for(int who=0;who<2;who++)
-                    Text(x+20,286+who*36,Calls[who]+"   "+Loadout.Effect(item,who),15,Sky,355);
+                    Text(x+20,286+who*36,Calls[who]+"   "+(game.Builds[who].Permitted(item.Type)?Loadout.Effect(item,who):"当前架构不兼容"),15,Sky,355);
                 if(GUI.Button(rect,GUIContent.none,GUIStyle.none)) { selection=item; return; }
             }
             bool full=index>=0;
@@ -54,7 +54,8 @@ namespace NOEMA.Presentation
                 var b=game.Builds[who];
                 int x=44+who*604;
                 var rect=new Rect(x,405,588,183);
-                bool enabled=index>=0 && game.ArchiveBlock(index,who)=="";
+                string reason=index<0?"":game.ArchiveBlock(index,who);
+                bool enabled=index>=0 && reason=="";
                 if(enabled) full=false;
                 Box(x,405,588,183,Dim);
                 Frame(rect,enabled?Hover(rect)?White:Accent(who):Edge);
@@ -67,16 +68,22 @@ namespace NOEMA.Presentation
                     int free=b.Capacity-b.Storage;
                     Box(x+152+407f*b.Storage/b.Capacity,503,407f*Mathf.Min(free,selection.GB)/b.Capacity,6,enabled?Mint:Red);
                 }
-                Text(x+152,530,index<0?"请先选择上方 MOD":!enabled?"容量不足":b.Permitted(selection.Type)?"点击归档至 "+b.AiId:"可归档，当前架构不能搭载",17,enabled?Mint:Soft);
+                Text(x+152,530,index<0?"请先选择上方 MOD":!enabled?reason:b.Permitted(selection.Type)?"点击归档至 "+b.AiId:"可归档，当前架构不能搭载",17,enabled?Mint:Soft);
                 if(enabled && GUI.Button(rect,GUIContent.none,GUIStyle.none))
                 {
-                    string name=selection.Name;
-                    Do($"claim/{index}/{who}");
-                    if(game.Offers.Count==0)
+                    var session=game; var offer=selection; int recipient=who;
+                    ConfirmAction("确认归档",$"{offer.Name} → {b.AiId}，占用 {offer.GB} GB。归档不会自动搭载。","确认",()=>
                     {
-                        receipt=$"{name} 已归档至 {Calls[who]} · {b.AiId}";
-                        selection=null;
-                    }
+                        if(game!=session) return;
+                        int current=game.Offers.IndexOf(offer);
+                        if(current<0 || game.ArchiveBlock(current,recipient)!="") return;
+                        Do($"claim/{current}/{recipient}");
+                        if(game.Offers.Count==0)
+                        {
+                            receipt=$"{offer.Name} 已归档至 {Calls[recipient]} · {b.AiId}";
+                            selection=null;
+                        }
+                    });
                     return;
                 }
             }

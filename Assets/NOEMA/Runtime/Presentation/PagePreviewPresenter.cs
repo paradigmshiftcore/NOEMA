@@ -1,0 +1,364 @@
+using System;
+using NOEMA.Dive;
+using NOEMA.Combat;
+using UnityEngine.UIElements;
+
+namespace NOEMA.Presentation
+{
+    internal sealed partial class PagePreviewPresenter
+    {
+        readonly DivePanel session;
+        readonly PageSceneRouter router;
+        readonly Action legacy;
+        string aiId,frameId,modOwner;
+        int modSerial;
+        string frameTab="frame";
+        internal PagePreviewPresenter(DivePanel session,PageSceneRouter router,Action legacy)
+        { this.session=session; this.router=router; this.legacy=legacy; }
+        internal void Bind(PageSceneLayout layout)
+        {
+            var root=layout.Root;
+            if(root==null) return;
+            var content=root.Q<VisualElement>("content");
+            if(content==null) return;
+            var nav=root.Q<VisualElement>("navigation") ?? content;
+            var rows=root.Q<VisualElement>("rows") ?? content;
+            Wire(root,nav,"home","首页",()=>{if(router.Busy)return; session.LeavePageSession();router.Open("Home");});
+            Wire(root,nav,"back","返回",()=>{if(layout.PageId=="InstructionDetail")router.Open("InstructionEditor");else if(layout.PageId=="InstructionEditor" && session.ActiveExpedition!=null)router.Open(session.GameplayPage);else if(session.ActiveExpedition==null)router.Back();});
+            root.Q<Button>("back")?.SetEnabled(session.ActiveExpedition==null || layout.PageId=="InstructionEditor" || layout.PageId=="InstructionDetail");
+            Wire(root,nav,"legacy","返回原版游戏",legacy);
+            var saved=session.SavedExpedition;
+            switch(layout.PageId)
+            {
+                case "Home":
+                    Wire(root,content,"open-FrameCatalog","机体管理",()=>router.Open("FrameCatalog"));
+                    foreach(var id in new[]{"DiveSetup","AIArchive","MODArchive","Research","Settings","Region"})
+                    { var target=id; Wire(root,content,"open-"+id,id,()=>router.Open(target)); }
+
+                    break;
+                case "InstructionDetail":
+                    BindInstructionDetail(root,content); break;
+                case "InstructionEditor":
+                    BindInstructions(root,content); break;
+                case "ProtocolCatalog":
+                    BindProtocols(rows); break;
+                case "DiveSetup":
+                    BindSetup(root,content);
+                    break;
+                case "Region":
+                    foreach(var region in new[]{"NULL / 空白","ECHO / 残响","DISORDER / 失序","SUBCONSCIOUS / 潜识","REFLECTION / 镜相","BEYOND / 彼端"})
+                        rows.Add(new Label(region+" · 候选区域"));
+                    break;
+                case "Settings":
+                    var slider=root.Q<Slider>("volume");
+                    if(slider==null){slider=new Slider(0,1);content.Add(slider);}
+                    slider.SetValueWithoutNotify(session.MasterVolume);
+                    slider.RegisterValueChangedCallback(e=>session.ChangeMasterVolume(e.newValue));
+                    Wire(root,content,"mute","静音",()=>{session.ChangeMasterVolume(0);slider.SetValueWithoutNotify(0);});
+                    Wire(root,content,"reset-volume","恢复默认",()=>{session.ChangeMasterVolume(1);slider.SetValueWithoutNotify(1);});
+                    break;
+                case "Recompilation": case "Enhancement": case "Evolution": case "Salvage":
+                    BindModOperation(layout.PageId,root,content); break;
+                case "Research":
+                    Wire(root,content,"open-Recompilation","再编译实验室",()=>{modOwner=null;proceduralDetailId=null;router.Open("Recompilation");});
+                    Wire(root,content,"open-FrameCatalog","查看机体图鉴",()=>router.Open("FrameCatalog"));
+                    break;
+                case "Items":
+                    Wire(root,content,"open-MODArchive","查看 MOD 归档",()=>router.Open("MODArchive"));
+                    break;
+                case "AIArchive":
+                    foreach(var row in HomeRoster.Read(saved))
+                    {
+                        var id=row.AiId;
+                        Add(rows,id+" / "+row.FrameId+" / "+row.Storage+" / "+row.Capacity+" GB",()=>{aiId=id;router.Open("AIDetail");});
+                    }
+                    if(saved==null) rows.Add(new Label("尚无个人档案"));
+                    break;
+                case "AIDetail":
+                    Detail(root,content,"AI 档案","请选择 AI");
+                    foreach(var row in HomeRoster.Read(saved))
+                        if(row.AiId==aiId)
+                        {
+                            Detail(root,content,row.AiId,"绑定机体："+row.FrameId+"\n归档模块："+row.ArchivedCount+"\n存储："+row.Storage+"/"+row.Capacity+" GB\n攻击加成："+row.AttackBonus+"%");
+                            var id=row.FrameId;
+                            Add(content,"查看绑定机体",()=>{frameId=id;router.Open("FrameDetail");});
+                            if(saved!=null) Add(content,"指令档案",()=>{instructionOwner=Array.FindIndex(saved.Builds,b=>b.AiId==aiId);if(instructionOwner<0)instructionOwner=0;instructionCard=0;router.Open("InstructionEditor");});
+                            break;
+                        }
+                    break;
+                case "FrameCatalog":
+                    foreach(var frame in FrameCatalog.All())
+                    {
+                        var id=frame.Id;
+                        var tile=new Button(()=>{if(!router.Busy){frameId=id;router.Open("FrameDetail");}}){text=frame.Name+" / "+id+"\n"+frame.Mechanism+"\n"+(frame.DemoPlayable?"深潜可用":"尚未开放")};
+                        tile.AddToClassList("tile");
+                        foreach(var row in HomeRoster.Read(saved))
+                            if(row.FrameId==id) tile.text+="\nAI："+row.AiId;
+                        rows.Add(tile);
+                    }
+                    break;
+                case "FrameDetail":
+                    var tabIds=new[]{"frame","ai","cards","mods","build","archive"};
+                    void SelectFrameTab(string selected)
+                    {
+                        foreach(var tab in tabIds)
+                        {
+                            var pane=root.Q<VisualElement>("pane-"+tab);
+                            if(pane!=null) pane.style.display=tab==selected?DisplayStyle.Flex:DisplayStyle.None;
+                            root.Q<Button>("tab-"+tab)?.EnableInClassList("selected",tab==selected);
+                        }
+                    }
+                    foreach(var tab in tabIds)
+                    {
+                        var target=tab;
+                        var button=root.Q<Button>("tab-"+target);
+                        if(button!=null) button.clicked+=()=>{frameTab=target;SelectFrameTab(target);};
+                    }
+                    var selector=root.Q<VisualElement>("frame-selector");
+                    var bindings=root.Q<VisualElement>("frame-bindings");
+                    var cardGrid=root.Q<VisualElement>("frame-cards");
+                    var modGrid=root.Q<VisualElement>("frame-mods");
+                    var buildPanel=root.Q<VisualElement>("frame-build");
+                    void RefreshFrame()
+                    {
+                    bindings?.Clear();cardGrid?.Clear();modGrid?.Clear();buildPanel?.Clear();
+                    SetLabel(root,content,"frame-stats","暂无机体构筑数据");
+                    Detail(root,content,"Frame 图鉴","请选择机体");
+                    foreach(var frame in FrameCatalog.All())
+                        if(frame.Id==frameId)
+                        {
+                            Detail(root,content,frame.Name+" / "+frame.Id,frame.Mechanism+"\n"+(frame.DemoPlayable?"当前深潜可用":"尚未开放正式深潜"));
+                            SetLabel(root,content,"frame-archive",frame.Name+" / "+frame.Id+"\n"+frame.Mechanism);
+                            bool hasBinding=false;
+                            foreach(var row in HomeRoster.Read(saved))
+                            {
+                                if(row.FrameId!=frame.Id) continue;
+                                hasBinding=true;
+                                var owner=row.AiId;
+                                (bindings??content).Add(new Label("绑定 AI："+owner+" / "+row.Storage+"/"+row.Capacity+" GB"));
+                                Add(bindings??content,"查看 AI 档案 · "+owner,()=>{aiId=owner;router.Open("AIDetail");});
+                                if(saved!=null)
+                                    Add(bindings??content,"查看指令卡牌 · "+owner,()=>{
+                                        var index=Array.FindIndex(saved.Builds,b=>b.AiId==owner);
+                                        if(index<0)return;
+                                        instructionOwner=index;
+                                        instructionCard=0;
+                                        router.Open("InstructionEditor");
+                                    });
+                                if(saved==null || !saved.Modern) continue;
+                                int buildIndex=Array.FindIndex(saved.Builds,b=>b.AiId==owner);
+                                if(buildIndex<0) continue;
+                                var build=saved.Builds[buildIndex];
+                                SetLabel(root,content,"frame-stats","完整度 "+build.MaxHp+" INT / 供电 "+build.Power+"/"+build.Supply+" W / 存储 "+build.Storage+"/"+build.Capacity+" GB");
+                                if(buildPanel!=null)
+                                {
+                                    buildPanel.Add(new Label("当前构筑 / "+owner));
+                                    buildPanel.Add(new Label("供电 "+build.Power+"/"+build.Supply+" W / 存储 "+build.Storage+"/"+build.Capacity+" GB"));
+                                    Add(buildPanel,"查看指令构筑",()=>{if(router.Busy)return;instructionOwner=buildIndex;instructionCard=0;router.Open("InstructionEditor");});
+                                }
+                                if(modGrid!=null)
+                                    foreach(var chip in build.Owned)
+                                    {
+                                        var serial=chip.Serial;
+                                        Add(modGrid,chip.Name+" / Lv."+chip.Level+" / "+chip.GB+" GB / "+chip.Watts+" W"+(chip.Equipped?" / 已搭载":""),()=>{if(router.Busy)return;proceduralDetailId=null;modOwner=owner;modSerial=serial;router.Open("MODDetail");});
+                                    }
+                                var state=saved.ProceduralInventory(buildIndex);
+                                var deck=ProceduralLoadout.CompileDeck(build,state,out string reason);
+                                for(int i=0;i<build.Native.Length;i++)
+                                {
+                                    int cardIndex=i;
+                                    var card=deck?.Find(c=>c.Id==cardIndex)??build.Compile(cardIndex);
+                                    var tile=new Button(()=>{if(router.Busy)return;instructionOwner=buildIndex;instructionCard=cardIndex;router.Open("InstructionDetail");});
+                                    tile.text=InstructionCardView.DisplayName(card)+" / "+card.Cost+" Wh"+(build.Removed(cardIndex)?" / 已剔除":"");
+                                    tile.AddToClassList("tile");
+                                    (cardGrid??content).Add(tile);
+                                }
+                            }
+                            if(!hasBinding) (bindings??content).Add(new Label("当前没有可读取的 AI 绑定"));
+                            break;
+                        }
+                    if(selector!=null)
+                    {
+                        selector.Clear();
+                        foreach(var entry in FrameCatalog.All())
+                        {
+                            var id=entry.Id;
+                            var button=new Button(()=>{if(router.Busy)return;frameId=id;RefreshFrame();}){text=entry.Name};
+                            button.EnableInClassList("selected",id==frameId);
+                            selector.Add(button);
+                        }
+                    }
+                    SelectFrameTab(frameTab);
+                    }
+                    RefreshFrame();
+                    break;
+                case "MODArchive":
+                    if(saved!=null && saved.Modern) BindProceduralArchive(content,saved);
+                    Wire(root,content,"open-ProtocolCatalog","协议家族图鉴",()=>router.Open("ProtocolCatalog"));
+                    if(saved!=null && saved.Modern)
+                        foreach(var build in saved.Builds)
+                        {
+                            var owner=build.AiId;
+                            rows.Add(new Label(owner));
+                            foreach(var chip in build.Owned)
+                                if(chip.Serial>=8)
+                                {
+                                    var serial=chip.Serial;
+                                    Add(rows,ProtocolFamilies.Name(chip.Type)+" / "+chip.Name+" / Lv."+chip.Level+" / "+chip.GB+" GB",()=>{proceduralDetailId=null;modOwner=owner;modSerial=serial;router.Open("MODDetail");});
+                                }
+                        }
+                    else rows.Add(new Label("尚无归档"));
+                    break;
+                case "MODDetail":
+                    var procedural=SelectedProcedural();
+                    if(procedural!=null){BindProceduralDetail(content,procedural);break;}
+                    foreach(var id in new[]{"Enhancement","Evolution","Recompilation","Salvage"}) {var target=id;Add(content,ModOperationName(target)+" · 规则预览",()=>router.Open(target));}
+                    Detail(root,content,"MOD 详情","请选择模块");
+                    if(saved!=null && saved.Modern)
+                        foreach(var build in saved.Builds)
+                            if(build.AiId==modOwner)
+                                foreach(var chip in build.Owned)
+                                    if(chip.Serial==modSerial)
+                                        Detail(root,content,chip.Name,"所属 AI："+modOwner+"\n实例："+chip.Serial+"\n等级："+chip.Level+"\n存储："+chip.GB+" GB\n功耗："+chip.Watts+" W\n"+(chip.Equipped?"已搭载":"未搭载"));
+                    break;
+                case "Workshop":
+                case "Reconstruction":
+                    BindWorkshop(layout.PageId,root,content);
+                    break;
+                case "Encounter":
+                case "Restoration":
+                case "BossGate":
+                    BindNode(layout.PageId,root,content);
+                    break;
+                case "Battle":
+                    BindBattle(root,content);
+                    break;
+                case "Report":
+                    BindReport(root,content);
+                    break;
+                case "DiveMap":
+                    BindMap(root,content);
+                    break;
+                case "Rewards":
+                    BindRewards(root,content);
+                    break;
+                case "Guide":
+                    foreach(var id in new[]{"DiveMap","Battle","Rewards","Encounter","Restoration","Reconstruction","Report","BossGate"})
+                    { var target=id; Add(content,target+" · 布局预览",()=>router.Open(target)); }
+                    Wire(root,content,"legacy-action","返回原版游戏",legacy);
+                    break;
+                default: content.Add(new Label("布局预览：正式功能尚未迁移")); break;
+            }
+        }
+        void BindNode(string page,VisualElement root,VisualElement content)
+        {
+            Wire(root,content,"legacy-action","返回现有游戏",legacy);
+            var active=session.ActiveExpedition;
+            if(active==null || session.GameplayPage!=page)
+            { SetLabel(root,content,"command-status","当前没有对应的活动节点"); return; }
+            var options=root.Q<VisualElement>(page=="Encounter"?"event-options":page=="Restoration"?"repair-options":"boss-options") ?? content;
+            void Refresh()
+            {
+                options.Clear();
+                void Command(string label,string command,bool enabled=true)
+                {
+                    var button=new Button(()=>{
+                        if(router.Busy)return;
+                        if(!session.ExecutePageCommand(page,command))
+                        { SetLabel(root,content,"command-status","当前操作不可用"); return; }
+                        if(session.GameplayPage!=page) OpenGameplayPreview();
+                        else Refresh();
+                    }){text=label};
+                    button.SetEnabled(enabled); options.Add(button);
+                }
+                if(page=="Encounter")
+                {
+                    Command("获得护盾","barrier");
+                    Command("消耗 80 完整度获取奖励","salvage",active.Hp[active.Lead]>80);
+                }
+                else if(page=="Restoration")
+                {
+                    for(int i=0;i<2;i++)
+                    {
+                        int max=active.Builds[i].MaxHp;
+                        Command((i==0?"白夜":"艾吉斯")+" "+active.Hp[i]+"/"+max+" · 修复","fix"+i,!active.Repaired && active.Hp[i]<max);
+                    }
+                    Command("离开修复节点","leave");
+                }
+                else
+                {
+                    Command("继续深入","deeper");
+                    Command("结束深潜并回归","return");
+                }
+            }
+            Refresh();
+        }
+        void OpenGameplayPreview()
+        {
+            if(router.CurrentPage!=session.GameplayPage && !router.Open(session.GameplayPage)) legacy();
+        }
+        void BindSetup(VisualElement root,VisualElement content)
+        {
+            int pilot=session.SetupLead;
+            bool branch=session.SetupBranches;
+            uint seed=session.SetupSeed;
+            var confirm=root.Q<VisualElement>("overwrite-confirm");
+            void Refresh()
+            {
+                SetLabel(root,content,"seed-value",seed.ToString());
+                SetLabel(root,content,"session-status",session.HasUnfinishedDive?"已有未完成深潜":"准备就绪");
+                root.Q<Button>("pilot-rei")?.EnableInClassList("selected",pilot==0);
+                root.Q<Button>("pilot-aegis")?.EnableInClassList("selected",pilot==1);
+                root.Q<Button>("fixed-route")?.EnableInClassList("selected",!branch);
+                root.Q<Button>("branch-route")?.EnableInClassList("selected",branch);
+            }
+            void Start(bool confirmed)
+            {
+                if(router.Busy) return;
+                session.ConfigureDive(pilot,branch,seed);
+                if(session.StartFromPage(confirmed)) OpenGameplayPreview();
+            }
+            Wire(root,content,"pilot-rei","白夜",()=>{pilot=0;Refresh();});
+            Wire(root,content,"pilot-aegis","艾吉斯",()=>{pilot=1;Refresh();});
+            Wire(root,content,"fixed-route","固定路线",()=>{branch=false;Refresh();});
+            Wire(root,content,"branch-route","种子分支",()=>{branch=true;Refresh();});
+            Wire(root,content,"next-seed","更换种子",()=>{seed=unchecked(seed+1);Refresh();});
+            Wire(root,content,"resume-dive","继续深潜",()=>{if(!router.Busy && session.ResumeFromPage()) OpenGameplayPreview();});
+            root.Q<Button>("resume-dive")?.SetEnabled(session.SavedExpedition!=null);
+            Wire(root,content,"new-dive","新深潜",()=>{
+                if(!session.HasUnfinishedDive) Start(false);
+                else if(confirm!=null) confirm.style.display=DisplayStyle.Flex;
+            });
+            if(confirm!=null)
+            {
+                Wire(root,confirm,"confirm-new","确认新深潜",()=>Start(true));
+                Wire(root,confirm,"cancel-new","取消",()=>confirm.style.display=DisplayStyle.None);
+            }
+            Wire(root,content,"open-Region","区域图鉴",()=>router.Open("Region"));
+            Refresh();
+        }
+        static void Detail(VisualElement root,VisualElement parent,string title,string body)
+        {
+            SetLabel(root,parent,"detail-title",title);
+            SetLabel(root,parent,"detail-body",body);
+        }
+        static void SetLabel(VisualElement root,VisualElement parent,string name,string value)
+        {
+            var label=root.Q<Label>(name);
+            if(label==null){label=new Label{name=name};parent.Add(label);}
+            label.text=value;
+        }
+        static void Wire(VisualElement root,VisualElement parent,string name,string label,Action action)
+        {
+            var button=root.Q<Button>(name);
+            if(button!=null) button.clicked+=action;
+            else Add(parent,label,action);
+        }
+        static void Add(VisualElement parent,string label,Action action)
+        {
+            var button=new Button(action){text=label};
+            button.AddToClassList("row-card");
+            parent.Add(button);
+        }
+    }
+}

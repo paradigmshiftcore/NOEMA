@@ -9,7 +9,12 @@ namespace NOEMA.Editor
     {
         /// <summary>从启动场景打包，保留编辑器中的显示设置。</summary>
         [MenuItem("Tools/NOEMA/构建 Windows Demo")]
-        public static void Build()
+        public static void Build()=>BuildTo("Builds/Windows");
+
+        [MenuItem("Tools/NOEMA/构建 Windows UI 预览")]
+        public static void BuildUI()=>BuildTo("Builds/StageQA");
+
+        static void BuildTo(string directory)
         {
             Foundation.Validate();
             var mode=PlayerSettings.fullScreenMode;
@@ -22,9 +27,9 @@ namespace NOEMA.Editor
                 PlayerSettings.defaultScreenWidth=1280;
                 PlayerSettings.defaultScreenHeight=720;
                 PlayerSettings.resizableWindow=true;
-                Directory.CreateDirectory("Builds/Windows");
+                Directory.CreateDirectory(directory);
                 var report=BuildPipeline.BuildPlayer(new[]{"Assets/NOEMA/Scenes/Bootstrap.unity"},
-                    "Builds/Windows/NOEMA.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
+                    Path.Combine(directory,"NOEMA.exe"),BuildTarget.StandaloneWindows64,BuildOptions.None);
                 if(report.summary.result!=BuildResult.Succeeded) throw new System.Exception("Windows build failed");
             }
             finally

@@ -11,6 +11,12 @@ namespace NOEMA.Combat
         internal string AiId=>owner==0?"AI-07":"AI-01";
         readonly List<Chip> inventory;
         internal readonly int[] Native;
+        internal bool EternalField=>owner==0 && Native[5]==22;
+        internal bool SelectEternalField(bool enabled)
+        {
+            if(owner!=0 || EternalField==enabled || Live.Any(c=>c.Target==5))return false;
+            Native[5]=enabled?22:4;return true;
+        }
         internal int Profile {get;private set;}
         internal static readonly string[] Profiles={"自由","递归","精简","恒温"};
         static readonly Mod[][] Kits={
@@ -130,6 +136,7 @@ namespace NOEMA.Combat
             if(Removed(id)) return "该指令已剔除";
             if(Live.Any(t=>t.Target==id && t.Type==c.Type)) return "该牌已有同类 MOD";
             if(c.Structural && Live.Count(t=>t.Structural)>=2) return "结构槽已满（2）";
+            if(code==22 && c.Type==Mod.Copy)return "唯一常驻指令不可复制";
             if(c.Type==Mod.Trim)
             {
                 if(Live.Any(t=>t.Target==id)) return "请先卸载此牌的其他 MOD";
@@ -159,6 +166,7 @@ namespace NOEMA.Combat
                     case Mod.Power: card.Refund=1+c.Value/4; card.Heat-=c.Value; break;
                     case Mod.Cool: card.Heat=(card.Heat*(100-Math.Min(95,50+c.Value*4))+99)/100; break;
                 }
+                card.ModSources[c.Type]="mod:"+c.Type.ToString().ToLowerInvariant()+":"+AiId+":"+(string.IsNullOrEmpty(c.Key)?"serial-"+c.Serial:c.Key);
                 card.Effects+="  "+Effect(c,owner);
             }
             return card;

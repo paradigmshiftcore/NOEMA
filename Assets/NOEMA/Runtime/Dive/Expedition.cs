@@ -23,6 +23,7 @@ namespace NOEMA.Dive
         internal int Turns {get;private set;}
         internal bool Repaired {get;private set;}
         internal Battle Fight {get;private set;}
+        internal Battle LastFight {get;private set;}
         internal int Storage => Chips.Where(c=>c.Stored).Sum(c=>c.GB);
         internal int Power => 60+Chips.Where(c=>c.Equipped).Sum(c=>c.Watts);
         internal readonly Journal Record;
@@ -37,6 +38,31 @@ namespace NOEMA.Dive
             Run=new RunState(new DomainDefinition(seed,branches),lead==0?"REI-07":"AEGIS-01",id);
             Record=new Journal {seed=seed,branches=branches,lead=lead,id=Run.RunId.ToString()};
         }
+
+        RewardRule[] regionRules;
+        internal string RegionId {get;private set;}
+
+        internal void ConfigureTestRegion(RegionRunPolicy policy)
+        {
+            if(Record.steps.Count!=0 || regionRules!=null || policy==null)
+                throw new InvalidOperationException("Region must be configured before the first command");
+            // Copy the serialized policy so subsequent asset edits cannot alter replay.
+            var copy=new RegionRunPolicy{regionId=policy.regionId,
+                rules=policy.Snapshot().Select(r=>new RegionRuleRecord{
+                    type=r.Type,region=r.Region,minimumDepth=r.MinimumDepth}).ToArray()};
+            copy.Validate();
+            regionRules=copy.Snapshot();
+            RegionId=copy.regionId;
+            Record.regionPolicy=copy;
+            Record.version=2;
+        }
+
+        // Export a fresh snapshot of the effective policy, not mutable journal input.
+        internal RegionRunPolicy CaptureRegionPolicy()=>regionRules==null?null:new RegionRunPolicy{
+            regionId=RegionId,
+            rules=regionRules.Select(r=>new RegionRuleRecord{
+                type=r.Type,region=r.Region,minimumDepth=r.MinimumDepth}).ToArray()
+        };
 
         internal bool Act(string cmd)
         {
@@ -57,11 +83,13 @@ namespace NOEMA.Dive
                 return true;
             }
             if(Finished) return false;
+            if(cmd.StartsWith("procedural/")) return ProceduralCommand(cmd);
             if(cmd=="prepare" && Record.steps.Count==0) return Prepare();
             if(Modern && (Preparing || At(Kind.Rebuild)) && Edit(cmd,out bool accepted)) return accepted;
             if(Preparing) return false;
             if(Run.Status==Phase.Map)
             {
+                if(!TryProceduralDecks(out var compiledDecks)) return false;
                 if(!Run.Enter(cmd)) return false;
                 Repaired=false;
                 if(At(Kind.Conflict) || At(Kind.Risk) || At(Kind.Boss))
@@ -72,7 +100,7 @@ namespace NOEMA.Dive
                     hp+=Sector*45;
                     damage+=Sector*3;
                     Fight=new Battle(Run.Domain.Seed+(uint)level*37,hp,damage,Lead,Hp[0],Hp[1],
-                        Chips.Where(c=>c.Equipped).Select(c=>c.Type).ToHashSet(),Shield,Modern?Builds:null);
+                        Chips.Where(c=>c.Equipped).Select(c=>c.Type).ToHashSet(),Shield,Modern?Builds:null,compiledDecks:compiledDecks);
                     Shield=0;
                 }
                 return true;
@@ -84,6 +112,7 @@ namespace NOEMA.Dive
                 {
                     Turns+=Fight.Turn;
                     for(int i=0;i<2;i++) Hp[i]=Fight.Team[i].Hp;
+                    LastFight=Fight;
                     Fight=null;
                     if(Hp[0]+Hp[1]==0) return Run.Resolve(Run.Current.Id,false);
                     Wins++;
@@ -95,6 +124,16 @@ namespace NOEMA.Dive
                         for(int i=0;i<2;i++) if(Hp[i]>0) Hp[i]=Math.Min(Builds[i].MaxHp,Hp[i]+Builds[i].Healing);
                     }
                     else if(Hp[0]>0 && Chips.Any(c=>c.Equipped && c.Type==Mod.Regen)) Hp[0]=Math.Min(1000,Hp[0]+50);
+                    var sources=new string[2];
+                    for(int i=0;i<2;i++)
+                    {
+                        var healing=Modern?Builds[i].Live.Where(c=>c.Type==Mod.Regen):
+                            Chips.Where(c=>i==0 && c.Equipped && c.Type==Mod.Regen);
+                        sources[i]=string.Join(",",healing.Select(c=>"mod:regen:"+
+                            (Modern?Builds[i].AiId:"legacy")+":"+
+                            (string.IsNullOrEmpty(c.Key)?"serial-"+c.Serial:c.Key)));
+                    }
+                    LastFight.TraceSettlement(Hp,sources);
                     Reward();
                 }
                 return true;
@@ -158,16 +197,14 @@ namespace NOEMA.Dive
 
         void Reward()
         {
-            var rng=new SeedStream(Run.Domain.Seed+7919u*(uint)(Run.Cleared.Count+1));
-            var allowed=Enum.GetValues(typeof(Mod)).Cast<Mod>().Where(m=>!Modern || Builds.Any(b=>b.Permitted(m))).ToList();
-            var pool=allowed.Where(m=>!Chips.Any(c=>c.Type==m && (!Modern || c.Serial>=FirstReward))).ToList();
-            if(pool.Count<3) pool=allowed;
-            while(Offers.Count<3)
-            {
-                var m=pool[rng.Next(pool.Count)];
-                Offers.Add(new Chip(m){Roll=Modern && m!=Mod.Copy && m!=Mod.Trim?rng.Next(3):0});
-                pool.Remove(m);
-            }
+            var seed=Run.Domain.Seed+7919u*(uint)(Run.Cleared.Count+1);
+            var allowed=Enum.GetValues(typeof(Mod)).Cast<Mod>().Where(m=>!Modern || Builds.Any(b=>b.Permitted(m)));
+            var owned=Chips.Where(c=>!Modern || c.Serial>=FirstReward).Select(c=>c.Type);
+            if(Offers.Count>=3) return;
+            if(regionRules==null)
+                Offers.AddRange(RewardService.Generate(seed,Modern,allowed,owned,3-Offers.Count));
+            else
+                Offers.AddRange(RewardService.GenerateGated(seed,Modern,regionRules,RegionId,Depth,allowed,owned,3-Offers.Count));
         }
     }
 
@@ -175,6 +212,7 @@ namespace NOEMA.Dive
     internal sealed class Journal
     {
         public int version=1;
+        public RegionRunPolicy regionPolicy;
         public bool personal;
         public int bestDepth;
         public AiProfile[] profiles;

@@ -9,12 +9,18 @@ namespace NOEMA.Presentation
     {
         string Health(int i)=>Frames[i]+"     "+game.Hp[i]+" / "+game.Builds[i].MaxHp+(game.Lead==i?"    首发":"");
 
+        string selectedNode;
+        Expedition mapSession;
+        static readonly string[] NodeDescriptions={"普通战斗，胜利后进入奖励流程。","高危战斗，进入前检查机体状态。","意识事件，进入后选择处理方式。","修复机体完整度。","调整模块与机体配置。","深层核心，首领战。"};
         void Map()
         {
-            Text(44,119,"回声深井    /    选择下一个节点",29,White,1100,48);
+            if(mapSession!=game) { mapSession=game; selectedNode=null; }
+            Text(44,119,"回声深井 / 路线规划",29,White,780,48);
+            Text(880,119,$"深度 {game.Depth} / 首领 {game.Sector*7+7}",20,Gold,356,48);
             Text(44,191,Health(0),18,Mint);
             Text(483,191,Health(1),18,Mint);
             Text(958,191,$"胜利   {game.Wins}    /    MOD   {game.Chips.Count(c=>c.Equipped)}",18,Gold);
+            Text(44,229,"青色：可进入    灰色：未开放    已过：已完成    金色：首领",16,Soft);
             Box(120,389,1040,2,Edge);
             for(int i=0;i<7;i++)
             {
@@ -28,11 +34,20 @@ namespace NOEMA.Presentation
                 }
                 if(Node(Run.Domain.Find(i+"a"),x,second==null?357:308)) return;
             }
+            var selected=string.IsNullOrEmpty(selectedNode)?null:Run.Domain.Find(selectedNode);
+            if(selected!=null)
+            {
+                Box(44,482,900,112,Panel);
+                Text(60,490,Names[(int)selected.Type],21,Mint,260);
+                Text(60,530,NodeDescriptions[(int)selected.Type],16,Soft,600);
+                if(Button(720,520,208,"进入节点",true,Run.CanEnter(selected.Id)))
+                { selectedNode=null; Do(selected.Id); return; }
+            }
             if(game.Modern && Button(968,505,268,"查看机体与卡组")) { SelectPilot(game.Lead); inspecting=true; return; }
-            Text(44,515,"青色为可进入的节点。战后不会自动恢复完整度。",18,Soft);
+            if(selected==null) Text(44,515,"选择节点查看详情；战后不会自动恢复完整度。",18,Soft);
             if(game.Modern && !game.Chips.Any(c=>!c.Stored) && game.Shield==0)
             {
-                Text(44,568,ArchiveSummary(game),18,Gold);
+                Text(44,610,ArchiveSummary(game),18,Gold);
                 return;
             }
             Text(44,568,game.Shield>0?$"下一战首发护盾   +{game.Shield}":"待归档    /    "+(game.Chips.Any(c=>!c.Stored)?string.Join("    ",game.Chips.Where(c=>!c.Stored).Select(c=>c.Name)):"暂无"),18,Gold);
@@ -40,14 +55,41 @@ namespace NOEMA.Presentation
 
         bool Node(NodeDefinition n,int x,int y)
         {
+            if(n==null) return false;
             bool can=Run.CanEnter(n.Id);
-            if(!Button(x,y,160,(Run.Cleared.Contains(n.Id)?"已过  ":"")+Names[(int)n.Type],can,can,66)) return false;
-            Do(n.Id);
-            return true;
+            bool cleared=Run.Cleared.Contains(n.Id);
+            Box(x,y,160,66,selectedNode==n.Id?Edge:Panel);
+            Box(x,y,160,3,(int)n.Type==Names.Length-1?Gold:can?Mint:Edge);
+            Text(x,y+6,Names[(int)n.Type],18,can?Mint:cleared?Soft:White,160,30,true);
+            Text(x,y+35,cleared?"已完成":can?"可进入":"未开放",14,Soft,160,24,true);
+            if(GUI.Button(new Rect(x,y,160,66),GUIContent.none,GUIStyle.none)) selectedNode=n.Id;
+            return false;
+        }
+
+        Battle reviewedFight;
+        void BattleSettlement()
+        {
+            var fight=game.LastFight;
+            Text(44,119,fight.Enemy==0?"战斗胜利 / 战斗报告":"战斗失败 / 战斗报告",32,fight.Enemy==0?Mint:Red,1100,52);
+            Text(44,185,$"战斗回合 {fight.Turn}    敌方损伤 {fight.MaxHp-fight.Enemy} / {fight.MaxHp}",21,White);
+            for(int i=0;i<2;i++)
+            {
+                var p=fight.Team[i]; int x=44+i*600;
+                Box(x,250,576,290,Panel);
+                Text(x+24,270,p.Frame.Name+" / "+p.Frame.Id,25,Accent(i));
+                Text(x+24,325,$"出牌次数 {p.CardsPlayed}    有效伤害 {p.DamageDealt}",20,White);
+                Text(x+24,375,$"抵挡伤害 {p.Blocked}",20,Soft);
+                Text(x+24,425,$"战斗结束完整度 {p.Hp} / {p.MaxHp}",20,White);
+                Bar(x+24,472,528,p.Hp,p.MaxHp,Mint);
+                Text(x+24,490,$"结算后完整度 {game.Hp[i]}",18,Soft);
+            }
+            if(Button(932,590,304,"继续",true)) { reviewedFight=fight; }
         }
 
         void Rewards()
         {
+            if(game.LastFight!=null && reviewedFight!=game.LastFight && !game.At(Kind.Event))
+            { BattleSettlement(); return; }
             if(game.Modern) { ArchiveRewards(); return; }
             Text(44,122,game.At(Kind.Event)?"数据回收成功":"战斗胜利",32,Mint,1100,52);
             Text(44,199,"选择一枚 MOD 放入待归档区。仅在重构节点归档并搭载后生效，本局结束时清空。",18,Soft);
@@ -116,6 +158,8 @@ namespace NOEMA.Presentation
 
         void BossGate()
         {
+            if(game.LastFight!=null && reviewedFight!=game.LastFight)
+            { BattleSettlement(); return; }
             Text(44,127,$"第 {game.Depth} 层    /    首领已击破",33,Mint,1110,58);
             Text(44,214,$"下一个首领    第 {game.Depth+7} 层      ·      历史最深   {game.BestDepth} 层",21,White);
             Text(44,288,Health(0)+"          "+Health(1),18,Sky);
@@ -127,6 +171,8 @@ namespace NOEMA.Presentation
 
         void Report()
         {
+            if(game.LastFight!=null && reviewedFight!=game.LastFight)
+            { BattleSettlement(); return; }
             bool won=Run.Status==Phase.Victory;
             Text(44,119,"深潜报告    /    01",18,Soft);
             Text(44,183,won?"核心已击破，成功回归":"信号中断，深潜失败",38,won?Mint:Red,1100,62);

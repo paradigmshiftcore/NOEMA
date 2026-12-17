@@ -32,7 +32,7 @@ namespace NOEMA.Combat
         internal readonly int Id, Code, Cost;
         internal int Heat, Extra, Repeat, Refund;
         internal int ProceduralDamage, ProceduralShield, ProceduralResource;
-        internal bool RetainBlades, ShieldImpact, BladeRecovery, RetainImpact;
+        internal bool RetainBlades, ShieldImpact, BladeRecovery, RetainImpact, BladeShield;
         internal string Effects="";
         internal readonly Dictionary<Mod,string> ModSources=new Dictionary<Mod,string>();
         internal string ModSource(Mod type)=>ModSources.TryGetValue(type,out var source)?source:"mod:"+type.ToString().ToLowerInvariant();
@@ -363,7 +363,7 @@ namespace NOEMA.Combat
 
         internal int EnemyCount=>Enemy>0?1:0;
         internal const int EnemyTarget=2;
-        internal static bool Attack(Card c) => NativeSkillTargets.For(c.Code)==NativeTarget.Enemy;
+        internal static bool Attack(Card c) => !c.BladeShield && NativeSkillTargets.For(c.Code)==NativeTarget.Enemy;
         internal static bool Support(Card c) => NativeSkillTargets.For(c.Code)==NativeTarget.Ally;
 
         internal bool Accepts(Card c,int target)
@@ -475,6 +475,12 @@ namespace NOEMA.Combat
                 case 1:
                     // Only original blades trigger follow-ups. No recursive dispatch.
                     int original=p.Resource;
+                    if(c.BladeShield)
+                    {
+                        p.Shield+=original*30;p.Resource=0;p.Recursive=false;
+                        Record(root,actor,actor,"blade-shield",source,original*30);
+                        break;
+                    }
                     long release=Record(root,actor,target,"release",source,original);
                     Hits=original;
                     // One aggregate follow-up preserves legacy rounding and damage.

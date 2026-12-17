@@ -30,6 +30,7 @@ namespace NOEMA.Presentation
             switch(layout.PageId)
             {
                 case "Home":
+                    Wire(root,content,"open-FrameCatalog","机体管理",()=>router.Open("FrameCatalog"));
                     foreach(var id in new[]{"DiveSetup","AIArchive","MODArchive","Research","Settings","Region"})
                     { var target=id; Wire(root,content,"open-"+id,id,()=>router.Open(target)); }
 
@@ -95,7 +96,28 @@ namespace NOEMA.Presentation
                     Detail(root,content,"Frame 图鉴","请选择机体");
                     foreach(var frame in FrameCatalog.All())
                         if(frame.Id==frameId)
-                        { Detail(root,content,frame.Name+" / "+frame.Id,frame.Mechanism+"\n"+(frame.DemoPlayable?"当前深潜可用":"尚未开放正式深潜")); break; }
+                        {
+                            Detail(root,content,frame.Name+" / "+frame.Id,frame.Mechanism+"\n"+(frame.DemoPlayable?"当前深潜可用":"尚未开放正式深潜"));
+                            bool hasBinding=false;
+                            foreach(var row in HomeRoster.Read(saved))
+                            {
+                                if(row.FrameId!=frame.Id) continue;
+                                hasBinding=true;
+                                var owner=row.AiId;
+                                content.Add(new Label("绑定 AI："+owner+" / "+row.Storage+"/"+row.Capacity+" GB"));
+                                Add(content,"查看 AI 档案 · "+owner,()=>{aiId=owner;router.Open("AIDetail");});
+                                if(saved!=null)
+                                    Add(content,"查看指令卡牌 · "+owner,()=>{
+                                        var index=Array.FindIndex(saved.Builds,b=>b.AiId==owner);
+                                        if(index<0)return;
+                                        instructionOwner=index;
+                                        instructionCard=0;
+                                        router.Open("InstructionEditor");
+                                    });
+                            }
+                            if(!hasBinding) content.Add(new Label("当前没有可读取的 AI 绑定"));
+                            break;
+                        }
                     break;
                 case "MODArchive":
                     if(saved!=null && saved.Modern) BindProceduralArchive(content,saved);

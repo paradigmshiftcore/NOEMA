@@ -38,7 +38,7 @@ namespace NOEMA.Dive
         {
             if(session==null || !session.Modern) return Array.Empty<HomeAiSummary>();
             return session.Builds.Select((b,i)=>new HomeAiSummary(
-                b.AiId,i==0?"REI-07":"AEGIS-01",b.Capacity,
+                b.AiId,b.FrameId,b.Capacity,
                 b.Storage+session.ProceduralInventory(i).inventory.Sum(m=>m.gb),b.AttackBonus,
                 b.Owned.Count(c=>c.Serial>=8)+session.ProceduralInventory(i).inventory.Count,!session.Finished && !session.Preparing)).ToArray();
         }

@@ -22,8 +22,9 @@ namespace NOEMA.Presentation
             if(content==null) return;
             var nav=root.Q<VisualElement>("navigation") ?? content;
             var rows=root.Q<VisualElement>("rows") ?? content;
-            Wire(root,nav,"home","首页",()=>router.Open("Home"));
-            Wire(root,nav,"back","返回",()=>router.Back());
+            Wire(root,nav,"home","首页",()=>{if(router.Busy)return; session.LeavePageSession();router.Open("Home");});
+            Wire(root,nav,"back","返回",()=>{if(session.ActiveExpedition==null)router.Back();});
+            root.Q<Button>("back")?.SetEnabled(session.ActiveExpedition==null);
             Wire(root,nav,"legacy","返回原版游戏",legacy);
             var saved=session.SavedExpedition;
             switch(layout.PageId)
@@ -110,14 +111,21 @@ namespace NOEMA.Presentation
                                     if(chip.Serial==modSerial)
                                         Detail(root,content,chip.Name,"所属 AI："+modOwner+"\n实例："+chip.Serial+"\n等级："+chip.Level+"\n存储："+chip.GB+" GB\n功耗："+chip.Watts+" W\n"+(chip.Equipped?"已搭载":"未搭载"));
                     break;
+                case "Workshop":
+                    var summary=root.Q<VisualElement>("build-summary") ?? content;
+                    foreach(var row in HomeRoster.Read(session.ActiveExpedition)) summary.Add(new Label(row.AiId+" / "+row.FrameId+" / "+row.Storage+"/"+row.Capacity+" GB"));
+                    Wire(root,content,"legacy-action","进入完整整备",legacy);
+                    break;
+                case "Encounter":
+                case "Restoration":
+                case "BossGate":
+                    BindNode(layout.PageId,root,content);
+                    break;
                 case "DiveMap":
                 case "Battle":
                 case "Rewards":
-                case "Encounter":
-                case "Restoration":
                 case "Reconstruction":
                 case "Report":
-                case "BossGate":
                     content.Add(new Label("布局预览：当前玩法仍由原版游戏执行。"));
                     SetLabel(root,content,"active-phase","当前实际阶段："+session.GameplayPage);
                     Wire(root,content,"legacy-action","返回现有游戏",legacy);
@@ -130,6 +138,49 @@ namespace NOEMA.Presentation
                     break;
                 default: content.Add(new Label("布局预览：正式功能尚未迁移")); break;
             }
+        }
+        void BindNode(string page,VisualElement root,VisualElement content)
+        {
+            Wire(root,content,"legacy-action","返回现有游戏",legacy);
+            var active=session.ActiveExpedition;
+            if(active==null || session.GameplayPage!=page)
+            { SetLabel(root,content,"command-status","当前没有对应的活动节点"); return; }
+            var options=root.Q<VisualElement>(page=="Encounter"?"event-options":page=="Restoration"?"repair-options":"boss-options") ?? content;
+            void Refresh()
+            {
+                options.Clear();
+                void Command(string label,string command,bool enabled=true)
+                {
+                    var button=new Button(()=>{
+                        if(router.Busy)return;
+                        if(!session.ExecutePageCommand(page,command))
+                        { SetLabel(root,content,"command-status","当前操作不可用"); return; }
+                        if(session.GameplayPage!=page) OpenGameplayPreview();
+                        else Refresh();
+                    }){text=label};
+                    button.SetEnabled(enabled); options.Add(button);
+                }
+                if(page=="Encounter")
+                {
+                    Command("获得护盾","barrier");
+                    Command("消耗 80 完整度获取奖励","salvage",active.Hp[active.Lead]>80);
+                }
+                else if(page=="Restoration")
+                {
+                    for(int i=0;i<2;i++)
+                    {
+                        int max=active.Builds[i].MaxHp;
+                        Command((i==0?"白夜":"艾吉斯")+" "+active.Hp[i]+"/"+max+" · 修复","fix"+i,!active.Repaired && active.Hp[i]<max);
+                    }
+                    Command("离开修复节点","leave");
+                }
+                else
+                {
+                    Command("继续深入","deeper");
+                    Command("结束深潜并回归","return");
+                }
+            }
+            Refresh();
         }
         void OpenGameplayPreview()
         {

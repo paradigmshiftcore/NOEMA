@@ -53,7 +53,10 @@ namespace NOEMA.Presentation
                     Wire(root,content,"mute","静音",()=>{session.ChangeMasterVolume(0);slider.SetValueWithoutNotify(0);});
                     Wire(root,content,"reset-volume","恢复默认",()=>{session.ChangeMasterVolume(1);slider.SetValueWithoutNotify(1);});
                     break;
+                case "Recompilation": case "Enhancement": case "Evolution": case "Salvage":
+                    BindModOperation(layout.PageId,root,content); break;
                 case "Research":
+                    Wire(root,content,"open-Recompilation","再编译实验室",()=>{modOwner=null;router.Open("Recompilation");});
                     Wire(root,content,"open-FrameCatalog","查看机体图鉴",()=>router.Open("FrameCatalog"));
                     break;
                 case "Items":
@@ -109,6 +112,7 @@ namespace NOEMA.Presentation
                     else rows.Add(new Label("尚无归档"));
                     break;
                 case "MODDetail":
+                    foreach(var id in new[]{"Enhancement","Evolution","Recompilation","Salvage"}) {var target=id;Add(content,ModOperationName(target)+" · 规则预览",()=>router.Open(target));}
                     Detail(root,content,"MOD 详情","请选择模块");
                     if(saved!=null && saved.Modern)
                         foreach(var build in saved.Builds)

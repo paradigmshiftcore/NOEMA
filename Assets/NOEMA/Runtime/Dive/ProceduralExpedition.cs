@@ -36,6 +36,19 @@ namespace NOEMA.Dive
         bool ProceduralCommand(string cmd)
         {
             var a=cmd.Split('/');
+            if(a.Length==4 && a[2]=="sync" && Record.version==3 && Fight==null && Offers.Count==0 &&
+               (Preparing || At(Kind.Rebuild) || At(Kind.Restore)) && int.TryParse(a[1],out int slot) && slot>=0 && slot<Builds.Length)
+            {
+                try
+                {
+                    var json=System.Text.Encoding.UTF8.GetString(System.Convert.FromBase64String(a[3].Replace('-','+').Replace('_','/')));
+                    var state=UnityEngine.JsonUtility.FromJson<ProceduralLoadoutSnapshot>(json);
+                    Message=ProceduralLoadout.Validate(Builds[slot],state,true);
+                    if(Message!="")return false;
+                    procedural[slot]=state;return true;
+                }
+                catch(System.Exception){return false;}
+            }
             if(a.Length==5 && a[2]=="exchange" && int.TryParse(a[1],out int target) && int.TryParse(a[3],out int offer))
             {
                 string[] ids;

@@ -36,6 +36,10 @@ namespace NOEMA.Dive
         {
             return Edit(p=>{var error=PresetCompiler.TryMount(p,presetId,modId,cardId);return error==""?null:error;},expeditionLocked);
         }
+        internal bool Transfer(string aiId,string frameId,string presetId,bool expeditionLocked)
+        {
+            return Edit(p=>p.TryTransfer(aiId,frameId,presetId,out var reason)?null:reason,expeditionLocked);
+        }
         bool Edit(Func<PlayerProfile,string> change,bool expeditionLocked)
         {
             if(expeditionLocked){Error="An unfinished expedition locks profile editing";return false;}

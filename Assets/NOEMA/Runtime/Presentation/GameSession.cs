@@ -23,6 +23,20 @@ namespace NOEMA.Presentation
         }
         internal void Begin()
         { Active=Expedition.Begin(Seed,Branches,Lead,Saved); }
+        internal bool Begin(ProfileDeployment deployment)
+        {
+            if(deployment==null)return false;
+            try
+            {
+                var next=new Expedition(Seed,Branches,Lead,null,deployment);
+                next.Record.bestDepth=Saved?.BestDepth??0;
+                if(!next.Act("prepare"))return false;
+                slot.Write(next);
+                Active=Saved=next;
+                return true;
+            }
+            catch(Exception e){Debug.LogWarning(e.Message);return false;}
+        }
         internal bool Resume()
         { if(Active!=null || Saved==null) return false; Active=Saved; return true; }
         internal string Persist()

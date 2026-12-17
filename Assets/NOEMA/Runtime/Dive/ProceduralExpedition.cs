@@ -29,7 +29,7 @@ namespace NOEMA.Dive
             if(a[2]=="claim")
             {
                 if(Fight!=null || Offers.Count==0)return false;
-                var next=ProceduralReward.Archive(Builds[owner],procedural[owner],ProceduralOffer(index),out string error);
+                var next=ProceduralReward.Archive(Builds[owner],procedural[owner],ProceduralOffer(index),out string error,Record.version==3);
                 Message=error;
                 if(next==null || !Run.Resolve(Run.Current.Id,true))return false;
                 procedural[owner]=next;Offers.Clear();return true;
@@ -45,7 +45,7 @@ namespace NOEMA.Dive
             if(a[2]!="off" && !int.TryParse(a[2],out _))return false;
             int card=a[2]=="off"?-1:int.Parse(a[2]);
             if(index<0 || index>=procedural[owner].inventory.Length)return false;
-            var result=ProceduralLoadout.Mount(Builds[owner],procedural[owner],procedural[owner].inventory[index].id,card,out string reason);
+            var result=ProceduralLoadout.Mount(Builds[owner],procedural[owner],procedural[owner].inventory[index].id,card,out string reason,Record.version==3);
             Message=reason;if(result==null)return false;
             procedural[owner]=result;return true;
         }
@@ -63,7 +63,7 @@ namespace NOEMA.Dive
             var item=ProceduralGrowth.Upgrade(state.inventory[index],Data,out cost);
             if(item==null)return null;
             state.inventory[index]=item;
-            reason=ProceduralLoadout.Validate(Builds[owner],state);
+            reason=ProceduralLoadout.Validate(Builds[owner],state,Record.version==3);
             return reason==""?state:null;
         }
         bool UpgradeProcedural(int owner,int index)
@@ -80,7 +80,7 @@ namespace NOEMA.Dive
             var result=new List<Card>[2];
             for(int i=0;i<2;i++)
             {
-                result[i]=ProceduralLoadout.CompileDeck(Builds[i],procedural[i],out string error);
+                result[i]=ProceduralLoadout.CompileDeck(Builds[i],procedural[i],out string error,Record.version==3);
                 if(result[i]==null){Message=error;return false;}
             }
             decks=result;return true;

@@ -349,6 +349,8 @@ namespace NOEMA.Combat
         internal bool Execute(string cmd)
         {
             var parts=cmd.Split('/');
+            if(parts.Length==4 && parts[0]=="cast" && int.TryParse(parts[1],out int owner) && int.TryParse(parts[2],out int ownedId) && int.TryParse(parts[3],out int ownedTarget) && ownedTarget>=0)
+                return PlayOwned(owner,ownedId,ownedTarget);
             if(parts.Length==3 && parts[0]=="cast" && int.TryParse(parts[1],out int id) && int.TryParse(parts[2],out int target) && target>=0)
                 return Play(id,target);
             if(cmd=="swap") return Swap();
@@ -361,11 +363,6 @@ namespace NOEMA.Combat
             if(Over || Team[1-Active].Hp<=0) return false;
             long root=BeginTrace("swap",Active,1-Active,"command");
             Active=1-Active;
-            var guard=Front.Hand.Find(c=>c.SwapGuard);
-            if(guard!=null && mechanismTriggers.TryFire(Turn,Active,"swap.guard"))
-            {
-                Front.Shield+=80;Record(root,Active,Active,"swap-shield",guard.SwapSource,80);
-            }
             Log="已切换前排，剩余电量由两人共享。";
             return true;
         }
@@ -377,11 +374,15 @@ namespace NOEMA.Combat
 
         internal bool Accepts(Card c,int target)
         {
-            if(c==null || !Front.Hand.Contains(c)) return false;
+            return Accepts(c,target,Active);
+        }
+        internal bool Accepts(Card c,int target,int owner)
+        {
+            if(owner<0 || owner>=Team.Length || c==null || !Team[owner].Hand.Contains(c) || Team[owner].Hp<=0) return false;
             if(Attack(c)) return target==EnemyTarget;
             if(target<0 || target>=Team.Length || Team[target].Hp<=0) return false;
             if(c.Code==9 && Team[target].Hp>=Team[target].MaxHp) return false;
-            return Support(c) || target==Active;
+            return Support(c) || target==owner;
         }
 
         internal string Block(Card c) => Block(c,Active);
@@ -408,17 +409,29 @@ namespace NOEMA.Combat
 
         internal bool Play(int id,int target=-1)
         {
-            var p=Front;
+            return PlayOwned(Active,id,target);
+        }
+        int handoffOwner=-1, handoffTurn=-1;
+        string handoffSource;
+        internal bool PlayOwned(int owner,int id,int target=-1)
+        {
+            if(owner<0 || owner>=Team.Length)return false;
+            var p=Team[owner];
             var c=p.Hand.Find(item=>item.Id==id);
-            if(c==null || Block(c)!="") return false;
-            if(target==-1) target=Attack(c)?EnemyTarget:Active;
-            if(!Accepts(c,target)) return false;
+            if(c==null || Block(c,owner)!="") return false;
+            if(target==-1) target=Attack(c)?EnemyTarget:owner;
+            if(!Accepts(c,target,owner)) return false;
             var recipient=target==EnemyTarget?null:Team[target];
-            int actor=Active;
+            int actor=owner;
             string source="card:"+c.Id;
             long root=BeginTrace("cast",actor,target,source);
             int oldResource=p.Resource, oldHeat=p.Heat, oldEnergy=Energy;
             int oldShield=recipient?.Shield??0, oldHp=recipient?.Hp??0;
+            if(handoffTurn==Turn && handoffOwner>=0 && handoffOwner!=actor)
+            {
+                p.Shield+=80;Record(root,actor,actor,"handoff-shield",handoffSource,80);
+                handoffOwner=-1;
+            }
             p.CardsPlayed++;
             Energy-=c.Cost;
             p.Hand.Remove(c);
@@ -442,6 +455,8 @@ namespace NOEMA.Combat
                 recipient.Shield+=(recipient.Shield-oldShield)*c.ProceduralShield/100;
             if(c.ProceduralResource>0 && (c.Code==0 || c.Code==8))
                 p.Resource=Math.Min(p.ResourceMax,p.Resource+c.ProceduralResource);
+            if(c.SwapGuard && mechanismTriggers.TryFire(Turn,actor,"swap.guard"))
+            {handoffOwner=actor;handoffTurn=Turn;handoffSource=c.SwapSource;Record(root,actor,actor,"handoff-ready",handoffSource,1);}
             if(c.SpawnBlade && p.Hand.Count<5 && mechanismTriggers.TryFire(Turn,actor,"blade.spawn"))
             {
                 p.Hand.Add(new Card(1000+actor,0,false,false,false,false){Temporary=true});
@@ -470,7 +485,7 @@ namespace NOEMA.Combat
             Log=c.Name+"   /   "+(damage>0 ? (Hits>0?$"{Hits} 次命中   ·   ":"")+$"造成 {damage} 伤害" : c.Description.Replace("\n","，"));
             if(Support(c)) Log+=(recipient.Rei?"  →  白夜":"  →  艾吉斯");
             if(Enemy==0) Record(root,actor,EnemyTarget,"victory","battle",0);
-            if(p.LockedUntil>=Turn) Log+="    过热！切换机体或等待冷却";
+            if(p.LockedUntil>=Turn) Log+="    过热！可使用其他AI指令或等待冷却";
             return true;
         }
 

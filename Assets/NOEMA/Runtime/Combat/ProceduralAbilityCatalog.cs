@@ -14,6 +14,11 @@ namespace NOEMA.Combat
     internal static class ProceduralAbilityCatalog
     {
         static readonly ProceduralAbility[] Definitions={
+            new ProceduralAbility("recursive.sustain","RECURSION","持续递归：未来2回合开始时重新激活递归",40,1,true),
+            new ProceduralAbility("recursive.discard","GLITCH","异常递归：未来2回合换手弃置至少1张牌时生成2剑",40,1,true),
+            new ProceduralAbility("repair.sustain","CHRONOS","持续重构：未来2回合开始时自身修复50",40,1,true),
+            new ProceduralAbility("cooling.sustain","CHRONOS","持续散热：未来2回合开始时自身降温10",40,1,true),
+            new ProceduralAbility("impact.sustain","RECURSION","循环解析：未来2回合开始时记录50冲击",40,1,true),
             new ProceduralAbility("aegis.counter","BASTION","反击护体：本回合护盾吸收伤害的50%反击",35,1,true),
             new ProceduralAbility("aegis.break","ECO","能源护体：本回合护盾被击破返还1电量",35,1,true),
             new ProceduralAbility("defense.counter","BASTION","反击防御：本回合护盾吸收伤害的50%反击",35,1,true),

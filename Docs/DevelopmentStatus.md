@@ -1,3 +1,6 @@
+## V0.19 persistent program and property compiler (UNVERIFIED)
+- Added native code 22 eternal blade field (not inserted into production decks), persistent program state, three family rewrites and two property MODs, trait labels and turn-start execution. Existing code 4 unchanged. Values provisional. Production generation remains unchanged; new card deck selection, remaining five field variants, program UI and save migration pending. No tests or compile.
+
 ## V0.19 instruction property foundation (UNVERIFIED)
 - Added independent instruction and MOD trait enums, typed trait patch validation, per-pilot card routing and unique activation ledger, deterministic draw-top priority and retain handling. Existing native code 4 remains exhaust and turn-only. No live MOD patch definitions or persistent programs yet; no tests/compile. Historical default routing preserved. Preview copies activation ledger; broader preview state isolation remains pending.
 

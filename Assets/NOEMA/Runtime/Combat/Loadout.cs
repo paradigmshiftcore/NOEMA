@@ -8,7 +8,9 @@ namespace NOEMA.Combat
     internal sealed class Loadout
     {
         readonly int owner;
-        internal string AiId=>owner==0?"AI-07":"AI-01";
+        internal FrameBinding Binding {get;}
+        internal string AiId=>Binding.Ai.Id;
+        internal string FrameId=>Binding.Frame.Id;
         readonly List<Chip> inventory;
         internal readonly int[] Native;
         internal bool EternalField=>owner==0 && Native[5]==22;
@@ -52,6 +54,7 @@ namespace NOEMA.Combat
         internal int Tuning {get;private set;}
         internal Loadout(int index,List<Chip> source)
         {
+            Binding=AiCatalog.LegacyBinding(index);
             owner=index;
             inventory=source;
             Native=index==0?new[]{0,1,0,2,3,4,5,1}:new[]{6,7,8,9,10,11,6,11};

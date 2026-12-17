@@ -2,7 +2,7 @@ using System;
 namespace NOEMA.Combat
 {
     internal enum MechanismTrigger { NativeExecution, AfterConsumption, TurnDiscard, VoluntarySwap, AfterCast }
-    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade, RelayAttack, RelayCool, GenerationRepeat, GenerationThermal, GenerationGuard, GenerationEnergy }
+    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade, RelayAttack, RelayCool, GenerationRepeat, GenerationThermal, GenerationGuard, GenerationEnergy, GenerationFuture, ReleaseThermal, ReleaseInverse }
     internal sealed class MechanismDefinition
     {
         internal readonly string Id;
@@ -15,6 +15,10 @@ namespace NOEMA.Combat
     internal static class ProceduralMechanisms
     {
         static readonly MechanismDefinition[] Definitions={
+            new MechanismDefinition("generation.future",0,MechanismTrigger.NativeExecution,MechanismOperation.GenerationFuture),
+            new MechanismDefinition("release.thermal",1,MechanismTrigger.NativeExecution,MechanismOperation.ReleaseThermal),
+            new MechanismDefinition("release.inverse",1,MechanismTrigger.NativeExecution,MechanismOperation.ReleaseInverse),
+            new MechanismDefinition("release.relay",1,MechanismTrigger.AfterCast,MechanismOperation.RelayAttack),
             new MechanismDefinition("generation.repeat",0,MechanismTrigger.NativeExecution,MechanismOperation.GenerationRepeat),
             new MechanismDefinition("generation.thermal",0,MechanismTrigger.NativeExecution,MechanismOperation.GenerationThermal),
             new MechanismDefinition("generation.guard",0,MechanismTrigger.NativeExecution,MechanismOperation.GenerationGuard),
@@ -40,6 +44,12 @@ namespace NOEMA.Combat
             if(d==null || c.Code!=d.Code)return false;
             switch(d.Operation)
             {
+                case MechanismOperation.ReleaseThermal:
+                case MechanismOperation.ReleaseInverse:
+                    if(c.ReleaseMode!=0 || c.BladeShield || c.DelayBlades || c.RetainBlades || c.BladeRecovery || c.Repeat!=0)return false;
+                    c.ReleaseMode=d.Operation==MechanismOperation.ReleaseThermal?1:2;c.ReleaseSource=source;break;
+                case MechanismOperation.GenerationFuture:
+                    if(c.GenerationMode!=0)return false;c.GenerationMode=5;c.GenerationSource=source;break;
                 case MechanismOperation.GenerationRepeat:
                 case MechanismOperation.GenerationThermal:
                 case MechanismOperation.GenerationGuard:
@@ -52,15 +62,15 @@ namespace NOEMA.Combat
                 case MechanismOperation.RelayCool:if(c.RelayCoolSource!=null)return false;c.RelayCoolSource=source;break;
                 case MechanismOperation.SwapGuard:if(c.SwapGuard)return false;c.SwapGuard=true;c.SwapSource=source;break;
                 case MechanismOperation.SpawnBlade:if(c.SpawnBlade)return false;c.SpawnBlade=true;c.SpawnSource=source;break;
-                case MechanismOperation.DelayBlades:if(c.DelayBlades || c.BladeShield || c.RetainBlades || c.Repeat!=0 || c.BladeRecovery || c.ProceduralDamage>0)return false;c.DelayBlades=true;c.DelaySource=source;break;
+                case MechanismOperation.DelayBlades:if(c.ReleaseMode!=0 || c.DelayBlades || c.BladeShield || c.RetainBlades || c.Repeat!=0 || c.BladeRecovery || c.ProceduralDamage>0)return false;c.DelayBlades=true;c.DelaySource=source;break;
                 case MechanismOperation.HeatStrike:if(c.HeatStrike)return false;c.HeatStrike=true;break;
                 case MechanismOperation.DiscardBlades:if(c.DiscardBlades)return false;c.DiscardBlades=true;c.DiscardSource=source;break;
-                case MechanismOperation.RetainBlades:if(c.RetainBlades || c.BladeShield || c.DelayBlades)return false;c.RetainBlades=true;break;
+                case MechanismOperation.RetainBlades:if(c.ReleaseMode!=0 || c.RetainBlades || c.BladeShield || c.DelayBlades)return false;c.RetainBlades=true;break;
                 case MechanismOperation.RetainImpact:if(c.RetainImpact)return false;c.RetainImpact=true;break;
-                case MechanismOperation.FollowUp:if(c.Repeat!=0 || c.BladeShield || c.DelayBlades)return false;c.Repeat=50;c.ModSources[Mod.Echo]=source;break;
+                case MechanismOperation.FollowUp:if(c.ReleaseMode!=0 || c.Repeat!=0 || c.BladeShield || c.DelayBlades)return false;c.Repeat=50;c.ModSources[Mod.Echo]=source;break;
                 case MechanismOperation.ShieldImpact:if(c.ShieldImpact)return false;c.ShieldImpact=true;break;
-                case MechanismOperation.BladeRefund:if(c.BladeRecovery || c.BladeShield || c.DelayBlades)return false;c.BladeRecovery=true;c.ModSources[Mod.Power]=source;break;
-                case MechanismOperation.BladeShield:if(c.BladeShield || c.DelayBlades || c.RetainBlades || c.Repeat!=0 || c.BladeRecovery || c.ProceduralDamage>0)return false;c.BladeShield=true;break;
+                case MechanismOperation.BladeRefund:if(c.ReleaseMode!=0 || c.BladeRecovery || c.BladeShield || c.DelayBlades)return false;c.BladeRecovery=true;c.ModSources[Mod.Power]=source;break;
+                case MechanismOperation.BladeShield:if(c.ReleaseMode!=0 || c.BladeShield || c.DelayBlades || c.RetainBlades || c.Repeat!=0 || c.BladeRecovery || c.ProceduralDamage>0)return false;c.BladeShield=true;break;
                 default:return false;
             }
             return true;

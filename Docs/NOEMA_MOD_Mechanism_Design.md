@@ -34,3 +34,6 @@ GLITCH blade.discard (code 0): when an unplayed mounted card is discarded during
 
 ## Delayed and thermal cores
 CHRONOS blade.delay replaces code 1 with a terminal next-turn payload of 45 damage per consumed blade. Queue maximum eight; reject cast before payment when full. Resolve after turn refresh, before sandbox predictions; dead source cancels. No attack bonus or immediate damage affix, retention, refund or follow-up. OVERDRIVE heat.strike modifies code 11: consume up to 40 current heat before normal card heat, add two damage per degree to base 80. Values provisional; production drops unchanged.
+
+## NEXUS and GENESIS first cores
+swap.guard: code 6 in incoming AI hand grants 80 shield on voluntary swap, once per owner per turn; forced swap excluded. blade.spawn: code 0 on cast creates a temporary unmodified code 0 card if hand has room (five), once per owner per turn. Temporary card uses ordinary cost/heat, never enters discard/exhaust, expires at refresh, cannot inherit MODs. Values provisional. Delay conflicts now symmetric for follow-up/refund. Production drops unchanged.

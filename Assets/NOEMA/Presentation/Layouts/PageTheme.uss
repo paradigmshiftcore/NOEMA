@@ -63,3 +63,10 @@ Button:disabled { opacity: 0.45; }
 .preset-mod-grid { flex-grow: 1; align-content: flex-start; }
 .preset-mod-tile { min-height: 100px; justify-content: center; white-space: normal; border-width: 1px; border-color: #34495b; }
 .preset-mod-tile.selected { background-color: #304358; border-color: #86b5e5; }
+
+.deployment-row { flex-direction: row; align-items: stretch; margin: 12px 0; }
+.deployment-person { flex-grow: 1; flex-basis: 0; margin: 6px; padding: 12px; background-color: #172634; border-radius: 8px; }
+.deployment-art { height: 320px; background-color: #20384c; border-radius: 6px; }
+.deployment-save-list { width: 25%; flex-shrink: 0; padding: 12px; margin-right: 12px; background-color: #172634; border-radius: 8px; }
+.deployment-save-deck { flex-grow: 1; flex-basis: 0; min-width: 0; padding: 12px; background-color: #172634; border-radius: 8px; }
+.deployment-deck-card { width: 23%; min-height: 250px; flex-shrink: 0; }

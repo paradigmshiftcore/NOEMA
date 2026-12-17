@@ -418,7 +418,7 @@ namespace NOEMA.Presentation
                     RefreshFrame();
                     break;
                 case "MODArchive":
-                    if(saved!=null && saved.Modern) BindProceduralArchive(content,saved);
+                    BindPermanentInventory(content);
                     Wire(root,content,"open-ProtocolCatalog","协议家族图鉴",()=>router.Open("ProtocolCatalog"));
                     if(saved!=null && saved.Modern)
                         foreach(var build in saved.Builds)

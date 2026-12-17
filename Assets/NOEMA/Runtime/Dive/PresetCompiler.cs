@@ -34,6 +34,12 @@ namespace NOEMA.Dive
             var ai=profile.ais.Find(a=>a.id==preset.aiId);
             if(ai==null || !ai.inventory.Any(m=>m.id==modId))return "MOD 不属于此 AI";
             if(cardId < -1 || cardId>=8)return "指令不存在";
+            // A physical MOD can be referenced by alternative presets, but only
+            // once within each preset. Moving it requires explicit unmounting.
+            var existing=preset.mounts.Find(m=>m.instanceId==modId);
+            if(cardId>=0 && existing!=null)
+                return existing.cardId==cardId?"MOD 已搭载在此指令":"请先从原指令卸载 MOD";
+            if(cardId==-1 && existing==null)return "MOD 尚未搭载";
             preset.mounts.RemoveAll(m=>m.instanceId==modId);
             if(cardId==-1)return "";
             preset.mounts.Add(new ProceduralMount{instanceId=modId,cardId=cardId});

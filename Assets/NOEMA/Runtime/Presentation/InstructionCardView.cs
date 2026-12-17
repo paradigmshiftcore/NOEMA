@@ -7,9 +7,9 @@ namespace NOEMA.Presentation
     {
         static readonly string[] English={"BLADE GENERATION","BLADE CONVERGENCE","RECURSIVE BLADE","BLADE AEGIS","INFINITE FIELD","RECOVERY PROTOCOL","DEFENSE PROTOCOL","COUNTER EXECUTION","IMPACT ANALYSIS","ARMOR RECONSTRUCTION","EMERGENCY COOLING","HEAVY STRIKE","INSTANT SNIPE","FUTURE COORDINATE","MEMORY READ","MIRROR EXECUTION","PROGRAM INJECTION","SELF REPLICATION","LOGIC BLOCK","REACTOR START","THERMAL STRIKE","EMERGENCY VENT","ETERNAL BLADE FIELD"};
         static readonly string[] FieldNames={"永恒剑域","递归剑域","超频剑域","守护剑域","节能剑域","时序剑域","异常剑域","共鸣剑域","创生剑域"};
-        internal static string DisplayName(Card c)=>c.Code==22?FieldNames[(int)c.ProgramMode]:c.BladeShield?"剑盾归一":c.DelayBlades?"未来归一":c.RetainBlades?"循环归一":c.Name;
+        internal static string DisplayName(Card c)=>c.Code==0 && c.GenerationMode>0?new[]{"剑影生成","递归剑影","过载剑影","守护剑影","能源剑影"}[c.GenerationMode]:c.Code==22?FieldNames[(int)c.ProgramMode]:c.BladeShield?"剑盾归一":c.DelayBlades?"未来归一":c.RetainBlades?"循环归一":c.Name;
         static readonly string[] FieldEnglish={"ETERNAL BLADE FIELD","RECURSIVE FIELD","THERMAL FIELD","GUARD FIELD","ENERGY FIELD","TEMPORAL FIELD","GLITCH FIELD","RESONANCE FIELD","GENESIS FIELD"};
-        static string EnglishName(Card c)=>c.Code==22?FieldEnglish[(int)c.ProgramMode]:c.BladeShield?"BLADE SHIELD":c.DelayBlades?"FUTURE CONVERGENCE":c.RetainBlades?"RECURSIVE CONVERGENCE":English[c.Code];
+        static string EnglishName(Card c)=>c.Code==0 && c.GenerationMode>0?new[]{"BLADE GENERATION","RECURSIVE BLADE","THERMAL BLADE","GUARD BLADE","ENERGY BLADE"}[c.GenerationMode]:c.Code==22?FieldEnglish[(int)c.ProgramMode]:c.BladeShield?"BLADE SHIELD":c.DelayBlades?"FUTURE CONVERGENCE":c.RetainBlades?"RECURSIVE CONVERGENCE":English[c.Code];
         static Label Small(string value)
         {
             var label=new Label(value);label.style.color=new Color32(169,184,197,255);label.style.fontSize=14;label.pickingMode=PickingMode.Ignore;return label;

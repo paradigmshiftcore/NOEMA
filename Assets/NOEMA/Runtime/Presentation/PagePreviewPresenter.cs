@@ -524,6 +524,72 @@ namespace NOEMA.Presentation
         }
         void BindSetup(VisualElement root,VisualElement content)
         {
+            var team=root.Q<VisualElement>("deployment-team");
+            var saves=root.Q<VisualElement>("deployment-saves");
+            var list=root.Q<VisualElement>("save-list");
+            var deckHost=root.Q<VisualElement>("save-deck");
+            var saveStatus=root.Q<Label>("save-status");
+            var use=root.Q<Button>("save-use");
+            bool Locked()=>session.ActiveExpedition!=null || session.HasUnfinishedDive;
+            void RefreshSaveLabels()
+            {
+                var profile=profileManager.Snapshot();
+                foreach(var pair in new[]{("REI-07","rei-save"),("AEGIS-01","aegis-save")})
+                {
+                    var frame=profile?.frames.Find(f=>f.definitionId==pair.Item1);
+                    var binding=profile?.bindings.Find(b=>b.frameId==frame?.id);
+                    var preset=profile?.presets.Find(p=>p.id==binding?.presetId);
+                    var button=root.Q<Button>(pair.Item2);
+                    if(button!=null)button.text="当前存档 / "+(preset?.name??"未选择")+" · 切换";
+                }
+            }
+            string chosen=null, chosenAi=null, chosenFrame=null;
+            void OpenSaves(string definition)
+            {
+                if(team==null || saves==null || list==null || deckHost==null || use==null)return;
+                team.style.display=DisplayStyle.None;saves.style.display=DisplayStyle.Flex;
+                list.Clear();deckHost.Clear();use.SetEnabled(false);chosen=null;
+                var profile=profileManager.Snapshot();
+                var frame=profile?.frames.Find(f=>f.definitionId==definition);
+                var binding=profile?.bindings.Find(b=>b.frameId==frame?.id);
+                if(binding==null){saveStatus.text="请先在机体管理绑定 AI";return;}
+                chosenAi=binding.aiId;chosenFrame=binding.frameId;
+                void Preview(BuildPreset preset)
+                {
+                    chosen=preset.id;deckHost.Clear();
+                    var baseline=PresetCompiler.Baseline(profile,preset);
+                    if(baseline==null){saveStatus.text="机体尚未开放";use.SetEnabled(false);return;}
+                    var state=PresetCompiler.State(profile,preset,baseline);
+                    var cards=ProceduralLoadout.CompileDeck(baseline,state,out var error,true);
+                    saveStatus.text=error==""?"构筑有效 · 战斗接入尚未完成":error;
+                    use.SetEnabled(cards!=null && !Locked());
+                    if(cards==null)return;
+                    deckHost.Add(new Label(preset.name));
+                    var grid=new VisualElement();grid.AddToClassList("preset-card-grid");deckHost.Add(grid);
+                    foreach(var card in cards)
+                    {
+                        var tile=InstructionCardView.Create(card,preset.aiId,false,state.mounts.Count(m=>m.cardId==card.Id));
+                        tile.AddToClassList("deployment-deck-card");grid.Add(tile);
+                    }
+                }
+                var options=profile.presets.Where(p=>p.aiId==binding.aiId && p.frameId==binding.frameId).ToArray();
+                foreach(var preset in options)Add(list,preset.name,()=>Preview(preset));
+                var initial=options.FirstOrDefault(p=>p.id==binding.presetId)??options.FirstOrDefault();
+                if(initial!=null)Preview(initial);else saveStatus.text="暂无构筑，请先在机体管理创建";
+            }
+            Wire(root,content,"rei-save","白夜存档",()=>OpenSaves("REI-07"));
+            Wire(root,content,"aegis-save","艾吉斯存档",()=>OpenSaves("AEGIS-01"));
+            if(saves!=null)
+            {
+                Wire(root,saves,"save-return","返回队伍",()=>{saves.style.display=DisplayStyle.None;team.style.display=DisplayStyle.Flex;RefreshSaveLabels();});
+                Wire(root,saves,"save-use","使用此存档",()=>{
+                    if(chosen==null)return;
+                    if(profileManager.Transfer(chosenAi,chosenFrame,chosen,Locked()))
+                    {saves.style.display=DisplayStyle.None;team.style.display=DisplayStyle.Flex;RefreshSaveLabels();}
+                    else saveStatus.text=profileManager.Error;
+                });
+            }
+            RefreshSaveLabels();
             int pilot=session.SetupLead;
             bool branch=session.SetupBranches;
             uint seed=session.SetupSeed;

@@ -38,14 +38,16 @@ namespace NOEMA.Presentation
                     b.EnableInClassList("selected",i==instructionOwner);pilots.Add(b);
                 }
                 var build=expedition.Builds[instructionOwner];
-                SetLabel(root,content,"budget",$"{build.Storage}/{build.Capacity} GB · {build.Power}/{build.Supply} W"+(edit?"":" · 只读档案"));
+                var state=expedition.ProceduralInventory(instructionOwner);
+                var deck=ProceduralLoadout.CompileDeck(build,state,out string reason);
+                SetLabel(root,content,"budget",$"{build.Storage+state.inventory.Sum(m=>m.gb)}/{build.Capacity} GB · {build.Power+state.inventory.Where(m=>state.mounts.Any(x=>x.instanceId==m.id)).Sum(m=>m.watts)}/{build.Supply} W"+(edit?"":" · 只读档案"));
                 for(int i=0;i<build.Native.Length;i++)
                 {
                     int id=i;var card=build.Compile(id);
                     var b=new Button(()=>{instructionCard=id;selected=null;Refresh();}){text=card.Name+" · "+card.Cost+" Wh"+(build.Removed(id)?" · 已剔除":"")};
                     b.EnableInClassList("selected",id==instructionCard);cards.Add(b);
                 }
-                var current=build.Compile(instructionCard);
+                var current=deck?.Find(c=>c.Id==instructionCard)??build.Compile(instructionCard);
                 preview.Add(new Label(current.Name+" · "+current.Cost+" Wh · "+current.Heat+"°C"));
                 preview.Add(new Label(current.Info));preview.Add(new Label(current.Effects));
                 if(edit)Add(preview,"设为起手优先",()=>Execute("first",instructionCard));
@@ -67,6 +69,21 @@ namespace NOEMA.Presentation
                         if(chip.GB>1 && !(chip.Serial<8 && build.TrialExempt))Add(preview,"压缩 · 40 数据",()=>Execute("zip",chip.Serial));
                         if(chip.Watts>1)Add(preview,"优化 · 50 数据",()=>Execute("opt",chip.Serial));
                     }
+                }
+                mods.Add(new Label("随机 MOD"));
+                for(int i=0;i<state.inventory.Length;i++)
+                {
+                    int index=i;var m=state.inventory[i];var mount=state.mounts.FirstOrDefault(x=>x.instanceId==m.id);
+                    int target=mount!=null && mount.cardId==instructionCard?-1:instructionCard;
+                    var next=ProceduralLoadout.Mount(build,state,m.id,target,out string block);
+                    var b=new Button(()=>{
+                        if(!edit || router.Busy || session.ActiveExpedition!=active)return;
+                        var phase=session.GameplayPage;
+                        if(phase!="Workshop" && phase!="Reconstruction")return;
+                        bool ok=session.ExecutePageCommand(phase,"procedural/"+instructionOwner+"/"+(target==-1?"off":target.ToString())+"/"+index);
+                        SetLabel(root,content,"command-status",ok?"配置已更新":"操作不可用");Refresh();
+                    }){text=ProceduralSummary(m)+"\n"+(mount==null?"未搭载":"指令 "+mount.cardId)+" · "+(next==null?block:target==-1?"卸载":"搭载至当前指令")};
+                    StyleProcedural(b,m);b.SetEnabled(edit && next!=null);mods.Add(b);
                 }
                 if(!edit)preview.Add(new Label("出战整备或重构时可编辑"));
             }

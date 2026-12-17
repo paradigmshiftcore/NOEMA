@@ -1,3 +1,6 @@
+## V0.21 player profile manager and home projection (UNVERIFIED)
+- Added separate versioned owned-frame/AI profile and JSON persistence, plus transactional manager with detached snapshots, save-before-publish edits and caller-supplied expedition lock. HOME displays owned counts, FrameCatalog ownership, and frame AI candidates display profile bindings separately from expedition builds. No live binding buttons, startup-wide service, migration, preset or combat integration. Default profile is generated on read and persisted only on successful edit. Mobile file replacement and Unity compilation not verified.
+
 ## V0.21 explicit AI/frame identity foundation (UNVERIFIED)
 - Added AiIdentity, AiCatalog and immutable FrameBinding. Loadout resolves AiId and FrameId from explicit legacy-default binding; HomeRoster reads that binding instead of duplicating slot-to-frame mapping. AI candidate browser exposes blockers and combined inventory totals. Existing two-slot native deck, resource rules, combat and journal remain unchanged. No independent owned instances, editable binding, persistence or new playable frames yet. No Unity compile or tests.
 

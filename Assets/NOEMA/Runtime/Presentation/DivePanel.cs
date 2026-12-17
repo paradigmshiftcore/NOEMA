@@ -79,6 +79,12 @@ namespace NOEMA.Presentation
         { if(game!=null || saved==null) return false; game=saved; if(game.Modern) SelectPilot(game.Lead); return true; }
         internal bool StartFromPage(bool overwriteConfirmed)
         { if(game!=null || (HasUnfinishedDive && !overwriteConfirmed)) return false; StartNewDive(); return true; }
+        internal bool StartFromPage(bool overwriteConfirmed,ProfileDeployment deployment)
+        {
+            if(game!=null || (HasUnfinishedDive && !overwriteConfirmed))return false;
+            if(!session.Begin(deployment))return false;
+            receipt="";SelectPilot(lead);confirm=false;return true;
+        }
         internal float MasterVolume=>masterVolume;
         internal void ChangeMasterVolume(float value)=>SetVolume(value);
         internal void OpenLegacySetup() { if(game==null) { insideHome=true; homeNavigation.Navigate(0); } }

@@ -45,6 +45,27 @@ namespace NOEMA.Dive
             bool ok=ProfileDeployment.TryCapture(Snapshot(),out deployment,out var reason);
             Error=reason;return ok;
         }
+        // Explicit import from a completed legacy run. Existing instances are never overwritten.
+        internal bool ImportLegacyInventory(string aiId,NOEMA.Combat.ProceduralLoadoutSnapshot source,bool expeditionLocked)
+        {
+            return Edit(p=>{
+                var ai=p.ais.Find(a=>a.id==aiId);
+                if(ai==null || source==null || source.version!=1 || source.inventory==null)return "无效的迁移来源";
+                var sourceIds=new System.Collections.Generic.HashSet<string>();
+                foreach(var mod in source.inventory)
+                {
+                    if(mod==null || NOEMA.Combat.ProceduralModValidator.Validate(mod)!="" || !sourceIds.Add(mod.id) || mod.ownerId!=ai.definitionId)
+                        return "旧库存实例或归属无效";
+                    foreach(var other in p.ais)
+                    {
+                        if(other.id!=aiId && other.inventory.Exists(m=>m.id==mod.id))return "MOD 已属于其他 AI";
+                    }
+                    if(ai.inventory.Exists(m=>m.id==mod.id))continue;
+                    var copy=mod.Copy();copy.ownerId=ai.id;ai.inventory.Add(copy);
+                }
+                return null;
+            },expeditionLocked);
+        }
         bool Edit(Func<PlayerProfile,string> change,bool expeditionLocked)
         {
             if(expeditionLocked){Error="An unfinished expedition locks profile editing";return false;}

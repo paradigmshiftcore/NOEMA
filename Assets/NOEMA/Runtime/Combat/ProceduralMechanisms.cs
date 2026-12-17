@@ -2,7 +2,7 @@ using System;
 namespace NOEMA.Combat
 {
     internal enum MechanismTrigger { NativeExecution, AfterConsumption, TurnDiscard, VoluntarySwap, AfterCast }
-    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade, RelayAttack, RelayCool, GenerationRepeat, GenerationThermal, GenerationGuard, GenerationEnergy, GenerationFuture, ReleaseThermal, ReleaseInverse, RecursiveGuard, RecursiveFuture, AegisRefund, AegisFuture }
+    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade, RelayAttack, RelayCool, GenerationRepeat, GenerationThermal, GenerationGuard, GenerationEnergy, GenerationFuture, ReleaseThermal, ReleaseInverse, RecursiveGuard, RecursiveFuture, AegisRefund, AegisFuture, RecoveryRetain, RecoveryGuard, RecoveryEnergy, DefenseFuture, ImpactFuture, ImpactGuard }
     internal sealed class MechanismDefinition
     {
         internal readonly string Id;
@@ -15,6 +15,13 @@ namespace NOEMA.Combat
     internal static class ProceduralMechanisms
     {
         static readonly MechanismDefinition[] Definitions={
+            new MechanismDefinition("recovery.retain",5,MechanismTrigger.NativeExecution,MechanismOperation.RecoveryRetain),
+            new MechanismDefinition("recovery.guard",5,MechanismTrigger.NativeExecution,MechanismOperation.RecoveryGuard),
+            new MechanismDefinition("recovery.energy",5,MechanismTrigger.NativeExecution,MechanismOperation.RecoveryEnergy),
+            new MechanismDefinition("recovery.relay",5,MechanismTrigger.AfterCast,MechanismOperation.RelayCool),
+            new MechanismDefinition("defense.future",6,MechanismTrigger.NativeExecution,MechanismOperation.DefenseFuture),
+            new MechanismDefinition("impact.future",8,MechanismTrigger.NativeExecution,MechanismOperation.ImpactFuture),
+            new MechanismDefinition("impact.guard",8,MechanismTrigger.NativeExecution,MechanismOperation.ImpactGuard),
             new MechanismDefinition("release.spawn",1,MechanismTrigger.AfterCast,MechanismOperation.SpawnBlade),
             new MechanismDefinition("recursive.guard",2,MechanismTrigger.NativeExecution,MechanismOperation.RecursiveGuard),
             new MechanismDefinition("recursive.future",2,MechanismTrigger.NativeExecution,MechanismOperation.RecursiveFuture),
@@ -50,6 +57,15 @@ namespace NOEMA.Combat
             if(d==null || c.Code!=d.Code)return false;
             switch(d.Operation)
             {
+                case MechanismOperation.RecoveryRetain:
+                case MechanismOperation.RecoveryGuard:
+                case MechanismOperation.RecoveryEnergy:
+                case MechanismOperation.DefenseFuture:
+                case MechanismOperation.ImpactFuture:
+                case MechanismOperation.ImpactGuard:
+                    if(c.UtilityMode!=0)return false;
+                    c.UtilityMode=d.Operation==MechanismOperation.RecoveryRetain?1:d.Operation==MechanismOperation.RecoveryGuard?2:d.Operation==MechanismOperation.RecoveryEnergy?3:d.Operation==MechanismOperation.DefenseFuture?4:d.Operation==MechanismOperation.ImpactFuture?5:6;
+                    c.UtilitySource=source;break;
                 case MechanismOperation.RecursiveGuard:
                 case MechanismOperation.RecursiveFuture:
                 case MechanismOperation.AegisRefund:

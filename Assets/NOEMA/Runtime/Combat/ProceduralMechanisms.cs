@@ -1,0 +1,43 @@
+using System;
+namespace NOEMA.Combat
+{
+    internal enum MechanismTrigger { NativeExecution, AfterConsumption }
+    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield }
+    internal sealed class MechanismDefinition
+    {
+        internal readonly string Id;
+        internal readonly int Code;
+        internal readonly MechanismTrigger Trigger;
+        internal readonly MechanismOperation Operation;
+        internal MechanismDefinition(string id,int code,MechanismTrigger trigger,MechanismOperation operation)
+        {Id=id;Code=code;Trigger=trigger;Operation=operation;}
+    }
+    internal static class ProceduralMechanisms
+    {
+        static readonly MechanismDefinition[] Definitions={
+            new MechanismDefinition("blade.retain",1,MechanismTrigger.NativeExecution,MechanismOperation.RetainBlades),
+            new MechanismDefinition("impact.retain",7,MechanismTrigger.NativeExecution,MechanismOperation.RetainImpact),
+            new MechanismDefinition("repeat.partial",1,MechanismTrigger.NativeExecution,MechanismOperation.FollowUp),
+            new MechanismDefinition("shield.impact",6,MechanismTrigger.NativeExecution,MechanismOperation.ShieldImpact),
+            new MechanismDefinition("blade.recovery",1,MechanismTrigger.AfterConsumption,MechanismOperation.BladeRefund),
+            new MechanismDefinition("blade.shield",1,MechanismTrigger.NativeExecution,MechanismOperation.BladeShield)
+        };
+        internal static MechanismDefinition Find(string id)=>Array.Find(Definitions,d=>d.Id==id);
+        internal static bool Attach(Card c,string id,string source)
+        {
+            var d=Find(id);
+            if(d==null || c.Code!=d.Code)return false;
+            switch(d.Operation)
+            {
+                case MechanismOperation.RetainBlades:if(c.RetainBlades || c.BladeShield)return false;c.RetainBlades=true;break;
+                case MechanismOperation.RetainImpact:if(c.RetainImpact)return false;c.RetainImpact=true;break;
+                case MechanismOperation.FollowUp:if(c.Repeat!=0 || c.BladeShield)return false;c.Repeat=50;c.ModSources[Mod.Echo]=source;break;
+                case MechanismOperation.ShieldImpact:if(c.ShieldImpact)return false;c.ShieldImpact=true;break;
+                case MechanismOperation.BladeRefund:if(c.BladeRecovery || c.BladeShield)return false;c.BladeRecovery=true;c.ModSources[Mod.Power]=source;break;
+                case MechanismOperation.BladeShield:if(c.BladeShield || c.RetainBlades || c.Repeat!=0 || c.BladeRecovery || c.ProceduralDamage>0)return false;c.BladeShield=true;break;
+                default:return false;
+            }
+            return true;
+        }
+    }
+}

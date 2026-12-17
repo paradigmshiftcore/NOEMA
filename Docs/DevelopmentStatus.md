@@ -1,3 +1,6 @@
+## V0.18 delayed and thermal mechanisms (UNVERIFIED)
+- Added CHRONOS blade.delay and OVERDRIVE heat.strike definitions, compiler conflict checks, bounded battle-local delayed queue, next-turn resolution and heat consumption execution. Updated replacement description and battle feedback. Provisional values; production drops unchanged, no tests/compile. General event dispatcher, NEXUS/GENESIS mechanisms, UI queue preview and save migration pending.
+
 ## V0.18 discard trigger (UNVERIFIED)
 - Added GLITCH blade.discard definition, registry attachment, battle-local per-owner/per-turn trigger ledger and turn-refresh discard resource hook. Replaced obsolete native attack text for blade.shield. Provisional two blades and budget 30; production rewards unchanged. No tests/compile. General event bus, delayed payloads, editor tooling and save migration pending.
 

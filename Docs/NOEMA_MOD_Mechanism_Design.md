@@ -31,3 +31,6 @@ MechanismDefinition declares native card code, trigger phase and operation. Atta
 
 ## Turn-discard trigger
 GLITCH blade.discard (code 0): when an unplayed mounted card is discarded during turn refresh, grant its living owner up to two blades, once per owner per new turn. No field bonus, no recursive event, no trigger from played cards or copies. Battle-local ledger scopes the operation to owner and turn. This is the first explicit event hook, not a generic event bus. Provisional budget 30. Production drops unchanged.
+
+## Delayed and thermal cores
+CHRONOS blade.delay replaces code 1 with a terminal next-turn payload of 45 damage per consumed blade. Queue maximum eight; reject cast before payment when full. Resolve after turn refresh, before sandbox predictions; dead source cancels. No attack bonus or immediate damage affix, retention, refund or follow-up. OVERDRIVE heat.strike modifies code 11: consume up to 40 current heat before normal card heat, add two damage per degree to base 80. Values provisional; production drops unchanged.

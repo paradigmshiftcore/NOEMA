@@ -1,3 +1,6 @@
+## V0.19 reward page integration (UNVERIFIED)
+- Modern independent Rewards page defaults to procedural offers, retains legacy fallback, resets selection when switching, guards null offers and validates recipient before displaying confirmation. Existing command and deterministic generation paths unchanged; mechanism preference still depends on expedition opt-in. Instruction detail improves wrapping and action labels. No tests, compile or scene generation.
+
 ## V0.19 loadout recovery and responsive hand (UNVERIFIED)
 - Invalid mount combinations can be repaired by a single removal if the resulting snapshot validates; additions still require valid input. Detail page exposes valid recovery removals and collapses native reference. Multiple simultaneous invalid groups may still need explicit migration; command-layer recovery not verified. Battle separates owner status from wrapping card rows, shows permanent recursion, and uses denser compact cards with recursive pointer pass-through. No tests, compile or scene generation. Default reward entry unchanged.
 

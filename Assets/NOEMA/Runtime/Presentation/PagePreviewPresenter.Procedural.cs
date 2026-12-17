@@ -45,21 +45,24 @@ namespace NOEMA.Presentation
         }
         void BindPermanentInventory(VisualElement parent)
         {
-            var panel=new VisualElement();panel.AddToClassList("panel");parent.Add(panel);
+            var panel=new VisualElement();panel.AddToClassList("inventory-shell");parent.Add(panel);
             var profile=profileManager.Snapshot();
             if(profile==null){panel.Add(new Label(profileManager.Error));return;}
             string owner=profile.ais.FirstOrDefault()?.id;
             var selected=new System.Collections.Generic.HashSet<string>();
             var nav=new VisualElement();nav.AddToClassList("nav");panel.Add(nav);
-            var columns=new VisualElement();columns.AddToClassList("preset-mod-columns");panel.Add(columns);
-            var inventory=new VisualElement();inventory.AddToClassList("preset-mod-left");columns.Add(inventory);
-            var preview=new VisualElement();preview.AddToClassList("preset-mod-right");columns.Add(preview);
+            var columns=new VisualElement();columns.AddToClassList("inventory-columns");panel.Add(columns);
+            var left=new VisualElement();left.AddToClassList("inventory-left");columns.Add(left);
+            var right=new VisualElement();right.AddToClassList("inventory-right");columns.Add(right);
+            var inventory=new ScrollView();inventory.AddToClassList("inventory-scroll");left.Add(inventory);
+            var preview=new ScrollView();preview.AddToClassList("inventory-scroll");right.Add(preview);
+            var footer=new VisualElement();footer.AddToClassList("inventory-footer");panel.Add(footer);
             var status=new Label();panel.Add(status);
             bool locked=session.ActiveExpedition!=null || session.HasUnfinishedDive;
             bool confirming=false;
             void Refresh()
             {
-                inventory.Clear();preview.Clear();
+                inventory.Clear();preview.Clear();footer.Clear();
                 var snapshot=profileManager.Snapshot();
                 var ai=snapshot?.ais.Find(a=>a.id==owner);
                 if(ai==null)return;
@@ -69,7 +72,7 @@ namespace NOEMA.Presentation
                 {
                     var id=m.id;
                     var tile=new Button(()=>{if(!selected.Add(id))selected.Remove(id);confirming=false;Refresh();}){text=ProceduralSummary(m)};
-                    tile.AddToClassList("tile");StyleProcedural(tile,m);tile.EnableInClassList("selected",selected.Contains(id));tiles.Add(tile);
+                    tile.AddToClassList("inventory-tile");StyleProcedural(tile,m);tile.EnableInClassList("selected",selected.Contains(id));tiles.Add(tile);
                 }
                 long freed=ai.inventory.Where(m=>selected.Contains(m.id)).Sum(m=>(long)m.gb);
                 preview.Add(new Label("预计释放 "+freed+" GB · 删除后 "+(ai.Storage-freed)+"/"+ai.Capacity+" GB"));
@@ -79,10 +82,10 @@ namespace NOEMA.Presentation
                 foreach(var impact in impacts)
                 {
                     preview.Add(new Label(impact.PresetName+" / "+impact.FrameId));
-                    var row=new VisualElement();row.AddToClassList("deployment-row");preview.Add(row);
+                    var row=new VisualElement();row.AddToClassList("inventory-compare");preview.Add(row);
                     foreach(bool after in new[]{false,true})
                     {
-                        var side=new VisualElement();side.AddToClassList("deployment-person");row.Add(side);
+                        var side=new VisualElement();side.AddToClassList("inventory-compare-side");row.Add(side);
                         side.Add(new Label(after?"删除后":"删除前"));
                         side.Add(InstructionCardView.Create(after?impact.After:impact.Before,owner,false,after?impact.AfterSlots:impact.BeforeSlots));
                     }
@@ -92,8 +95,8 @@ namespace NOEMA.Presentation
                     if(!profileManager.ExchangeInventory(owner,null,selected.ToArray(),locked)){status.text=profileManager.Error;return;}
                     selected.Clear();confirming=false;status.text="已永久抛弃";Refresh();
                 }){text=confirming?"确认永久抛弃":"抛弃选中 MOD"};
-                if(confirming){preview.Add(new Label("此操作不可恢复，将解除所有受影响构筑的搭载。"));Add(preview,"取消",()=>{confirming=false;Refresh();});}
-                discard.SetEnabled(selected.Count>0 && !locked);preview.Add(discard);
+                if(confirming){preview.Add(new Label("此操作不可恢复，将解除所有受影响构筑的搭载。"));Add(footer,"取消",()=>{confirming=false;Refresh();});}
+                discard.SetEnabled(selected.Count>0 && !locked);footer.Add(discard);
                 if(locked)preview.Add(new Label("当前深渊尚未结束，永久库存暂只读"));
             }
             foreach(var ai in profile.ais){var id=ai.id;Add(nav,ai.definitionId,()=>{owner=id;selected.Clear();confirming=false;Refresh();});}

@@ -43,7 +43,7 @@ namespace NOEMA.Combat
         internal string Effects="";
         internal readonly Dictionary<Mod,string> ModSources=new Dictionary<Mod,string>();
         internal string ModSource(Mod type)=>ModSources.TryGetValue(type,out var source)?source:"mod:"+type.ToString().ToLowerInvariant();
-        internal string Description=>Properties.Summary()+" · "+(Code==22?(ProgramMode==BladeProgramMode.Recursive?"每次建立1层剑域，最多3层，每层每回合2剑":ProgramMode==BladeProgramMode.Thermal?"每回合4剑并升温12":ProgramMode==BladeProgramMode.Guard?"每回合2剑，溢出每剑转35护盾":Info):BladeShield?"消耗全部飞剑，每剑生成30自身护盾":DelayBlades?"消耗全部飞剑，下回合每剑造成45伤害":Info)+(Effects==""?"":"   "+Effects);
+        internal string Description=>Properties.Summary()+" · "+(Code==22?(ProgramMode==BladeProgramMode.Recursive?"每次建立1层剑域，最多3层，每层每回合2剑":ProgramMode==BladeProgramMode.Thermal?"每回合4剑并升温12":ProgramMode==BladeProgramMode.Guard?"每回合2剑，溢出每剑转35护盾":ProgramMode==BladeProgramMode.Energy?"每回合1剑，累计实际生成3剑返1电量":ProgramMode==BladeProgramMode.Timed?"持续2回合，每回合2剑，重复刷新":ProgramMode==BladeProgramMode.Discard?"换手每弃置1张原生指令生成1剑，最多5剑":ProgramMode==BladeProgramMode.Ally?"其他AI每次出牌生成1剑，每回合最多4剑":ProgramMode==BladeProgramMode.Spawn?"每回合生成1张临时剑影生成":Info):BladeShield?"消耗全部飞剑，每剑生成30自身护盾":DelayBlades?"消耗全部飞剑，下回合每剑造成45伤害":Info)+(Effects==""?"":"   "+Effects);
         internal readonly string Name, Info;
         internal Card(int id,int code,bool boost,bool echo,bool cool,bool power)
         {
@@ -453,6 +453,7 @@ namespace NOEMA.Combat
             // Relay shield is separate from the native shield multiplier.
             oldShield=recipient?.Shield??0;
             p.CardsPlayed++;
+            for(int i=0;i<Team.Length;i++)if(i!=actor){int gain=Team[i].Programs.OnEvent(Team[i],BladeProgramMode.Ally,1);if(gain>0)Record(root,i,i,"program-ally","program:blade-field",gain);}
             Energy-=c.Cost;
             p.Hand.Remove(c);
             p.Zones.Route(p,c);
@@ -675,6 +676,13 @@ namespace NOEMA.Combat
                 p.Heat=Math.Max(0,p.Heat-(wasLocked?30:p.Dissipation));
                 p.Deal(rng,false);
                 if(p.Programs.Layers>0 && p.Hp>0){int beforeHeat=p.Heat,beforeShield=p.Shield;int generated=p.Programs.Tick(p,Turn);Record(start,i,i,"program-resource","program:blade-field",generated);if(p.Heat!=beforeHeat)Record(start,i,i,"program-heat","program:blade-field",p.Heat-beforeHeat);if(p.Shield!=beforeShield)Record(start,i,i,"program-shield","program:blade-field",p.Shield-beforeShield);}
+                if(p.Hp>0 && p.Programs.Layers>0)
+                {
+                    int gain=p.Programs.OnEvent(p,BladeProgramMode.Discard,Array.FindAll(oldCards,c=>c.Id>=0 && c.Id<8).Length);
+                    if(gain>0)Record(start,i,i,"program-discard","program:blade-field",gain);
+                    if(p.Programs.Mode==BladeProgramMode.Energy && SharedRefundWh<2 && p.Programs.TakeEnergy()>0){Energy++;SharedRefundWh++;Record(start,i,i,"program-refund","program:blade-field",1);}
+                    if(p.Programs.Mode==BladeProgramMode.Spawn && p.Hand.Count<5){p.Hand.Add(new Card(1100+i,0,false,false,false,false){Temporary=true});Record(start,i,i,"temporary-card","program:blade-field",1);}
+                }
                 if(oldShield!=0) Record(start,i,i,"shield-reset","turn",-oldShield);
                 if(oldRefunds!=0) Record(start,i,i,"refund-reset","turn",-oldRefunds);
                 if(wasField) Record(start,i,i,"field-expired","turn",0);

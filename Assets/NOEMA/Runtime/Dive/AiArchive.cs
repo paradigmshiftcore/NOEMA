@@ -84,9 +84,12 @@ namespace NOEMA.Dive
         void RestoreProfiles()
         {
             foreach(var build in Builds) build.TrialExempt=Record.personal;
+            var proceduralIds=new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+            var profileIds=new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
             if(Record.profiles!=null)
             foreach(var profile in Record.profiles)
             {
+                if(profile==null || !profileIds.Add(profile.aiId) || profile.ranks==null || profile.ranks.Length!=3 || profile.inventory==null || profile.ranks.Any(r=>r<0 || r>3)) throw new InvalidOperationException("Invalid AI profile");
                 int owner=Array.FindIndex(Builds,b=>b.AiId==profile.aiId);
                 if(owner<0) throw new InvalidOperationException("Unknown AI");
                 var build=Builds[owner];
@@ -98,7 +101,7 @@ namespace NOEMA.Dive
                         if(!build.Train(i)) throw new InvalidOperationException("Invalid AI rank");
                 foreach(var item in profile.inventory)
                 {
-                    if(string.IsNullOrEmpty(item.key) || Chips.Any(c=>c.Key==item.key))
+                    if(item==null || string.IsNullOrEmpty(item.key) || Chips.Any(c=>c.Key==item.key))
                         throw new InvalidOperationException("Duplicate MOD");
                     Chips.Add(new Chip(item.type){Serial=Chips.Count,Owner=owner,Stored=true,
                         Key=item.key,Level=item.level,Roll=item.roll,Pity=item.pity,
@@ -109,6 +112,7 @@ namespace NOEMA.Dive
                 {
                     var state=new ProceduralLoadoutSnapshot{inventory=profile.proceduralInventory};
                     if(ProceduralLoadout.Validate(build,state)!="") throw new InvalidOperationException("Invalid procedural inventory");
+                    if(state.inventory.Any(m=>!proceduralIds.Add(m.id))) throw new InvalidOperationException("Duplicate procedural identity across AI profiles");
                     procedural[owner]=new ProceduralLoadoutSnapshot{inventory=Array.ConvertAll(state.inventory,m=>m.Copy())};
                 }
             }

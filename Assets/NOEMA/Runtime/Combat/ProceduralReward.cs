@@ -15,9 +15,11 @@ namespace NOEMA.Combat
             uint local=unchecked(seed ^ ((uint)rewardIndex+1)*0x9E3779B9u);
             var rng=new ProceduralRandom(local);
             int start=rng.Next(cards.Count);
+            // Prefer a mechanism core when compatible with the rolled budget; fall back to ordinary cores.
+            for(int pass=0;pass<2;pass++)
             for(int i=0;i<cards.Count;i++)
             {
-                var item=ProceduralModGenerator.Generate(runId+":procedural:"+rewardIndex,unchecked(local+(uint)i*7919u),false,cards[(start+i)%cards.Count]);
+                var item=ProceduralModGenerator.Generate(runId+":procedural:"+rewardIndex,unchecked(local+(uint)i*7919u),false,cards[(start+i)%cards.Count],pass==0);
                 if(item!=null)return item;
             }
             return null;

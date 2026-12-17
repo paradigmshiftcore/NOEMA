@@ -32,12 +32,13 @@ namespace NOEMA.Combat
         internal readonly int Id, Code, Cost;
         internal int Heat, Extra, Repeat, Refund;
         internal int ProceduralDamage, ProceduralShield, ProceduralResource;
-        internal bool RetainBlades, ShieldImpact, BladeRecovery, RetainImpact, BladeShield, DiscardBlades;
+        internal bool RetainBlades, ShieldImpact, BladeRecovery, RetainImpact, BladeShield, DiscardBlades, DelayBlades, HeatStrike;
+        internal string DelaySource;
         internal string DiscardSource;
         internal string Effects="";
         internal readonly Dictionary<Mod,string> ModSources=new Dictionary<Mod,string>();
         internal string ModSource(Mod type)=>ModSources.TryGetValue(type,out var source)?source:"mod:"+type.ToString().ToLowerInvariant();
-        internal string Description=>(BladeShield?"消耗全部飞剑，每剑生成30自身护盾":Info)+(Effects==""?"":"   "+Effects);
+        internal string Description=>(BladeShield?"消耗全部飞剑，每剑生成30自身护盾":DelayBlades?"消耗全部飞剑，下回合每剑造成45伤害":Info)+(Effects==""?"":"   "+Effects);
         internal readonly string Name, Info;
         internal Card(int id,int code,bool boost,bool echo,bool cool,bool power)
         {
@@ -388,7 +389,7 @@ namespace NOEMA.Combat
                 case 14: if(lastAllyDamage==null || memory.Snapshot().Length>=4) return "无可读取记忆或缓存已满"; break;
                 case 15: if(memory.Snapshot().Length==0) return "需要记忆"; break;
                 case 0: if(p.Resource>=p.ResourceMax) return "飞剑已满"; break;
-                case 1: if(p.Resource==0) return "需要飞剑"; break;
+                case 1: if(p.Resource==0) return "需要飞剑"; if(c.DelayBlades && !delayedMechanisms.HasRoom)return "延迟队列已满"; break;
                 case 2: if(p.Recursive) return "已生效"; break;
                 case 3: if(p.Resource<3) return "需要 3 剑"; break;
                 case 5: if(p.Resource<2) return "需要 2 剑"; break;
@@ -454,7 +455,7 @@ namespace NOEMA.Combat
             if(Energy!=oldEnergy) Record(root,actor,actor,"energy-net",source,Energy-oldEnergy);
             if(recipient!=null && recipient.Shield!=oldShield) Record(root,actor,target,"shield",source,recipient.Shield-oldShield);
             if(recipient!=null && recipient.Hp!=oldHp) Record(root,actor,target,"repair",source,recipient.Hp-oldHp);
-            Log=c.Name+"   /   "+(damage>0 ? (Hits>0?$"{Hits} 次命中   ·   ":"")+$"造成 {damage} 伤害" : c.Info.Replace("\n","，"));
+            Log=c.Name+"   /   "+(damage>0 ? (Hits>0?$"{Hits} 次命中   ·   ":"")+$"造成 {damage} 伤害" : c.Description.Replace("\n","，"));
             if(Support(c)) Log+=(recipient.Rei?"  →  白夜":"  →  艾吉斯");
             if(Enemy==0) Record(root,actor,EnemyTarget,"victory","battle",0);
             if(p.LockedUntil>=Turn) Log+="    过热！切换机体或等待冷却";
@@ -476,6 +477,13 @@ namespace NOEMA.Combat
                 case 1:
                     // Only original blades trigger follow-ups. No recursive dispatch.
                     int original=p.Resource;
+                    if(c.DelayBlades)
+                    {
+                        delayedMechanisms.Add(actor,Turn+1,original*45,c.DelaySource);
+                        p.Resource=0;p.Recursive=false;
+                        Record(root,actor,target,"delay-scheduled",c.DelaySource,original*45);
+                        break;
+                    }
                     if(c.BladeShield)
                     {
                         p.Shield+=original*30;p.Resource=0;p.Recursive=false;
@@ -516,7 +524,10 @@ namespace NOEMA.Combat
                     break;
                 case 8: p.Resource=Math.Min(p.ResourceMax,p.Resource+100); break;
                 case 9: p.Resource-=50; recipient.Hp=Math.Min(recipient.MaxHp,recipient.Hp+100); break;
-                case 11: damage=80; break;
+                case 11:
+                    damage=80;
+                    if(c.HeatStrike){int spent=Math.Min(40,p.Heat);p.Heat-=spent;damage+=spent*2;}
+                    break;
                 case 20: damage=p.Heat<60?100:p.Heat<120?130:p.Heat<160?180:250; break;
                 case 16: infection.Add(3,0,0); Record(root,actor,target,"infection-erosion",source,3); break;
                 case 17: infection.Add(0,2,0); Record(root,actor,target,"infection-replication",source,2); break;
@@ -554,6 +565,7 @@ namespace NOEMA.Combat
         }
         bool settlementTraced;
 
+        readonly DelayedMechanismQueue delayedMechanisms=new DelayedMechanismQueue();
         readonly MechanismTriggerLedger mechanismTriggers=new MechanismTriggerLedger();
         internal bool End()
         {
@@ -627,6 +639,14 @@ namespace NOEMA.Combat
                 }
                 foreach(var card in p.Hand) Record(start,i,i,"draw","card:"+card.Id,1);
                 },null);
+            }
+            foreach(var payload in delayedMechanisms.TakeDue(Turn))
+            {
+                if(Enemy==0)break;
+                var owner=Team[payload.Owner];if(owner.Hp<=0)continue;
+                int actual=Math.Min(Enemy,payload.Damage);Enemy-=actual;owner.DamageDealt+=actual;
+                Record(start,payload.Owner,EnemyTarget,"delayed-damage",payload.Source,actual);
+                if(Enemy==0)Record(start,payload.Owner,EnemyTarget,"victory","battle",0);
             }
             foreach(var prediction in predictions.TakeDue(Turn))
             {

@@ -11,8 +11,8 @@ namespace NOEMA.Combat
         internal InstructionTrait Traits;
         internal CardDestination Destination;
         internal bool Has(InstructionTrait trait)=>(Traits&trait)==trait;
-        internal static InstructionProperties Native(int code)=>new InstructionProperties{Destination=code==4?CardDestination.Exhaust:CardDestination.Discard};
-        internal string Summary()=>Traits+" / "+Destination;
+        internal static InstructionProperties Native(int code)=>new InstructionProperties{Traits=code==22?InstructionTrait.Unique|InstructionTrait.Persistent:InstructionTrait.None,Destination=code==4 || code==22?CardDestination.Exhaust:CardDestination.Discard};
+        internal string Summary()=> (Has(InstructionTrait.Unique)?"唯一 · ":"")+(Has(InstructionTrait.Persistent)?"常驻 · ":"")+(Has(InstructionTrait.Retain)?"保留 · ":"")+(Has(InstructionTrait.Transient)?"瞬态 · ":"")+(Destination==CardDestination.Exhaust?"销毁":Destination==CardDestination.DrawPool?"回流":Destination==CardDestination.DrawTop?"回溯":Destination==CardDestination.Removed?"移除":"常规");
     }
     internal struct TraitPatch
     {

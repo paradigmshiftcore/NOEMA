@@ -1,0 +1,101 @@
+using System.Linq;
+using NOEMA.Dive;
+using NOEMA.Combat;
+using UnityEngine.UIElements;
+
+namespace NOEMA.Presentation
+{
+    internal sealed partial class PagePreviewPresenter
+    {
+        static readonly string[] NodeNames={"普通冲突","高危冲突","意识事件","修复","重构","深层核心"};
+        void BindMap(VisualElement root,VisualElement content)
+        {
+            Wire(root,content,"legacy-action","原版地图",legacy);
+            var active=session.ActiveExpedition;
+            if(active==null || session.GameplayPage!="DiveMap") return;
+            var nodes=root.Q<VisualElement>("map-nodes");
+            var detail=root.Q<VisualElement>("node-detail");
+            if(nodes==null || detail==null) return;
+            var run=active.Run;
+            SetLabel(root,content,"depth-status",$"深度 {active.Depth} / 首领 {active.Sector*7+7} · 最深 {active.BestDepth}");
+            SetLabel(root,content,"team-status",string.Join(" / ",active.Builds.Select((b,i)=>b.AiId+" "+active.Hp[i]+"/"+b.MaxHp)));
+            string selected=null;
+            void Refresh()
+            {
+                nodes.Clear(); detail.Clear();
+                for(int layer=0;layer<7;layer++)
+                {
+                    var column=new VisualElement(); column.AddToClassList("route-column");
+                    column.Add(new Label("LAYER "+(active.Sector*7+layer+1)));
+                    foreach(var suffix in new[]{"a","b"})
+                    {
+                        var node=run.Domain.Find(layer+suffix);
+                        if(node==null) continue;
+                        var status=run.Cleared.Contains(node.Id)?"已完成":run.CanEnter(node.Id)?"可进入":"未开放";
+                        var button=new Button(()=>{selected=node.Id;Refresh();}){text=NodeNames[(int)node.Type]+"\n"+status};
+                        button.AddToClassList("route-node");
+                        button.EnableInClassList("selected",selected==node.Id);
+                        button.EnableInClassList("available",run.CanEnter(node.Id));
+                        column.Add(button);
+                    }
+                    nodes.Add(column);
+                }
+                var chosen=run.Domain.Find(selected);
+                if(chosen==null){detail.Add(new Label("选择节点查看路线"));return;}
+                detail.Add(new Label(NodeNames[(int)chosen.Type]+" · "+chosen.Id));
+                detail.Add(new Label("后续节点："+string.Join(" / ",chosen.Next)));
+                var enter=new Button(()=>{
+                    if(router.Busy || session.ActiveExpedition!=active) return;
+                    if(session.ExecutePageCommand("DiveMap",chosen.Id)) OpenGameplayPreview();
+                    else SetLabel(root,content,"command-status","节点不可进入");
+                }){text="进入节点"};
+                enter.SetEnabled(run.CanEnter(chosen.Id)); detail.Add(enter);
+            }
+            Refresh();
+        }
+        void BindRewards(VisualElement root,VisualElement content)
+        {
+            Wire(root,content,"legacy-action","原版奖励",legacy);
+            var active=session.ActiveExpedition;
+            if(active==null || session.GameplayPage!="Rewards") return;
+            var options=root.Q<VisualElement>("reward-options");
+            var recipients=root.Q<VisualElement>("reward-recipients");
+            if(options==null || recipients==null) return;
+            Chip selected=null; int owner=-1;
+            void Execute(string command)
+            {
+                if(router.Busy || session.ActiveExpedition!=active) return;
+                if(session.ExecutePageCommand("Rewards",command)) OpenGameplayPreview();
+                else SetLabel(root,content,"command-status","奖励操作不可用");
+            }
+            void Refresh()
+            {
+                options.Clear(); recipients.Clear();
+                foreach(var offer in active.Offers)
+                {
+                    var item=offer;
+                    var button=new Button(()=>{selected=item;owner=-1;Refresh();}){text=item.Name+"\nLv."+item.Level+" · "+item.GB+" GB · "+item.Watts+" W"};
+                    button.EnableInClassList("selected",selected==item); options.Add(button);
+                }
+                int index=active.Offers.IndexOf(selected);
+                SetLabel(root,content,"reward-detail",index<0?"选择一个 MOD":selected.Name+" · 归档不会自动搭载");
+                if(index<0)return;
+                if(!active.Modern){Add(recipients,"确认收取",()=>Execute("take"+index));return;}
+                for(int i=0;i<active.Builds.Length;i++)
+                {
+                    int target=i; var b=active.Builds[i]; var reason=active.ArchiveBlock(index,i);
+                    var button=new Button(()=>{owner=target;Refresh();}){text=b.AiId+"\n"+b.Storage+" → "+(b.Storage+selected.GB)+"/"+b.Capacity+" GB\n"+(reason!=""?reason:b.Permitted(selected.Type)?Loadout.Effect(selected,i):"可归档，当前架构不可搭载")};
+                    button.SetEnabled(reason==""); button.EnableInClassList("selected",owner==i); recipients.Add(button);
+                }
+                var confirm=new Button(()=>{
+                    int current=active.Offers.IndexOf(selected);
+                    if(active.ArchiveBlock(current,owner)=="") Execute("claim/"+current+"/"+owner);
+                }){text="确认归档"};
+                confirm.SetEnabled(active.ArchiveBlock(index,owner)==""); recipients.Add(confirm);
+                if(active.Builds.All(b=>b.Storage+selected.GB>b.Capacity))
+                    Add(recipients,"回收为 40 数据",()=>Execute("recycle"));
+            }
+            Refresh();
+        }
+    }
+}

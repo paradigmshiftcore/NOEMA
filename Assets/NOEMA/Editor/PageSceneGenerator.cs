@@ -12,7 +12,7 @@ namespace NOEMA.Editor
     {
         const string Folder="Assets/NOEMA/Scenes/Pages";
         const string Layouts="Assets/NOEMA/Presentation/Layouts";
-        static readonly string[] Pages={"Home","DiveSetup","AIArchive","AIDetail","FrameCatalog","FrameDetail","MODArchive","MODDetail","Research","Items","Settings","Region","DiveMap","Battle","Rewards","Encounter","Restoration","Reconstruction","Report","Guide","BossGate"};
+        static readonly string[] Pages={"Home","Workshop","DiveSetup","AIArchive","AIDetail","FrameCatalog","FrameDetail","MODArchive","MODDetail","Research","Items","Settings","Region","DiveMap","Battle","Rewards","Encounter","Restoration","Reconstruction","Report","Guide","BossGate"};
 
         [MenuItem("Tools/NOEMA/Pages/Generate Editable Page Scenes")]
         static void Generate()

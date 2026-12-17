@@ -89,7 +89,11 @@ namespace NOEMA.Presentation
                     foreach(var frame in FrameCatalog.All())
                     {
                         var id=frame.Id;
-                        Add(rows,frame.Name+" / "+id+" / "+frame.Mechanism,()=>{frameId=id;router.Open("FrameDetail");});
+                        var tile=new Button(()=>{if(!router.Busy){frameId=id;router.Open("FrameDetail");}}){text=frame.Name+" / "+id+"\n"+frame.Mechanism+"\n"+(frame.DemoPlayable?"深潜可用":"尚未开放")};
+                        tile.AddToClassList("tile");
+                        foreach(var row in HomeRoster.Read(saved))
+                            if(row.FrameId==id) tile.text+="\nAI："+row.AiId;
+                        rows.Add(tile);
                     }
                     break;
                 case "FrameDetail":
@@ -98,24 +102,42 @@ namespace NOEMA.Presentation
                         if(frame.Id==frameId)
                         {
                             Detail(root,content,frame.Name+" / "+frame.Id,frame.Mechanism+"\n"+(frame.DemoPlayable?"当前深潜可用":"尚未开放正式深潜"));
+                            var bindings=root.Q<VisualElement>("frame-bindings")??content;
+                            var cardGrid=root.Q<VisualElement>("frame-cards")??content;
                             bool hasBinding=false;
                             foreach(var row in HomeRoster.Read(saved))
                             {
                                 if(row.FrameId!=frame.Id) continue;
                                 hasBinding=true;
                                 var owner=row.AiId;
-                                content.Add(new Label("绑定 AI："+owner+" / "+row.Storage+"/"+row.Capacity+" GB"));
-                                Add(content,"查看 AI 档案 · "+owner,()=>{aiId=owner;router.Open("AIDetail");});
+                                bindings.Add(new Label("绑定 AI："+owner+" / "+row.Storage+"/"+row.Capacity+" GB"));
+                                Add(bindings,"查看 AI 档案 · "+owner,()=>{aiId=owner;router.Open("AIDetail");});
                                 if(saved!=null)
-                                    Add(content,"查看指令卡牌 · "+owner,()=>{
+                                    Add(bindings,"查看指令卡牌 · "+owner,()=>{
                                         var index=Array.FindIndex(saved.Builds,b=>b.AiId==owner);
                                         if(index<0)return;
                                         instructionOwner=index;
                                         instructionCard=0;
                                         router.Open("InstructionEditor");
                                     });
+                                if(saved==null || !saved.Modern) continue;
+                                int buildIndex=Array.FindIndex(saved.Builds,b=>b.AiId==owner);
+                                if(buildIndex<0) continue;
+                                var build=saved.Builds[buildIndex];
+                                SetLabel(root,content,"frame-stats","完整度 "+build.MaxHp+" INT / 供电 "+build.Power+"/"+build.Supply+" W / 存储 "+build.Storage+"/"+build.Capacity+" GB");
+                                var state=saved.ProceduralInventory(buildIndex);
+                                var deck=ProceduralLoadout.CompileDeck(build,state,out string reason);
+                                for(int i=0;i<build.Native.Length;i++)
+                                {
+                                    int cardIndex=i;
+                                    var card=deck?.Find(c=>c.Id==cardIndex)??build.Compile(cardIndex);
+                                    var tile=new Button(()=>{if(router.Busy)return;instructionOwner=buildIndex;instructionCard=cardIndex;router.Open("InstructionDetail");});
+                                    tile.text=InstructionCardView.DisplayName(card)+" / "+card.Cost+" Wh"+(build.Removed(cardIndex)?" / 已剔除":"");
+                                    tile.AddToClassList("tile");
+                                    cardGrid.Add(tile);
+                                }
                             }
-                            if(!hasBinding) content.Add(new Label("当前没有可读取的 AI 绑定"));
+                            if(!hasBinding) bindings.Add(new Label("当前没有可读取的 AI 绑定"));
                             break;
                         }
                     break;

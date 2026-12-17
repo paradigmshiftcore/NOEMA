@@ -1,3 +1,6 @@
+## V0.19 generation mechanism expansion (UNVERIFIED)
+- Four code-0 generation cores: repeat +1 blade, thermal +3 blades/+12 heat, guard +25 self shield per actual blade, energy refund 1 Wh for at least 3 actual blades once per owner/turn under existing refund policy. Four mutually exclusive generation modes; existing discard/spawn/relay extensions remain separately compatible. Values provisional; no tests or compile. Delayed generation and dedicated ally attack relay for code 0 remain pending.
+
 ## V0.19 independent instruction detail (UNVERIFIED)
 - Restored missing detail presenter, detached native/current/candidate comparison, family and compatibility filters, explicit mount/unmount confirmation and fresh validation. Deck overview routes procedural mounting to detail. Existing procedural upgrade controls in overview removed with old loop; restore in dedicated enhancement flow. Socket indicators remain informational; editor entry button provided. Scene generator already lists InstructionDetail; actual Unity scene generation and registration pending. No tests or compile.
 

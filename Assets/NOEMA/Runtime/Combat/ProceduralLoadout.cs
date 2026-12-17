@@ -56,15 +56,15 @@ namespace NOEMA.Combat
             }
             return deck;
         }
-        internal static ProceduralLoadoutSnapshot Mount(Loadout build,ProceduralLoadoutSnapshot state,string id,int cardId,out string error)
+        internal static ProceduralLoadoutSnapshot Mount(Loadout build,ProceduralLoadoutSnapshot state,string id,int cardId,out string error,bool allowAdapters=false)
         {
-            error=Validate(build,state);
+            error=Validate(build,state,allowAdapters);
             // An invalid combination may be repaired by removing a mount, but never by adding one.
             if(error!="" && (cardId!=-1 || build==null || state==null || state.version!=1 || state.inventory==null || state.mounts==null || state.inventory.Any(m=>m==null) || state.mounts.Any(m=>m==null)))return null;
             var next=new ProceduralLoadoutSnapshot{inventory=Array.ConvertAll(state.inventory,m=>m.Copy()),mounts=state.mounts.Where(m=>m.instanceId!=id).Select(m=>new ProceduralMount{instanceId=m.instanceId,cardId=m.cardId}).ToArray()};
             if(!next.inventory.Any(m=>m.id==id)){error="实例不存在";return null;}
             if(cardId!=-1)next.mounts=next.mounts.Concat(new[]{new ProceduralMount{instanceId=id,cardId=cardId}}).ToArray();
-            error=Validate(build,next);return error==""?next:null;
+            error=Validate(build,next,allowAdapters);return error==""?next:null;
         }
     }
 }

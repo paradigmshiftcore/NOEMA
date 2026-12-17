@@ -31,6 +31,7 @@ namespace NOEMA.Combat
     {
         internal readonly int Id, Code, Cost;
         internal int Heat, Extra, Repeat, Refund;
+        internal int ProceduralDamage, ProceduralShield, ProceduralResource;
         internal string Effects="";
         internal readonly Dictionary<Mod,string> ModSources=new Dictionary<Mod,string>();
         internal string ModSource(Mod type)=>ModSources.TryGetValue(type,out var source)?source:"mod:"+type.ToString().ToLowerInvariant();
@@ -423,6 +424,11 @@ namespace NOEMA.Combat
                 ()=>{ p.Refunds++; Energy+=refund; if(sharedRefund) SharedRefundWh+=refund; },
                 ()=>Record(root,actor,actor,"refund",c.ModSource(Mod.Power),refund));
             damage=damage*(100+p.AttackBonus)/100;
+            if(c.ProceduralDamage>0)damage=(int)Math.Min(int.MaxValue,(long)damage*(100+c.ProceduralDamage)/100);
+            if(c.ProceduralShield>0 && recipient!=null && recipient.Shield>oldShield)
+                recipient.Shield+=(recipient.Shield-oldShield)*c.ProceduralShield/100;
+            if(c.ProceduralResource>0 && (c.Code==0 || c.Code==8))
+                p.Resource=Math.Min(p.ResourceMax,p.Resource+c.ProceduralResource);
             if(damage>0) Record(root,actor,EnemyTarget,"damage",source,Math.Min(Enemy,damage));
             if(actor==0 && damage>0) lastAllyDamage=new MemoryEffect(p.Frame.Id,"damage","enemy",Math.Min(Enemy,damage));
             p.DamageDealt+=Math.Min(Enemy,damage);

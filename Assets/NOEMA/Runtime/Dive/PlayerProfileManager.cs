@@ -83,6 +83,49 @@ namespace NOEMA.Dive
                 return error==""?null:error;
             },expeditionLocked);
         }
+        internal sealed class DiscardImpact
+        {
+            internal string PresetId,PresetName,FrameId;
+            internal NOEMA.Combat.Card Before,After;
+            internal int BeforeSlots,AfterSlots;
+        }
+        // Read-only preview of every affected card across all saved builds.
+        internal bool PreviewDiscard(string aiId,string[] discardIds,out System.Collections.Generic.List<DiscardImpact> impacts)
+        {
+            impacts=new System.Collections.Generic.List<DiscardImpact>();
+            var profile=Snapshot();
+            var ai=profile?.ais.Find(a=>a.id==aiId);
+            if(ai==null || discardIds==null){Error="无效库存";return false;}
+            var ids=new System.Collections.Generic.HashSet<string>(discardIds);
+            if(System.Linq.Enumerable.Any(ids,id=>!ai.inventory.Exists(m=>m.id==id)))
+            {Error="无效抛弃对象";return false;}
+            var after=JsonUtility.FromJson<PlayerProfile>(JsonUtility.ToJson(profile));
+            after.ais.Find(a=>a.id==aiId).inventory.RemoveAll(m=>ids.Contains(m.id));
+            foreach(var preset in profile.presets)
+            {
+                if(preset.aiId!=aiId || !preset.mounts.Exists(m=>ids.Contains(m.instanceId)))continue;
+                var next=after.presets.Find(p=>p.id==preset.id);
+                next.mounts.RemoveAll(m=>ids.Contains(m.instanceId));
+                var baseline=PresetCompiler.Baseline(profile,preset);
+                if(baseline==null){Error="无法预览未开放机体";impacts.Clear();return false;}
+                var beforeState=PresetCompiler.State(profile,preset,baseline);
+                var afterState=PresetCompiler.State(after,next,baseline);
+                var before=NOEMA.Combat.ProceduralLoadout.CompileDeck(baseline,beforeState,out var reason,true);
+                var deck=NOEMA.Combat.ProceduralLoadout.CompileDeck(baseline,afterState,out var nextReason,true);
+                if(before==null || deck==null){Error=before==null?reason:nextReason;impacts.Clear();return false;}
+                var affected=new System.Collections.Generic.HashSet<int>();
+                foreach(var mount in preset.mounts)if(ids.Contains(mount.instanceId))affected.Add(mount.cardId);
+                foreach(var id in affected)
+                {
+                    var oldCard=before.Find(c=>c.Id==id);var newCard=deck.Find(c=>c.Id==id);
+                    if(oldCard==null || newCard==null){Error="无法预览受影响指令";impacts.Clear();return false;}
+                    impacts.Add(new DiscardImpact{PresetId=preset.id,PresetName=preset.name,FrameId=preset.frameId,
+                        Before=oldCard,After=newCard,BeforeSlots=preset.mounts.FindAll(m=>m.cardId==id).Count,
+                        AfterSlots=next.mounts.FindAll(m=>m.cardId==id).Count});
+                }
+            }
+            Error="";return true;
+        }
         // Atomic inventory exchange: no reward is equipped automatically.
         internal bool ExchangeInventory(string aiId,NOEMA.Combat.ProceduralModInstance reward,string[] discardIds,bool expeditionLocked)
         {

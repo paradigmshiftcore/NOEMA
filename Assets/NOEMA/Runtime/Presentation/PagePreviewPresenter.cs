@@ -78,7 +78,7 @@ namespace NOEMA.Presentation
                             Detail(root,content,row.AiId,"绑定机体："+row.FrameId+"\n归档模块："+row.ArchivedCount+"\n存储："+row.Storage+"/"+row.Capacity+" GB\n攻击加成："+row.AttackBonus+"%");
                             var id=row.FrameId;
                             Add(content,"查看绑定机体",()=>{frameId=id;router.Open("FrameDetail");});
-                            Add(content,"指令档案",()=>{instructionOwner=Array.FindIndex(saved.Builds,b=>b.AiId==aiId);if(instructionOwner<0)instructionOwner=0;instructionCard=0;router.Open("InstructionEditor");});
+                            if(saved!=null) Add(content,"指令档案",()=>{instructionOwner=Array.FindIndex(saved.Builds,b=>b.AiId==aiId);if(instructionOwner<0)instructionOwner=0;instructionCard=0;router.Open("InstructionEditor");});
                             break;
                         }
                     break;
@@ -96,6 +96,7 @@ namespace NOEMA.Presentation
                         { Detail(root,content,frame.Name+" / "+frame.Id,frame.Mechanism+"\n"+(frame.DemoPlayable?"当前深潜可用":"尚未开放正式深潜")); break; }
                     break;
                 case "MODArchive":
+                    if(saved!=null && saved.Modern) BindProceduralArchive(content,saved);
                     Wire(root,content,"open-ProtocolCatalog","协议家族图鉴",()=>router.Open("ProtocolCatalog"));
                     if(saved!=null && saved.Modern)
                         foreach(var build in saved.Builds)
@@ -195,7 +196,7 @@ namespace NOEMA.Presentation
         }
         void OpenGameplayPreview()
         {
-            if(!router.Open(session.GameplayPage)) legacy();
+            if(router.CurrentPage!=session.GameplayPage && !router.Open(session.GameplayPage)) legacy();
         }
         void BindSetup(VisualElement root,VisualElement content)
         {

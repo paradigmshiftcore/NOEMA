@@ -1,3 +1,6 @@
+## V0.18 journal integration (UNVERIFIED)
+- Added explicit procedural claim/mount/unmount commands in Expedition, deterministic alternative numeric reward, validated deck injection at battle creation, profile inventory carryover without mounts, and legacy archive capacity accounting. Existing reward UI remains unchanged; new commands not yet exposed. Journal replay is intended to reconstruct accepted commands, but save reader/version validation has not been verified or updated. Conservative legacy edit restriction when procedural inventory exists; unified editing, UI, reward persistence/version migration, events and material transactions pending. No tests/compile. Gate unchanged.
+
 ## V0.18 detached equipment and reward bridge (UNVERIFIED)
 - Added serializable inventory/mount snapshot, ownership/duplicate/slot checks, actual AI storage and supply validation including legacy inventory, detached mount/unmount and compiled deck proposals. Numeric compiler accepts actual supply headroom and fixes heat compatibility order. Added deterministic numeric reward and archive proposals. Legacy/random mixing on the same card is conservatively rejected. No production Expedition caller, battle construction caller, durable save, reward consumption or UI integration yet; proposals alone do not prevent replay across snapshots. No tests/compile; gate unchanged.
 

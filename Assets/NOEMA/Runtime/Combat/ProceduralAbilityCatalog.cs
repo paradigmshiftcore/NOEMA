@@ -7,13 +7,18 @@ namespace NOEMA.Combat
         internal readonly string Id, Family, Label;
         internal readonly int UnitCost, UnitValue;
         internal readonly bool Mechanism;
-        internal ModTrait Traits=>Id.StartsWith("field.")?ModTrait.Keystone|ModTrait.Rewrite|(Id=="field.recursive"?ModTrait.Reconstruct|ModTrait.Routing:ModTrait.None):Id.StartsWith("route.")?ModTrait.Routing|ModTrait.Reconstruct:Mechanism?ModTrait.Extension:ModTrait.Amplifier;
+        internal ModTrait Traits=>Id.StartsWith("field.")?ModTrait.Keystone|ModTrait.Rewrite|((Id=="field.recursive" || Id=="field.timed")?ModTrait.Reconstruct|ModTrait.Routing:ModTrait.None):Id.StartsWith("route.")?ModTrait.Routing|ModTrait.Reconstruct:Mechanism?ModTrait.Extension:ModTrait.Amplifier;
         internal ProceduralAbility(string id,string family,string label,int cost,int value,bool mechanism=false)
         {Id=id;Family=family;Label=label;UnitCost=cost;UnitValue=value;Mechanism=mechanism;}
     }
     internal static class ProceduralAbilityCatalog
     {
         static readonly ProceduralAbility[] Definitions={
+            new ProceduralAbility("field.energy","ECO","节能剑域：每回合1剑，每实际生成3剑返还1电量",40,1,true),
+            new ProceduralAbility("field.timed","CHRONOS","时序剑域：移除唯一，回溯，持续2回合，可刷新",70,1,true),
+            new ProceduralAbility("field.discard","GLITCH","异常剑域：换手弃置原生指令时每张生成1剑，最多5剑",40,1,true),
+            new ProceduralAbility("field.ally","NEXUS","共鸣剑域：其他AI每次成功出牌生成1剑，每回合最多4剑",40,1,true),
+            new ProceduralAbility("field.spawn","GENESIS","创生剑域：每回合生成一张临时原生剑影生成",45,1,true),
             new ProceduralAbility("field.recursive","RECURSION","递归剑域：移除唯一，回流，最多3层",75,1,true),
             new ProceduralAbility("field.thermal","OVERDRIVE","超频剑域：每回合4剑，升温12",40,1,true),
             new ProceduralAbility("field.guard","BASTION","守护剑域：溢出飞剑转35护盾",35,1,true),

@@ -29,48 +29,6 @@ Button:disabled { opacity: 0.45; }
 
 .editor-columns { flex-direction: row; }
 .editor-columns > .panel { flex-basis: 50%; flex-grow: 1; }
-.theme-home .title { color: #69F0D1; }
-.theme-home Button.primary, .theme-home Button.selected { background-color: #69F0D1; color: #071620; }
-.theme-home #navigation { border-bottom-width: 1px; border-bottom-color: #69F0D1; }
-.theme-ai .title { color: #BCA4FF; }
-.theme-ai Button.primary, .theme-ai Button.selected { background-color: #BCA4FF; color: #071620; }
-.theme-ai #navigation { border-bottom-width: 1px; border-bottom-color: #BCA4FF; }
-.theme-frame .title { color: #81BFFF; }
-.theme-frame Button.primary, .theme-frame Button.selected { background-color: #81BFFF; color: #071620; }
-.theme-frame #navigation { border-bottom-width: 1px; border-bottom-color: #81BFFF; }
-.theme-instruction .title { color: #A5B4FC; }
-.theme-instruction Button.primary, .theme-instruction Button.selected { background-color: #A5B4FC; color: #071620; }
-.theme-instruction #navigation { border-bottom-width: 1px; border-bottom-color: #A5B4FC; }
-.theme-mod .title { color: #F2B66D; }
-.theme-mod Button.primary, .theme-mod Button.selected { background-color: #F2B66D; color: #071620; }
-.theme-mod #navigation { border-bottom-width: 1px; border-bottom-color: #F2B66D; }
-.theme-research .title { color: #7EE6E3; }
-.theme-research Button.primary, .theme-research Button.selected { background-color: #7EE6E3; color: #071620; }
-.theme-research #navigation { border-bottom-width: 1px; border-bottom-color: #7EE6E3; }
-.theme-world .title { color: #A8BACD; }
-.theme-world Button.primary, .theme-world Button.selected { background-color: #A8BACD; color: #071620; }
-.theme-world #navigation { border-bottom-width: 1px; border-bottom-color: #A8BACD; }
-.theme-map .title { color: #56D5D8; }
-.theme-map Button.primary, .theme-map Button.selected { background-color: #56D5D8; color: #071620; }
-.theme-map #navigation { border-bottom-width: 1px; border-bottom-color: #56D5D8; }
-.theme-battle .title { color: #F29A5C; }
-.theme-battle Button.primary, .theme-battle Button.selected { background-color: #F29A5C; color: #071620; }
-.theme-battle #navigation { border-bottom-width: 1px; border-bottom-color: #F29A5C; }
-.theme-reward .title { color: #E6CF8B; }
-.theme-reward Button.primary, .theme-reward Button.selected { background-color: #E6CF8B; color: #071620; }
-.theme-reward #navigation { border-bottom-width: 1px; border-bottom-color: #E6CF8B; }
-.theme-event .title { color: #EE85B6; }
-.theme-event Button.primary, .theme-event Button.selected { background-color: #EE85B6; color: #071620; }
-.theme-event #navigation { border-bottom-width: 1px; border-bottom-color: #EE85B6; }
-.theme-repair .title { color: #86DFAD; }
-.theme-repair Button.primary, .theme-repair Button.selected { background-color: #86DFAD; color: #071620; }
-.theme-repair #navigation { border-bottom-width: 1px; border-bottom-color: #86DFAD; }
-.theme-rebuild .title { color: #A99CF5; }
-.theme-rebuild Button.primary, .theme-rebuild Button.selected { background-color: #A99CF5; color: #071620; }
-.theme-rebuild #navigation { border-bottom-width: 1px; border-bottom-color: #A99CF5; }
-.theme-report .title { color: #D6E1EB; }
-.theme-report Button.primary, .theme-report Button.selected { background-color: #D6E1EB; color: #071620; }
-.theme-report #navigation { border-bottom-width: 1px; border-bottom-color: #D6E1EB; }
 .family-0 { border-left-width: 4px; border-left-color: #BCA4FF; }
 .family-1 { border-left-width: 4px; border-left-color: #F29A5C; }
 .family-2 { border-left-width: 4px; border-left-color: #81BFFF; }

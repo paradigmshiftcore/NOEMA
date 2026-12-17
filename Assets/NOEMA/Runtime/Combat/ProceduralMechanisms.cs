@@ -15,6 +15,12 @@ namespace NOEMA.Combat
     internal static class ProceduralMechanisms
     {
         static readonly MechanismDefinition[] Definitions={
+            new MechanismDefinition("aegis.spawn",3,MechanismTrigger.AfterCast,MechanismOperation.SpawnBlade),
+            new MechanismDefinition("recovery.spawn",5,MechanismTrigger.AfterCast,MechanismOperation.SpawnBlade),
+            new MechanismDefinition("strike.spawn",11,MechanismTrigger.AfterCast,MechanismOperation.SpawnBlade),
+            new MechanismDefinition("repair.spawn",9,MechanismTrigger.AfterCast,MechanismOperation.SpawnBlade),
+            new MechanismDefinition("defense.spawn",6,MechanismTrigger.AfterCast,MechanismOperation.SpawnBlade),
+            new MechanismDefinition("impact.spawn",8,MechanismTrigger.AfterCast,MechanismOperation.SpawnBlade),
             new MechanismDefinition("strike.guard",11,MechanismTrigger.NativeExecution,MechanismOperation.StrikeGuard),
             new MechanismDefinition("strike.future",11,MechanismTrigger.NativeExecution,MechanismOperation.StrikeFuture),
             new MechanismDefinition("strike.relay",11,MechanismTrigger.AfterCast,MechanismOperation.RelayAttack),
@@ -163,7 +169,7 @@ namespace NOEMA.Combat
                 case MechanismOperation.RelayAttack:if(c.RelayAttackSource!=null)return false;c.RelayAttackSource=source;break;
                 case MechanismOperation.RelayCool:if(c.RelayCoolSource!=null)return false;c.RelayCoolSource=source;break;
                 case MechanismOperation.SwapGuard:if(c.SwapGuard)return false;c.SwapGuard=true;c.SwapSource=source;break;
-                case MechanismOperation.SpawnBlade:if(c.SpawnBlade)return false;c.SpawnBlade=true;c.SpawnSource=source;break;
+                case MechanismOperation.SpawnBlade:if(c.SpawnBlade)return false;c.SpawnBlade=true;c.SpawnSource=source;c.SpawnCode=id=="aegis.spawn"?6:id=="recovery.spawn"?10:id=="strike.spawn"?11:id=="repair.spawn"?9:id=="defense.spawn"?6:id=="impact.spawn"?8:0;break;
                 case MechanismOperation.DelayBlades:if(c.ReleaseMode!=0 || c.DelayBlades || c.BladeShield || c.RetainBlades || c.Repeat!=0 || c.BladeRecovery || c.ProceduralDamage>0)return false;c.DelayBlades=true;c.DelaySource=source;break;
                 case MechanismOperation.HeatStrike:if(c.HeatStrike || c.AdvancedMode!=0)return false;c.HeatStrike=true;break;
                 case MechanismOperation.DiscardBlades:if(c.DiscardBlades)return false;c.DiscardBlades=true;c.DiscardSource=source;break;

@@ -69,31 +69,8 @@ namespace NOEMA.Presentation
                         if(chip.Watts>1)Add(preview,"优化 · 50 数据",()=>Execute("opt",chip.Serial));
                     }
                 }
-                mods.Add(new Label("随机 MOD"));
-                for(int i=0;i<state.inventory.Length;i++)
-                {
-                    int index=i;var m=state.inventory[i];var mount=state.mounts.FirstOrDefault(x=>x.instanceId==m.id);
-                    int target=mount!=null && mount.cardId==instructionCard?-1:instructionCard;
-                    var next=ProceduralLoadout.Mount(build,state,m.id,target,out string block);
-                    var b=new Button(()=>{
-                        if(!edit || router.Busy || session.ActiveExpedition!=active)return;
-                        var phase=session.GameplayPage;
-                        if(phase!="Workshop" && phase!="Reconstruction")return;
-                        bool ok=session.ExecutePageCommand(phase,"procedural/"+instructionOwner+"/"+(target==-1?"off":target.ToString())+"/"+index);
-                        SetLabel(root,content,"command-status",ok?"配置已更新":"操作不可用");Refresh();
-                    }){text=ProceduralSummary(m)+"\n"+(mount==null?"未搭载":"指令 "+mount.cardId)+" · "+(next==null?block:target==-1?"卸载":"搭载至当前指令")};
-                    StyleProcedural(b,m);b.SetEnabled(edit && next!=null);mods.Add(b);
-                    if(edit && session.GameplayPage=="Reconstruction")
-                    {
-                        string upgradeBlock=active.PreviewProceduralUpgrade(instructionOwner,index,out int cost);
-                        var upgrade=new Button(()=>{
-                            if(router.Busy || session.ActiveExpedition!=active)return;
-                            bool ok=session.ExecutePageCommand("Reconstruction","procedural/"+instructionOwner+"/upgrade/"+index);
-                            SetLabel(root,content,"command-status",ok?"强化完成":"强化不可用");Refresh();
-                        }){text=upgradeBlock==""?"强化 · "+cost+" DATA":upgradeBlock};
-                        upgrade.SetEnabled(upgradeBlock=="");mods.Add(upgrade);
-                    }
-                }
+                Add(preview,"打开单卡改造 / MOD 插槽",()=>{if(!router.Busy)router.Open("InstructionDetail");});
+                mods.Add(new Label("随机 MOD 搭载请进入单卡改造页面"));
                 if(!edit)preview.Add(new Label("出战整备或重构时可编辑"));
             }
             Refresh();

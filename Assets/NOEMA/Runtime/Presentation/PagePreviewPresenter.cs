@@ -233,7 +233,57 @@ namespace NOEMA.Presentation
                             {
                                 var instanceId=ownedFrame.id;
                                 foreach(var preset in profile.presets.Where(p=>p.frameId==instanceId))
+                                {
                                     buildPanel.Add(new Label(preset.name+" / "+preset.aiId+" / MOD "+preset.mounts.Count));
+                                    var editor=new VisualElement();buildPanel.Add(editor);
+                                    Add(buildPanel,"编辑搭载 · "+preset.name,()=>{
+                                        editor.Clear();
+                                        var latest=profileManager.Snapshot();
+                                        var selected=latest?.presets.Find(p=>p.id==preset.id);
+                                        if(selected==null)return;
+                                        var baseline=PresetCompiler.Baseline(latest,selected);
+                                        if(baseline==null){editor.Add(new Label("机体尚未开放"));return;}
+                                        var state=PresetCompiler.State(latest,selected,baseline);
+                                        editor.Add(new Label($"存储 {state.inventory.Sum(m=>m.gb)}/{baseline.Capacity} GB / 供电 {baseline.Power+state.inventory.Where(m=>state.mounts.Any(x=>x.instanceId==m.id)).Sum(m=>m.watts)}/{baseline.Supply} W"));
+                                        var detail=new VisualElement();
+                                        for(int i=0;i<baseline.Native.Length;i++)
+                                        {
+                                            int cardId=i;
+                                            var native=baseline.NativeCard(cardId);
+                                            Add(editor,InstructionCardView.DisplayName(native),()=>{
+                                                detail.Clear();
+                                                detail.Add(new Label("原始指令："+InstructionCardView.DisplayName(native)+" / "+native.Effects));
+                                                var deck=ProceduralLoadout.CompileDeck(baseline,state,out var error,true);
+                                                var compiled=deck?.Find(c=>c.Id==cardId);
+                                                detail.Add(new Label(compiled==null?error:"当前效果："+compiled.Effects));
+                                                foreach(var mod in state.inventory)
+                                                {
+                                                    var candidate=profileManager.Snapshot();
+                                                    var reason=PresetCompiler.TryMount(candidate,selected.id,mod.id,cardId);
+                                                    var status=new Label(reason==""?"兼容":reason);
+                                                    detail.Add(new Label(ProceduralSummary(mod)));
+                                                    detail.Add(status);
+                                                    var button=new Button(()=>{
+                                                        var run=session.SavedExpedition;
+                                                        bool locked=session.ActiveExpedition!=null || (run!=null && !run.Finished);
+                                                        if(profileManager.MountPreset(selected.id,mod.id,cardId,locked))RefreshFrame();
+                                                        else status.text=profileManager.Error;
+                                                    }){text="搭载"};
+                                                    button.SetEnabled(reason=="");detail.Add(button);
+                                                    if(state.mounts.Any(m=>m.instanceId==mod.id))
+                                                        Add(detail,"卸载",()=>{
+                                                            var run=session.SavedExpedition;
+                                                            bool locked=session.ActiveExpedition!=null || (run!=null && !run.Finished);
+                                                            if(profileManager.MountPreset(selected.id,mod.id,-1,locked))RefreshFrame();
+                                                            else status.text=profileManager.Error;
+                                                        });
+                                                }
+                                                if(state.inventory.Length==0)detail.Add(new Label("AI 共享库存为空"));
+                                            });
+                                        }
+                                        editor.Add(detail);
+                                    });
+                                }
                                 foreach(var ownedAi in profile.ais)
                                 {
                                     var ownerId=ownedAi.id;

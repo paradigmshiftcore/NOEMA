@@ -1,8 +1,8 @@
 using System;
 namespace NOEMA.Combat
 {
-    internal enum MechanismTrigger { NativeExecution, AfterConsumption, TurnDiscard }
-    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike }
+    internal enum MechanismTrigger { NativeExecution, AfterConsumption, TurnDiscard, VoluntarySwap, AfterCast }
+    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade }
     internal sealed class MechanismDefinition
     {
         internal readonly string Id;
@@ -15,6 +15,8 @@ namespace NOEMA.Combat
     internal static class ProceduralMechanisms
     {
         static readonly MechanismDefinition[] Definitions={
+            new MechanismDefinition("swap.guard",6,MechanismTrigger.VoluntarySwap,MechanismOperation.SwapGuard),
+            new MechanismDefinition("blade.spawn",0,MechanismTrigger.AfterCast,MechanismOperation.SpawnBlade),
             new MechanismDefinition("blade.delay",1,MechanismTrigger.NativeExecution,MechanismOperation.DelayBlades),
             new MechanismDefinition("heat.strike",11,MechanismTrigger.NativeExecution,MechanismOperation.HeatStrike),
             new MechanismDefinition("blade.discard",0,MechanismTrigger.TurnDiscard,MechanismOperation.DiscardBlades),
@@ -32,14 +34,16 @@ namespace NOEMA.Combat
             if(d==null || c.Code!=d.Code)return false;
             switch(d.Operation)
             {
+                case MechanismOperation.SwapGuard:if(c.SwapGuard)return false;c.SwapGuard=true;c.SwapSource=source;break;
+                case MechanismOperation.SpawnBlade:if(c.SpawnBlade)return false;c.SpawnBlade=true;c.SpawnSource=source;break;
                 case MechanismOperation.DelayBlades:if(c.DelayBlades || c.BladeShield || c.RetainBlades || c.Repeat!=0 || c.BladeRecovery || c.ProceduralDamage>0)return false;c.DelayBlades=true;c.DelaySource=source;break;
                 case MechanismOperation.HeatStrike:if(c.HeatStrike)return false;c.HeatStrike=true;break;
                 case MechanismOperation.DiscardBlades:if(c.DiscardBlades)return false;c.DiscardBlades=true;c.DiscardSource=source;break;
                 case MechanismOperation.RetainBlades:if(c.RetainBlades || c.BladeShield || c.DelayBlades)return false;c.RetainBlades=true;break;
                 case MechanismOperation.RetainImpact:if(c.RetainImpact)return false;c.RetainImpact=true;break;
-                case MechanismOperation.FollowUp:if(c.Repeat!=0 || c.BladeShield)return false;c.Repeat=50;c.ModSources[Mod.Echo]=source;break;
+                case MechanismOperation.FollowUp:if(c.Repeat!=0 || c.BladeShield || c.DelayBlades)return false;c.Repeat=50;c.ModSources[Mod.Echo]=source;break;
                 case MechanismOperation.ShieldImpact:if(c.ShieldImpact)return false;c.ShieldImpact=true;break;
-                case MechanismOperation.BladeRefund:if(c.BladeRecovery || c.BladeShield)return false;c.BladeRecovery=true;c.ModSources[Mod.Power]=source;break;
+                case MechanismOperation.BladeRefund:if(c.BladeRecovery || c.BladeShield || c.DelayBlades)return false;c.BladeRecovery=true;c.ModSources[Mod.Power]=source;break;
                 case MechanismOperation.BladeShield:if(c.BladeShield || c.DelayBlades || c.RetainBlades || c.Repeat!=0 || c.BladeRecovery || c.ProceduralDamage>0)return false;c.BladeShield=true;break;
                 default:return false;
             }

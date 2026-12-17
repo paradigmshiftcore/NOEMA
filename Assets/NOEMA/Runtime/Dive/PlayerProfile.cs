@@ -21,7 +21,7 @@ namespace NOEMA.Dive
     }
     [Serializable] internal sealed class ProfileBinding
     {
-        public string frameId, aiId;
+        public string frameId, aiId, presetId;
     }
     [Serializable] internal sealed class PlayerProfile
     {
@@ -76,6 +76,8 @@ namespace NOEMA.Dive
                 if(ai==null || preset.mounts.Any(m=>m==null || m.cardId<0 || m.cardId>=8 || !ai.inventory.Any(i=>i.id==m.instanceId)) || preset.mounts.Select(m=>m.instanceId).Distinct().Count()!=preset.mounts.Count)
                 {reason="Invalid preset mount";return false;}
             }
+            if(bindings.Any(b=>!string.IsNullOrEmpty(b.presetId) && !presets.Any(p=>p.id==b.presetId && p.aiId==b.aiId && p.frameId==b.frameId)))
+            {reason="Invalid active preset";return false;}
             return true;
         }
 
@@ -102,8 +104,25 @@ namespace NOEMA.Dive
             var current=bindings.Find(b=>b.frameId==frameId);
             if(current!=null && current.aiId==aiId)
             {reason="Already bound";return false;}
-            if(current!=null)current.aiId=aiId;
+            if(current!=null){current.aiId=aiId;current.presetId=null;}
             else bindings.Add(new ProfileBinding{frameId=frameId,aiId=aiId});
+            return true;
+        }
+        // Atomic reassignment: occupied target is rejected, never silently displaced.
+        internal bool TryTransfer(string aiId,string frameId,string presetId,out string reason)
+        {
+            if(!Validate(out reason))return false;
+            var frame=frames.Find(f=>f.id==frameId);
+            if(frame==null || !ais.Any(a=>a.id==aiId) || !FrameCatalog.Find(frame.definitionId).DemoPlayable)
+            {reason="目标机体或 AI 不可用";return false;}
+            if(bindings.Any(b=>b.frameId==frameId && b.aiId!=aiId))
+            {reason="目标机体已绑定其他 AI，请先解绑";return false;}
+            var preset=presets.Find(p=>p.id==presetId && p.aiId==aiId && p.frameId==frameId);
+            if(preset==null){reason="请选择目标机体的构筑";return false;}
+            reason=PresetCompiler.Validate(this,preset);
+            if(reason!="")return false;
+            bindings.RemoveAll(b=>b.aiId==aiId);
+            bindings.Add(new ProfileBinding{aiId=aiId,frameId=frameId,presetId=preset.id});
             return true;
         }
         internal bool TryUnbind(string frameId)

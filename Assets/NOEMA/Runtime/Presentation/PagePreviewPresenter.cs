@@ -11,6 +11,7 @@ namespace NOEMA.Presentation
         readonly DivePanel session;
         readonly PageSceneRouter router;
         readonly Action legacy;
+        readonly PlayerProfileManager profileManager=new PlayerProfileManager();
         string aiId,frameId,modOwner;
         int modSerial;
         string frameTab="frame";
@@ -33,6 +34,8 @@ namespace NOEMA.Presentation
             switch(layout.PageId)
             {
                 case "Home":
+                    var homeProfile=profileManager.Snapshot();
+                    SetLabel(root,content,"profile-status",homeProfile==null?"玩家档案读取失败："+profileManager.Error:$"持有机体 {homeProfile.frames.Count} / AI {homeProfile.ais.Count}");
                     Wire(root,content,"open-FrameCatalog","机体管理",()=>router.Open("FrameCatalog"));
                     foreach(var id in new[]{"DiveSetup","AIArchive","MODArchive","Research","Settings","Region"})
                     { var target=id; Wire(root,content,"open-"+id,id,()=>router.Open(target)); }
@@ -94,6 +97,8 @@ namespace NOEMA.Presentation
                         var id=frame.Id;
                         var tile=new Button(()=>{if(!router.Busy){frameId=id;router.Open("FrameDetail");}}){text=frame.Name+" / "+id+"\n"+frame.Mechanism+"\n"+(frame.DemoPlayable?"深潜可用":"尚未开放")};
                         tile.AddToClassList("tile");
+                        var catalogProfile=profileManager.Snapshot();
+                        if(catalogProfile!=null) tile.text+=catalogProfile.frames.Any(f=>f.definitionId==id)?"\n已持有":"\n未持有";
                         foreach(var row in HomeRoster.Read(saved))
                             if(row.FrameId==id) tile.text+="\nAI："+row.AiId;
                         rows.Add(tile);
@@ -198,13 +203,20 @@ namespace NOEMA.Presentation
                         Add(bindings,"查看可选 AI",()=>{
                             candidates.Clear();
                             candidates.Add(new Label("AI 选择 / 兼容性预览"));
+                            var profile=profileManager.Snapshot();
+                            if(profile==null)candidates.Add(new Label("玩家档案读取失败："+profileManager.Error));
+                            else foreach(var owned in profile.ais)
+                            {
+                                var assigned=profile.bindings.Find(b=>b.aiId==owned.id);
+                                candidates.Add(new Label("持有 AI："+owned.definitionId+" / 局外绑定："+(assigned?.frameId??"未绑定")));
+                            }
                             foreach(var candidate in HomeRoster.Read(saved))
                             {
                                 var id=candidate.AiId;
                                 var reason=HomeRoster.BindingBlock(saved,frameId,id);
                                 Add(candidates,id+" / "+candidate.FrameId+" / "+reason,()=>{if(router.Busy)return;aiId=id;router.Open("AIDetail");});
                             }
-                            if(HomeRoster.Read(saved).Length==0)candidates.Add(new Label("暂无已归档 AI"));
+                            if(HomeRoster.Read(saved).Length==0)candidates.Add(new Label("暂无深潜构筑档案"));
                             candidates.Add(new Label("当前仅可查看；更换绑定需独立战斗配置与存档支持。"));
                         });
                     }

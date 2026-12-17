@@ -5,6 +5,56 @@ namespace NOEMA.Presentation
 {
     internal sealed partial class PagePreviewPresenter
     {
+        void BindPermanentDiveCard(VisualElement root,VisualElement content,VisualElement preview,VisualElement mods)
+        {
+            var active=session.ActiveExpedition;
+            var binding=active.Record.deployment.slots.First(s=>s.legacySlot==instructionOwner);
+            bool Editable()=>session.ActiveExpedition==active && !router.Busy &&
+                (session.GameplayPage=="Workshop" || session.GameplayPage=="Reconstruction" || session.GameplayPage=="Restoration");
+            void Refresh()
+            {
+                preview.Clear();mods.Clear();
+                var profile=profileManager.Snapshot();
+                var preset=profile?.presets.Find(p=>p.id==binding.presetId);
+                if(preset==null)return;
+                var baseline=NOEMA.Dive.PresetCompiler.Baseline(profile,preset);
+                var state=NOEMA.Dive.PresetCompiler.State(profile,preset,baseline);
+                var card=ProceduralLoadout.CompileDeck(baseline,state,out _,true)?.Find(c=>c.Id==instructionCard);
+                if(card==null)return;
+                preview.Add(InstructionCardView.Create(card,binding.aiId,false,state.mounts.Count(m=>m.cardId==instructionCard)));
+                foreach(var item in state.inventory)
+                {
+                    var id=item.id;
+                    var mount=state.mounts.FirstOrDefault(m=>m.instanceId==id);
+                    if(mount!=null && mount.cardId!=instructionCard)continue;
+                    int target=mount==null?instructionCard:-1;
+                    var candidate=UnityEngine.JsonUtility.FromJson<NOEMA.Dive.PlayerProfile>(UnityEngine.JsonUtility.ToJson(profile));
+                    if(NOEMA.Dive.PresetCompiler.TryMount(candidate,preset.id,id,target)!="")continue;
+                    var nextPreset=candidate.presets.Find(p=>p.id==preset.id);
+                    var next=NOEMA.Dive.PresetCompiler.State(candidate,nextPreset,baseline);
+                    var nextCard=ProceduralLoadout.CompileDeck(baseline,next,out _,true)?.Find(c=>c.Id==instructionCard);
+                    if(nextCard==null)continue;
+                    var b=new Button(()=>{
+                        preview.Clear();
+                        preview.Add(InstructionCardView.Create(nextCard,binding.aiId,false,next.mounts.Count(m=>m.cardId==instructionCard)));
+                        Add(preview,"取消",Refresh);
+                        Add(preview,"确认并保存",()=>{
+                            if(!Editable())return;
+                            if(ProceduralLoadout.Validate(active.Builds[instructionOwner],next,true)!="")return;
+                            if(!profileManager.SavePresetMounts(preset.id,nextPreset.mounts.ToArray(),false))
+                            {SetLabel(root,content,"command-status",profileManager.Error);return;}
+                            var json=UnityEngine.JsonUtility.ToJson(next);
+                            var encoded=System.Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json)).Replace('+','-').Replace('/','_');
+                            bool ok=session.ExecutePageCommand(session.GameplayPage,"procedural/"+instructionOwner+"/sync/"+encoded);
+                            SetLabel(root,content,"command-status",ok?"永久构筑已保存":"永久构筑已保存，深渊同步失败");
+                            Refresh();
+                        });
+                    }){text=(target<0?"卸载 · ":"搭载 · ")+ProceduralSummary(item)};
+                    StyleProcedural(b,item);b.SetEnabled(Editable());mods.Add(b);
+                }
+            }
+            Refresh();
+        }
         void BindInstructionDetail(VisualElement root,VisualElement content)
         {
             var active=session.ActiveExpedition;
@@ -13,6 +63,11 @@ namespace NOEMA.Presentation
             var mods=root.Q<VisualElement>("compatible-mods");
             if(expedition==null || !expedition.Modern || preview==null || mods==null)return;
             if(instructionOwner<0 || instructionOwner>=expedition.Builds.Length)return;
+            if(active!=null && active.Record.version==3)
+            {
+                BindPermanentDiveCard(root,content,preview,mods);
+                return;
+            }
             var build=expedition.Builds[instructionOwner];
             if(instructionCard<0 || instructionCard>=build.Native.Length)return;
             string selected=null,family="全部";

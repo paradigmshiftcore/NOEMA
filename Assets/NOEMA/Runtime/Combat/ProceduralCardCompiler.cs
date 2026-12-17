@@ -5,7 +5,7 @@ namespace NOEMA.Combat
     // Explicit opt-in only. Never attaches effects to copied cards.
     internal static class ProceduralCardCompiler
     {
-        internal static Card Compile(Card native,string owner,IEnumerable<ProceduralModInstance> mods,out string error,int powerLimit=36)
+        internal static Card Compile(Card native,string owner,IEnumerable<ProceduralModInstance> mods,out string error,int powerLimit=36,bool allowAdapters=false)
         {
             error="不兼容的原生指令";
             if(native==null || native.Id<0 || native.Id>=8 || mods==null || string.IsNullOrEmpty(owner))return null;
@@ -16,8 +16,15 @@ namespace NOEMA.Combat
                 error="实例、归属或搭载数量无效";
                 if(ProceduralModValidator.Validate(m)!="" || m.ownerId!=owner || !seen.Add(m.id) || ++count>2)return null;
                 if(m.watts>powerLimit-watts){error="功耗超限";return null;}watts+=m.watts;
-                foreach(var effect in ProceduralEffectPlan.Compile(m))
+                foreach(var original in ProceduralEffectPlan.Compile(m))
                 {
+                    var effect=original;
+                    if(allowAdapters)
+                    {
+                        if(!ModCompatibility.Resolve(original.Id,native.Code,out var resolved))
+                        {error="目标指令不兼容："+original.Id;return null;}
+                        if(resolved!=original.Id)effect=new ProceduralEffect(resolved,original.Value,original.Mechanism);
+                    }
                     error="尚未支持或不兼容的能力："+effect.Id;
                     var definition=ProceduralMechanisms.Find(effect.Id);
                     bool primary=effect.Id.StartsWith("field.",StringComparison.Ordinal) || (definition!=null && definition.Operation!=MechanismOperation.RelayAttack && definition.Operation!=MechanismOperation.RelayCool && definition.Operation!=MechanismOperation.SwapGuard && definition.Operation!=MechanismOperation.SpawnBlade);

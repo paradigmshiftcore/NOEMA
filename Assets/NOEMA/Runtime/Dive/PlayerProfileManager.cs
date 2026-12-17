@@ -142,6 +142,27 @@ namespace NOEMA.Dive
             foreach(var m in ai.inventory)if(!ids.Contains(m.id))projected+=m.gb;
             Error="";return true;
         }
+        // Reward receipt survives later discard; retry after journal write failure is safe.
+        internal bool CollectDiveReward(string aiId,NOEMA.Combat.ProceduralModInstance reward,string[] discardIds)
+        {
+            if(reward==null || discardIds==null || NOEMA.Combat.ProceduralModValidator.Validate(reward)!="" || !string.IsNullOrEmpty(reward.ownerId))
+            {Error="无效奖励";return false;}
+            string receipt=aiId+"|"+reward.id;
+            return Edit(p=>{
+                if(p.collectedRewards==null)p.collectedRewards=new System.Collections.Generic.List<string>();
+                if(p.collectedRewards.Contains(receipt))return null;
+                var ai=p.ais.Find(a=>a.id==aiId);
+                var ids=new System.Collections.Generic.HashSet<string>(discardIds);
+                if(ai==null || ids.Count!=discardIds.Length || System.Linq.Enumerable.Any(ids,id=>!ai.inventory.Exists(m=>m.id==id)) ||
+                   p.ais.Exists(a=>a.inventory.Exists(m=>m.id==reward.id)) ||
+                   p.collectedRewards.Exists(x=>x.EndsWith("|"+reward.id,System.StringComparison.Ordinal)))return "奖励或库存无效";
+                ai.inventory.RemoveAll(m=>ids.Contains(m.id));
+                foreach(var preset in p.presets)if(preset.aiId==aiId)preset.mounts.RemoveAll(m=>ids.Contains(m.instanceId));
+                var copy=reward.Copy();copy.ownerId=aiId;ai.inventory.Add(copy);
+                p.collectedRewards.Add(receipt);
+                return p.Validate(out var reason)?null:reason;
+            },false);
+        }
         // Atomic inventory exchange: no reward is equipped automatically.
         internal bool ExchangeInventory(string aiId,NOEMA.Combat.ProceduralModInstance reward,string[] discardIds,bool expeditionLocked)
         {

@@ -1,3 +1,6 @@
+## Color system correction (UNVERIFIED)
+- User clarified that colors identify protocol families and rarity, not UI pages. Removed runtime page theme assignment and page-specific USS rules; retained family markers and shared UI theme. GDD updated. Rarity tiers/colors remain pending confirmation; no gameplay changes, tests or compilation.
+
 ## V0.17 UX and protocol families (UNVERIFIED)
 
 - User-approved design recorded in GDD chapter 17. HOME reduced to five primary destinations; AI detail links to read-only instruction archive. Added InstructionEditor and ProtocolCatalog (24 layouts). Workshop/reconstruction share card-first editor, compatible owned MOD selection, effect/power preview, mount/unmount, opening priority and reconstruction-only improvement. Global Regen remains separate. Existing commands enforce permissions; HOME remains read-only pending persistence boundary decision. Hardware/training remain legacy; editor currently combines overview and detail in one scene, not final separate screens.

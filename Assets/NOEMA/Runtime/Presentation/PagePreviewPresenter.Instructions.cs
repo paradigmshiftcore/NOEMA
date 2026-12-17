@@ -43,13 +43,12 @@ namespace NOEMA.Presentation
                 SetLabel(root,content,"budget",$"{build.Storage+state.inventory.Sum(m=>m.gb)}/{build.Capacity} GB · {build.Power+state.inventory.Where(m=>state.mounts.Any(x=>x.instanceId==m.id)).Sum(m=>m.watts)}/{build.Supply} W"+(edit?"":" · 只读档案"));
                 for(int i=0;i<build.Native.Length;i++)
                 {
-                    int id=i;var card=build.Compile(id);
-                    var b=new Button(()=>{instructionCard=id;selected=null;Refresh();}){text=card.Name+" · "+card.Cost+" Wh"+(build.Removed(id)?" · 已剔除":"")};
+                    int id=i;var card=deck?.Find(c=>c.Id==id)??build.Compile(id);
+                    var b=new Button(()=>{instructionCard=id;selected=null;Refresh();}){text=InstructionCardView.DisplayName(card)+" · "+card.Cost+" Wh"+(build.Removed(id)?" · 已剔除":"")};
                     b.EnableInClassList("selected",id==instructionCard);cards.Add(b);
                 }
                 var current=deck?.Find(c=>c.Id==instructionCard)??build.Compile(instructionCard);
-                preview.Add(new Label(current.Name+" · "+current.Cost+" Wh · "+current.Heat+"°C"));
-                preview.Add(new Label(current.Info));preview.Add(new Label(current.Effects));
+                preview.Add(InstructionCardView.Create(current,build.AiId,false,state.mounts.Count(x=>x.cardId==instructionCard)));
                 if(edit)Add(preview,"设为起手优先",()=>Execute("first",instructionCard));
                 foreach(var item in build.Owned.Where(c=>c.Type!=Mod.Regen && (c.Equipped?c.Target==instructionCard:build.Check(c,instructionCard)=="")))
                 {

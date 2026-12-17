@@ -1,8 +1,8 @@
 using System;
 namespace NOEMA.Combat
 {
-    internal enum MechanismTrigger { NativeExecution, AfterConsumption }
-    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield }
+    internal enum MechanismTrigger { NativeExecution, AfterConsumption, TurnDiscard }
+    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades }
     internal sealed class MechanismDefinition
     {
         internal readonly string Id;
@@ -15,6 +15,7 @@ namespace NOEMA.Combat
     internal static class ProceduralMechanisms
     {
         static readonly MechanismDefinition[] Definitions={
+            new MechanismDefinition("blade.discard",0,MechanismTrigger.TurnDiscard,MechanismOperation.DiscardBlades),
             new MechanismDefinition("blade.retain",1,MechanismTrigger.NativeExecution,MechanismOperation.RetainBlades),
             new MechanismDefinition("impact.retain",7,MechanismTrigger.NativeExecution,MechanismOperation.RetainImpact),
             new MechanismDefinition("repeat.partial",1,MechanismTrigger.NativeExecution,MechanismOperation.FollowUp),
@@ -29,6 +30,7 @@ namespace NOEMA.Combat
             if(d==null || c.Code!=d.Code)return false;
             switch(d.Operation)
             {
+                case MechanismOperation.DiscardBlades:if(c.DiscardBlades)return false;c.DiscardBlades=true;c.DiscardSource=source;break;
                 case MechanismOperation.RetainBlades:if(c.RetainBlades || c.BladeShield)return false;c.RetainBlades=true;break;
                 case MechanismOperation.RetainImpact:if(c.RetainImpact)return false;c.RetainImpact=true;break;
                 case MechanismOperation.FollowUp:if(c.Repeat!=0 || c.BladeShield)return false;c.Repeat=50;c.ModSources[Mod.Echo]=source;break;

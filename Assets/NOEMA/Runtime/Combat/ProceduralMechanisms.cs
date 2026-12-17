@@ -2,7 +2,7 @@ using System;
 namespace NOEMA.Combat
 {
     internal enum MechanismTrigger { NativeExecution, AfterConsumption, TurnDiscard, VoluntarySwap, AfterCast }
-    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade, RelayAttack, RelayCool, GenerationRepeat, GenerationThermal, GenerationGuard, GenerationEnergy, GenerationFuture, ReleaseThermal, ReleaseInverse, RecursiveGuard, RecursiveFuture, AegisRefund, AegisFuture, RecoveryRetain, RecoveryGuard, RecoveryEnergy, DefenseFuture, ImpactFuture, ImpactGuard, CounterGuard, CounterEnergy, RepairRetain, RepairGuard, RepairFuture, CoolingGuard, ShieldCounter, ShieldBreak, ShieldCarry, TimedRecursion, TimedDiscard, TimedRepair, TimedCooling, TimedImpact, InfiniteGuard, InfiniteFuture, InfiniteRepeat, InfiniteThermal, InfiniteEnergy, InfiniteDiscard }
+    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade, RelayAttack, RelayCool, GenerationRepeat, GenerationThermal, GenerationGuard, GenerationEnergy, GenerationFuture, ReleaseThermal, ReleaseInverse, RecursiveGuard, RecursiveFuture, AegisRefund, AegisFuture, RecoveryRetain, RecoveryGuard, RecoveryEnergy, DefenseFuture, ImpactFuture, ImpactGuard, CounterGuard, CounterEnergy, RepairRetain, RepairGuard, RepairFuture, CoolingGuard, ShieldCounter, ShieldBreak, ShieldCarry, TimedRecursion, TimedDiscard, TimedRepair, TimedCooling, TimedImpact, InfiniteGuard, InfiniteFuture, InfiniteRepeat, InfiniteThermal, InfiniteEnergy, InfiniteDiscard, StrikeGuard, StrikeFuture, RecoveryThermal, PermanentRecursion }
     internal sealed class MechanismDefinition
     {
         internal readonly string Id;
@@ -15,6 +15,11 @@ namespace NOEMA.Combat
     internal static class ProceduralMechanisms
     {
         static readonly MechanismDefinition[] Definitions={
+            new MechanismDefinition("strike.guard",11,MechanismTrigger.NativeExecution,MechanismOperation.StrikeGuard),
+            new MechanismDefinition("strike.future",11,MechanismTrigger.NativeExecution,MechanismOperation.StrikeFuture),
+            new MechanismDefinition("strike.relay",11,MechanismTrigger.AfterCast,MechanismOperation.RelayAttack),
+            new MechanismDefinition("recovery.thermal",5,MechanismTrigger.NativeExecution,MechanismOperation.RecoveryThermal),
+            new MechanismDefinition("recursive.permanent",2,MechanismTrigger.NativeExecution,MechanismOperation.PermanentRecursion),
             new MechanismDefinition("infinite.repeat",4,MechanismTrigger.NativeExecution,MechanismOperation.InfiniteRepeat),
             new MechanismDefinition("infinite.thermal",4,MechanismTrigger.NativeExecution,MechanismOperation.InfiniteThermal),
             new MechanismDefinition("infinite.energy",4,MechanismTrigger.NativeExecution,MechanismOperation.InfiniteEnergy),
@@ -83,6 +88,13 @@ namespace NOEMA.Combat
             if(d==null || c.Code!=d.Code)return false;
             switch(d.Operation)
             {
+                case MechanismOperation.StrikeGuard:
+                case MechanismOperation.StrikeFuture:
+                case MechanismOperation.RecoveryThermal:
+                case MechanismOperation.PermanentRecursion:
+                    if(c.AdvancedMode!=0 || c.UtilityMode!=0 || c.SupportMode!=0 || c.TimedMode!=TimedProgramKind.None || c.HeatStrike)return false;
+                    c.AdvancedMode=d.Operation==MechanismOperation.StrikeGuard?1:d.Operation==MechanismOperation.StrikeFuture?2:d.Operation==MechanismOperation.RecoveryThermal?3:4;
+                    c.AdvancedSource=source;break;
                 case MechanismOperation.InfiniteRepeat:
                 case MechanismOperation.InfiniteThermal:
                 case MechanismOperation.InfiniteEnergy:
@@ -100,7 +112,7 @@ namespace NOEMA.Combat
                 case MechanismOperation.TimedRepair:
                 case MechanismOperation.TimedCooling:
                 case MechanismOperation.TimedImpact:
-                    if(c.TimedMode!=TimedProgramKind.None || c.SupportMode!=0 || c.UtilityMode!=0)return false;
+                    if(c.AdvancedMode!=0 || c.TimedMode!=TimedProgramKind.None || c.SupportMode!=0 || c.UtilityMode!=0)return false;
                     c.TimedMode=d.Operation==MechanismOperation.TimedRecursion?TimedProgramKind.Recursion:d.Operation==MechanismOperation.TimedDiscard?TimedProgramKind.DiscardBlades:d.Operation==MechanismOperation.TimedRepair?TimedProgramKind.Repair:d.Operation==MechanismOperation.TimedCooling?TimedProgramKind.Cooling:TimedProgramKind.Impact;
                     c.TimedSource=source;break;
                 case MechanismOperation.ShieldCounter:
@@ -115,7 +127,7 @@ namespace NOEMA.Combat
                 case MechanismOperation.RepairGuard:
                 case MechanismOperation.RepairFuture:
                 case MechanismOperation.CoolingGuard:
-                    if(c.UtilityMode!=0 || c.TimedMode!=TimedProgramKind.None || c.ShieldMode!=ShieldResponseKind.None)return false;
+                    if(c.AdvancedMode!=0 || c.UtilityMode!=0 || c.TimedMode!=TimedProgramKind.None || c.ShieldMode!=ShieldResponseKind.None)return false;
                     c.UtilityMode=d.Operation==MechanismOperation.CounterGuard?7:d.Operation==MechanismOperation.CounterEnergy?8:d.Operation==MechanismOperation.RepairRetain?9:d.Operation==MechanismOperation.RepairGuard?10:d.Operation==MechanismOperation.RepairFuture?11:12;
                     c.UtilitySource=source;break;
                 case MechanismOperation.RecoveryRetain:
@@ -124,14 +136,14 @@ namespace NOEMA.Combat
                 case MechanismOperation.DefenseFuture:
                 case MechanismOperation.ImpactFuture:
                 case MechanismOperation.ImpactGuard:
-                    if(c.UtilityMode!=0 || c.TimedMode!=TimedProgramKind.None || c.ShieldMode!=ShieldResponseKind.None)return false;
+                    if(c.AdvancedMode!=0 || c.UtilityMode!=0 || c.TimedMode!=TimedProgramKind.None || c.ShieldMode!=ShieldResponseKind.None)return false;
                     c.UtilityMode=d.Operation==MechanismOperation.RecoveryRetain?1:d.Operation==MechanismOperation.RecoveryGuard?2:d.Operation==MechanismOperation.RecoveryEnergy?3:d.Operation==MechanismOperation.DefenseFuture?4:d.Operation==MechanismOperation.ImpactFuture?5:6;
                     c.UtilitySource=source;break;
                 case MechanismOperation.RecursiveGuard:
                 case MechanismOperation.RecursiveFuture:
                 case MechanismOperation.AegisRefund:
                 case MechanismOperation.AegisFuture:
-                    if(c.SupportMode!=0 || c.TimedMode!=TimedProgramKind.None || c.ShieldMode!=ShieldResponseKind.None)return false;
+                    if(c.AdvancedMode!=0 || c.SupportMode!=0 || c.TimedMode!=TimedProgramKind.None || c.ShieldMode!=ShieldResponseKind.None)return false;
                     c.SupportMode=d.Operation==MechanismOperation.RecursiveGuard?1:d.Operation==MechanismOperation.RecursiveFuture?2:d.Operation==MechanismOperation.AegisRefund?3:4;
                     c.SupportSource=source;break;
                 case MechanismOperation.ReleaseThermal:
@@ -153,7 +165,7 @@ namespace NOEMA.Combat
                 case MechanismOperation.SwapGuard:if(c.SwapGuard)return false;c.SwapGuard=true;c.SwapSource=source;break;
                 case MechanismOperation.SpawnBlade:if(c.SpawnBlade)return false;c.SpawnBlade=true;c.SpawnSource=source;break;
                 case MechanismOperation.DelayBlades:if(c.ReleaseMode!=0 || c.DelayBlades || c.BladeShield || c.RetainBlades || c.Repeat!=0 || c.BladeRecovery || c.ProceduralDamage>0)return false;c.DelayBlades=true;c.DelaySource=source;break;
-                case MechanismOperation.HeatStrike:if(c.HeatStrike)return false;c.HeatStrike=true;break;
+                case MechanismOperation.HeatStrike:if(c.HeatStrike || c.AdvancedMode!=0)return false;c.HeatStrike=true;break;
                 case MechanismOperation.DiscardBlades:if(c.DiscardBlades)return false;c.DiscardBlades=true;c.DiscardSource=source;break;
                 case MechanismOperation.RetainBlades:if(c.ReleaseMode!=0 || c.RetainBlades || c.BladeShield || c.DelayBlades)return false;c.RetainBlades=true;break;
                 case MechanismOperation.RetainImpact:if(c.RetainImpact)return false;c.RetainImpact=true;break;

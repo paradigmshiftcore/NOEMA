@@ -1,4 +1,6 @@
 using System;
+using NOEMA.Dive;
+using NOEMA.Combat;
 using UnityEngine.UIElements;
 
 namespace NOEMA.Presentation
@@ -32,9 +34,7 @@ namespace NOEMA.Presentation
                     Add(content,"核心玩法布局预览",()=>router.Open("Guide"));
                     break;
                 case "DiveSetup":
-                    SetLabel(root,content,"session-status",saved==null?"尚无存档，进入深潜准备创建档案":"已有存档，可在深潜准备继续或开始新路线");
-                    Wire(root,content,"continue-legacy","进入现有深潜准备",()=>{session.OpenLegacySetup();legacy();});
-                    Wire(root,content,"open-Region","区域图鉴",()=>router.Open("Region"));
+                    BindSetup(root,content);
                     break;
                 case "Region":
                     foreach(var region in new[]{"NULL / 空白","ECHO / 残响","DISORDER / 失序","SUBCONSCIOUS / 潜识","REFLECTION / 镜相","BEYOND / 彼端"})
@@ -129,6 +129,46 @@ namespace NOEMA.Presentation
                     break;
                 default: content.Add(new Label("布局预览：正式功能尚未迁移")); break;
             }
+        }
+        void BindSetup(VisualElement root,VisualElement content)
+        {
+            int pilot=session.SetupLead;
+            bool branch=session.SetupBranches;
+            uint seed=session.SetupSeed;
+            var confirm=root.Q<VisualElement>("overwrite-confirm");
+            void Refresh()
+            {
+                SetLabel(root,content,"seed-value",seed.ToString());
+                SetLabel(root,content,"session-status",session.HasUnfinishedDive?"已有未完成深潜":"准备就绪");
+                root.Q<Button>("pilot-rei")?.EnableInClassList("selected",pilot==0);
+                root.Q<Button>("pilot-aegis")?.EnableInClassList("selected",pilot==1);
+                root.Q<Button>("fixed-route")?.EnableInClassList("selected",!branch);
+                root.Q<Button>("branch-route")?.EnableInClassList("selected",branch);
+            }
+            void Start(bool confirmed)
+            {
+                if(router.Busy) return;
+                session.ConfigureDive(pilot,branch,seed);
+                if(session.StartFromPage(confirmed)) legacy();
+            }
+            Wire(root,content,"pilot-rei","白夜",()=>{pilot=0;Refresh();});
+            Wire(root,content,"pilot-aegis","艾吉斯",()=>{pilot=1;Refresh();});
+            Wire(root,content,"fixed-route","固定路线",()=>{branch=false;Refresh();});
+            Wire(root,content,"branch-route","种子分支",()=>{branch=true;Refresh();});
+            Wire(root,content,"next-seed","更换种子",()=>{seed=unchecked(seed+1);Refresh();});
+            Wire(root,content,"resume-dive","继续深潜",()=>{if(!router.Busy && session.ResumeFromPage()) legacy();});
+            root.Q<Button>("resume-dive")?.SetEnabled(session.SavedExpedition!=null);
+            Wire(root,content,"new-dive","新深潜",()=>{
+                if(!session.HasUnfinishedDive) Start(false);
+                else if(confirm!=null) confirm.style.display=DisplayStyle.Flex;
+            });
+            if(confirm!=null)
+            {
+                Wire(root,confirm,"confirm-new","确认新深潜",()=>Start(true));
+                Wire(root,confirm,"cancel-new","取消",()=>confirm.style.display=DisplayStyle.None);
+            }
+            Wire(root,content,"open-Region","区域图鉴",()=>router.Open("Region"));
+            Refresh();
         }
         static void Detail(VisualElement root,VisualElement parent,string title,string body)
         {

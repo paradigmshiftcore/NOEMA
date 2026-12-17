@@ -62,6 +62,7 @@ namespace NOEMA.Presentation
             var recipients=root.Q<VisualElement>("reward-recipients");
             if(options==null || recipients==null) return;
             Chip selected=null; int owner=-1; bool random=active.Modern;
+            var discard=new System.Collections.Generic.HashSet<string>();
             void Execute(string command)
             {
                 if(router.Busy || session.ActiveExpedition!=active) return;
@@ -71,11 +72,11 @@ namespace NOEMA.Presentation
             void Refresh()
             {
                 options.Clear(); recipients.Clear();
-                if(active.Modern) Add(options,random?"切换至旧版奖励":"切换至随机 MOD 奖励",()=>{random=!random;owner=-1;selected=null;Refresh();});
+                if(active.Modern && active.Record.version!=3) Add(options,random?"切换至旧版奖励":"切换至随机 MOD 奖励",()=>{random=!random;owner=-1;selected=null;Refresh();});
                 foreach(var offer in active.Offers)
                 {
                     var item=offer;
-                    var button=new Button(()=>{selected=item;owner=-1;Refresh();}){text=item.Name+"\nLv."+item.Level+" · "+item.GB+" GB · "+item.Watts+" W"};
+                    var button=new Button(()=>{selected=item;owner=-1;discard.Clear();Refresh();}){text=item.Name+"\nLv."+item.Level+" · "+item.GB+" GB · "+item.Watts+" W"};
                     if(random) {var m=active.ProceduralOffer(active.Offers.IndexOf(item));if(m==null){button.text="暂无兼容奖励";button.SetEnabled(false);}else{button.text=ProceduralSummary(m);StyleProcedural(button,m);}}
                     button.EnableInClassList("selected",selected==item); options.Add(button);
                 }
@@ -87,6 +88,51 @@ namespace NOEMA.Presentation
                     var m=active.ProceduralOffer(index);
                     if(m==null){SetLabel(root,content,"reward-detail","暂无兼容奖励，请选择其他模块或旧版奖励");return;}
                     SetLabel(root,content,"reward-detail",ProceduralSummary(m));
+                    if(active.Record.version==3)
+                    {
+                        foreach(var slot in active.Record.deployment.slots)
+                        {
+                            var target=slot.legacySlot;
+                            Add(recipients,slot.aiId,()=>{owner=target;discard.Clear();Refresh();});
+                        }
+                        if(owner<0)return;
+                        var binding=active.Record.deployment.slots.First(s=>s.legacySlot==owner);
+                        var ai=profileManager.Snapshot()?.ais.Find(a=>a.id==binding.aiId);
+                        if(ai==null)return;
+                        var ids=discard.ToArray();
+                        long projected=ai.Storage+m.gb-ai.inventory.Where(x=>discard.Contains(x.id)).Sum(x=>(long)x.gb);
+                        recipients.Add(new Label("永久库存 "+projected+"/"+ai.Capacity+" GB"));
+                        var tiles=new VisualElement();tiles.AddToClassList("tiles");recipients.Add(tiles);
+                        foreach(var item in ai.inventory)
+                        {
+                            var id=item.id;
+                            var b=new Button(()=>{if(!discard.Add(id))discard.Remove(id);Refresh();}){text=ProceduralSummary(item)};
+                            b.AddToClassList("inventory-tile");StyleProcedural(b,item);b.EnableInClassList("selected",discard.Contains(id));tiles.Add(b);
+                        }
+                        bool previewOk=profileManager.PreviewDiscard(binding.aiId,ids,out var impacts);
+                        if(previewOk)foreach(var impact in impacts)
+                        {
+                            recipients.Add(new Label(impact.PresetName));
+                            var row=new VisualElement();row.AddToClassList("inventory-compare");recipients.Add(row);
+                            foreach(bool after in new[]{false,true})
+                            {
+                                var side=new VisualElement();side.AddToClassList("inventory-compare-side");row.Add(side);
+                                side.Add(new Label(after?"删除后":"删除前"));
+                                side.Add(InstructionCardView.Create(after?impact.After:impact.Before,binding.aiId,false,after?impact.AfterSlots:impact.BeforeSlots));
+                            }
+                        }
+                        var next=active.PreviewRewardExchange(owner,index,ids,out var reason);
+                        var collect=new Button(()=>{
+                            if(router.Busy || session.ActiveExpedition!=active)return;
+                            if(!profileManager.CollectDiveReward(binding.aiId,m,ids))
+                            {SetLabel(root,content,"command-status",profileManager.Error);return;}
+                            var encoded=string.Join(",",ids.Select(id=>System.Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(id)).Replace('+','-').Replace('/','_')));
+                            Execute("procedural/"+owner+"/exchange/"+index+"/"+encoded);
+                        }){text=ids.Length==0?"确认收纳":"确认永久抛弃并收纳"};
+                        collect.SetEnabled(previewOk && projected<=ai.Capacity && next!=null);recipients.Add(collect);
+                        if(next==null)recipients.Add(new Label(reason));
+                        return;
+                    }
                     for(int i=0;i<active.Builds.Length;i++)
                     {
                         int target=i;var build=active.Builds[i];

@@ -18,31 +18,42 @@ namespace NOEMA.Combat
     }
     internal static class ProceduralModGenerator
     {
-        internal static ProceduralModInstance Generate(string id,uint seed,bool numericOnly=false)
+        internal static ProceduralModInstance Generate(string id,uint seed,bool numericOnly=false,Card native=null)
         {
             if(string.IsNullOrWhiteSpace(id))throw new ArgumentException(nameof(id));
             var rng=new ProceduralRandom(seed);
             var rarity=ProceduralModRules.RollRarity(rng.Next(10000));
             var defs=ProceduralAbilityCatalog.All();
-            var eligible=Array.FindAll(defs,d=>d.UnitCost<=ProceduralModRules.InitialBudget(rarity) && (!numericOnly || !d.Mechanism));
+            var eligible=Array.FindAll(defs,d=>d.UnitCost<=ProceduralModRules.InitialBudget(rarity) && (!numericOnly || !d.Mechanism) && (native==null || CompatibleCore(native,d)));
+            if(eligible.Length==0)return null;
             var core=eligible[rng.Next(eligible.Length)];
             var m=new ProceduralModInstance{id=id,seed=seed,rarity=rarity,coreId=core.Id,familyId=core.Family,maturity=rng.Next(31),budget=ProceduralModRules.InitialBudget(rarity)};
             ProceduralModValidator.Price(m);
             for(int i=0;i<ProceduralModRules.NativeSlots(rarity);i++)
             {
-                var candidate=Choose(m,-1,false,rng);
+                var candidate=Choose(m,-1,false,rng,false,native);
                 if(candidate==null)break;
                 m=candidate;
             }
             for(int i=0;!numericOnly && i<ProceduralModRules.ExtensionSlots(rarity);i++)
             {
-                var candidate=Choose(m,-1,false,rng,true);
+                var candidate=Choose(m,-1,false,rng,true,native);
                 if(candidate==null)break;
                 m=candidate;
             }
             return m;
         }
-        internal static ProceduralModInstance Choose(ProceduralModInstance original,int index,bool added,ProceduralRandom rng,bool extension=false)
+        static bool CompatibleCore(Card native,ProceduralAbility d)
+        {
+            var m=new ProceduralModInstance{id="compatibility",ownerId="preview",coreId=d.Id,familyId=d.Family,rarity=ModRarity.Standard,budget=ProceduralModRules.FinalBudget(ModRarity.Standard)};
+            ProceduralModValidator.Price(m);return Compatible(native,m);
+        }
+        static bool Compatible(Card native,ProceduralModInstance m)
+        {
+            var copy=m.Copy();copy.ownerId="preview";
+            return ProceduralCardCompiler.Compile(native,"preview",new[]{copy},out _,int.MaxValue)!=null;
+        }
+        internal static ProceduralModInstance Choose(ProceduralModInstance original,int index,bool added,ProceduralRandom rng,bool extension=false,Card native=null)
         {
             if(ProceduralModValidator.Validate(original)!="" || index< -1 || index>=original.affixes.Length)return null;
             var weights=ProceduralModRules.QualityWeights(original.maturity);
@@ -61,7 +72,7 @@ namespace NOEMA.Combat
                     list[index]=a;
                 }
                 m.affixes=list.ToArray();ProceduralModValidator.Price(m);
-                if(ProceduralModValidator.Validate(m)!="")continue;
+                if(ProceduralModValidator.Validate(m)!="" || (native!=null && !Compatible(native,m)))continue;
                 candidates.Add(m);int weight=d.Mechanism?10000:weights[tier-1];
                 chances.Add(weight);sum+=weight;
             }

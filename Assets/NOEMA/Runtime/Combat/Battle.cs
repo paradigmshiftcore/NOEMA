@@ -32,6 +32,7 @@ namespace NOEMA.Combat
         internal readonly int Id, Code, Cost;
         internal int Heat, Extra, Repeat, Refund;
         internal int ProceduralDamage, ProceduralShield, ProceduralResource;
+        internal bool RetainBlades, ShieldImpact;
         internal string Effects="";
         internal readonly Dictionary<Mod,string> ModSources=new Dictionary<Mod,string>();
         internal string ModSource(Mod type)=>ModSources.TryGetValue(type,out var source)?source:"mod:"+type.ToString().ToLowerInvariant();
@@ -483,7 +484,7 @@ namespace NOEMA.Combat
                         for(int i=original;i<Hits && !TraceTruncated;i++) Record(release,actor,target,"blade-hit",c.ModSource(Mod.Echo),35);
                     }
                     damage=Hits*35;
-                    p.Resource=p.Recursive?p.Resource/2:0;
+                    p.Resource=(p.Recursive || c.RetainBlades)?p.Resource/2:0;
                     p.Recursive=false;
                     break;
                 case 2: p.Recursive=true; break;
@@ -493,7 +494,10 @@ namespace NOEMA.Combat
                     p.Resource-=2;
                     
                     break;
-                case 6: recipient.Shield+=150+c.Extra; break;
+                case 6:
+                    recipient.Shield+=150+c.Extra;
+                    if(c.ShieldImpact)p.Resource=Math.Min(p.ResourceMax,p.Resource+50);
+                    break;
                 case 7:
                     damage=p.Resource;
                     dispatcher.Dispatch(c.ModSource(Mod.Echo),()=>c.Repeat>0,()=>p.Resource>0,

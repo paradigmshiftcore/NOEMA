@@ -1,3 +1,6 @@
+## V0.18 NEXUS and GENESIS cores (UNVERIFIED)
+- Added swap.guard and blade.spawn catalog, registry and battle execution; all eight families now have at least one mechanism handler. Temporary native cards expire without entering persistent piles; voluntary swap and generation share per-owner turn ledger. Fixed delayed follow-up/refund attachment-order conflicts. Provisional values; production rewards unchanged, no tests/compile. UI, save migration and general dispatcher pending.
+
 ## V0.18 delayed and thermal mechanisms (UNVERIFIED)
 - Added CHRONOS blade.delay and OVERDRIVE heat.strike definitions, compiler conflict checks, bounded battle-local delayed queue, next-turn resolution and heat consumption execution. Updated replacement description and battle feedback. Provisional values; production drops unchanged, no tests/compile. General event dispatcher, NEXUS/GENESIS mechanisms, UI queue preview and save migration pending.
 

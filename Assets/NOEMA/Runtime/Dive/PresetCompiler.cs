@@ -19,7 +19,7 @@ namespace NOEMA.Dive
             if(ai==null || baseline==null)return null;
             // Detached projection for legacy compiler ownership checks only.
             var inventory=ai.inventory.Select(m=>{var copy=m.Copy();copy.ownerId=baseline.AiId;return copy;}).ToArray();
-            return new ProceduralLoadoutSnapshot{inventory=inventory,mounts=preset.mounts.Select(m=>new ProceduralMount{instanceId=m.instanceId,cardId=m.cardId}).ToArray()};
+            return new ProceduralLoadoutSnapshot{aiCapacity=ai.Capacity,inventory=inventory,mounts=preset.mounts.Select(m=>new ProceduralMount{instanceId=m.instanceId,cardId=m.cardId}).ToArray()};
         }
         internal static string Validate(PlayerProfile profile,BuildPreset preset)
         {

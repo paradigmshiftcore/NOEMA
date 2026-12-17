@@ -126,6 +126,22 @@ namespace NOEMA.Dive
             }
             Error="";return true;
         }
+        // Pure capacity quote for reward selection and overflow UI.
+        internal bool PreviewCollection(string aiId,NOEMA.Combat.ProceduralModInstance reward,string[] discardIds,out long projected,out int capacity)
+        {
+            projected=0;capacity=0;
+            var p=Snapshot();var ai=p?.ais.Find(a=>a.id==aiId);
+            if(ai==null || discardIds==null || reward==null ||
+               NOEMA.Combat.ProceduralModValidator.Validate(reward)!="" || !string.IsNullOrEmpty(reward.ownerId))
+            {Error="无效奖励或库存";return false;}
+            var ids=new System.Collections.Generic.HashSet<string>(discardIds);
+            if(ids.Count!=discardIds.Length || System.Linq.Enumerable.Any(ids,id=>!ai.inventory.Exists(m=>m.id==id)) ||
+               p.ais.Exists(a=>a.inventory.Exists(m=>m.id==reward.id)))
+            {Error="无效抛弃对象或重复奖励";return false;}
+            capacity=ai.Capacity;projected=reward.gb;
+            foreach(var m in ai.inventory)if(!ids.Contains(m.id))projected+=m.gb;
+            Error="";return true;
+        }
         // Atomic inventory exchange: no reward is equipped automatically.
         internal bool ExchangeInventory(string aiId,NOEMA.Combat.ProceduralModInstance reward,string[] discardIds,bool expeditionLocked)
         {

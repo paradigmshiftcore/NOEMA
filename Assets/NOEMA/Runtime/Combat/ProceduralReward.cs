@@ -24,13 +24,13 @@ namespace NOEMA.Combat
             }
             return null;
         }
-        internal static ProceduralLoadoutSnapshot Archive(Loadout build,ProceduralLoadoutSnapshot state,ProceduralModInstance offer,out string error)
+        internal static ProceduralLoadoutSnapshot Archive(Loadout build,ProceduralLoadoutSnapshot state,ProceduralModInstance offer,out string error,bool allowAdapters=false)
         {
-            error=ProceduralLoadout.Validate(build,state);if(error!="")return null;
+            error=ProceduralLoadout.Validate(build,state,allowAdapters);if(error!="")return null;
             if(ProceduralModValidator.Validate(offer)!="" || !string.IsNullOrEmpty(offer.ownerId)){error="奖励无效";return null;}
             var item=offer.Copy();item.ownerId=build.AiId;
             var next=new ProceduralLoadoutSnapshot{inventory=state.inventory.Select(m=>m.Copy()).Concat(new[]{item}).ToArray(),mounts=Array.ConvertAll(state.mounts,m=>new ProceduralMount{instanceId=m.instanceId,cardId=m.cardId})};
-            error=ProceduralLoadout.Validate(build,next);return error==""?next:null;
+            error=ProceduralLoadout.Validate(build,next,allowAdapters);return error==""?next:null;
         }
     }
 }

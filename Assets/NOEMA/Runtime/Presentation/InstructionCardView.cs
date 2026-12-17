@@ -8,6 +8,12 @@ namespace NOEMA.Presentation
         static readonly string[] English={"BLADE GENERATION","BLADE CONVERGENCE","RECURSIVE BLADE","BLADE AEGIS","INFINITE FIELD","RECOVERY PROTOCOL","DEFENSE PROTOCOL","COUNTER EXECUTION","IMPACT ANALYSIS","ARMOR RECONSTRUCTION","EMERGENCY COOLING","HEAVY STRIKE","INSTANT SNIPE","FUTURE COORDINATE","MEMORY READ","MIRROR EXECUTION","PROGRAM INJECTION","SELF REPLICATION","LOGIC BLOCK","REACTOR START","THERMAL STRIKE","EMERGENCY VENT","ETERNAL BLADE FIELD"};
         static readonly string[] FieldNames={"永恒剑域","递归剑域","超频剑域","守护剑域","节能剑域","时序剑域","异常剑域","共鸣剑域","创生剑域"};
         internal static string DisplayName(Card c)=>c.Code==22?FieldNames[(int)c.ProgramMode]:c.BladeShield?"剑盾归一":c.DelayBlades?"未来归一":c.RetainBlades?"循环归一":c.Name;
+        static readonly string[] FieldEnglish={"ETERNAL BLADE FIELD","RECURSIVE FIELD","THERMAL FIELD","GUARD FIELD","ENERGY FIELD","TEMPORAL FIELD","GLITCH FIELD","RESONANCE FIELD","GENESIS FIELD"};
+        static string EnglishName(Card c)=>c.Code==22?FieldEnglish[(int)c.ProgramMode]:c.BladeShield?"BLADE SHIELD":c.DelayBlades?"FUTURE CONVERGENCE":c.RetainBlades?"RECURSIVE CONVERGENCE":English[c.Code];
+        static Label Small(string value)
+        {
+            var label=new Label(value);label.style.color=new Color32(169,184,197,255);label.style.fontSize=14;label.pickingMode=PickingMode.Ignore;return label;
+        }
         internal static VisualElement Create(Card c,string owner,bool compact,int? slots=null)
         {
             var root=new VisualElement();
@@ -24,13 +30,35 @@ namespace NOEMA.Presentation
                 if(center)label.style.unityTextAlign=TextAnchor.MiddleCenter;
                 root.Add(label);
             }
-            Line(c.Cost+" Wh     "+(c.Heat>0?"+":"")+c.Heat+"°C",compact?16:22);
+            var header=new VisualElement();header.style.flexDirection=FlexDirection.Row;header.style.justifyContent=Justify.SpaceBetween;
+            header.Add(Small(c.Cost+" Wh"));header.Add(Small((c.Heat>0?"+":"")+c.Heat+"°C"));root.Add(header);
+            if(!compact)root.Add(new InstructionGlyph(c.Code,c.Code==22?(int)c.ProgramMode:0));
             if(!compact)Line(owner,16);
             Line(DisplayName(c),compact?20:28,true);
-            if(!compact && c.Code>=0 && c.Code<English.Length)Line(English[c.Code],14,true);
-            Line(c.Properties.Summary()+(c.Temporary?" · 临时":""),14,true);
+            if(!compact && c.Code>=0 && c.Code<English.Length)Line(EnglishName(c),14,true);
+            var tags=new VisualElement();tags.style.flexDirection=FlexDirection.Row;tags.style.flexWrap=Wrap.Wrap;tags.style.justifyContent=Justify.Center;
+            foreach(var raw in (c.Properties.Summary()+(c.Temporary?" · 临时":"")).Split('·'))
+            {
+                if(string.IsNullOrWhiteSpace(raw))continue;
+                var tag=Small(raw.Trim());tag.style.backgroundColor=new Color32(52,68,81,255);
+                tag.style.paddingLeft=8;tag.style.paddingRight=8;tag.style.marginLeft=3;tag.style.marginRight=3;tag.style.marginBottom=4;
+                tag.style.borderTopLeftRadius=8;tag.style.borderTopRightRadius=8;tag.style.borderBottomLeftRadius=8;tag.style.borderBottomRightRadius=8;tags.Add(tag);
+            }
+            root.Add(tags);
             Line(c.Description,compact?15:19,true);
-            if(slots.HasValue && !c.Temporary)Line("MOD 插槽 "+slots.Value+" / 2",14,true);
+            if(slots.HasValue && !c.Temporary)
+            {
+                Line("MOD 插槽 "+slots.Value+" / 2",14,true);
+                var sockets=new VisualElement();sockets.style.flexDirection=FlexDirection.Row;sockets.style.justifyContent=Justify.Center;
+                for(int i=0;i<2;i++)
+                {
+                    var socket=Small(i<slots.Value?"MOD":"+");socket.style.width=42;socket.style.height=36;socket.style.unityTextAlign=TextAnchor.MiddleCenter;
+                    socket.style.marginLeft=4;socket.style.marginRight=4;
+                    socket.style.borderTopWidth=1;socket.style.borderBottomWidth=1;socket.style.borderLeftWidth=1;socket.style.borderRightWidth=1;
+                    socket.style.borderTopColor=border;socket.style.borderBottomColor=border;socket.style.borderLeftColor=border;socket.style.borderRightColor=border;sockets.Add(socket);
+                }
+                root.Add(sockets);
+            }
             root.pickingMode=PickingMode.Ignore;
             foreach(var child in root.Children())child.pickingMode=PickingMode.Ignore;
             return root;

@@ -28,3 +28,6 @@ Typed trigger pipeline for discard, turn start, shield absorption and swap; shar
 
 ## Typed registry and effect replacement
 MechanismDefinition declares native card code, trigger phase and operation. Attach validates mutually exclusive operations; actual execution still uses native handlers, not a general event bus. blade.shield replaces code 1 enemy damage with self shield (30 per consumed blade), clears Recursive, and excludes retention, follow-up, blade refund and damage bonuses in either attachment order. Cost and heat unchanged. Card-compatible generation is opt-in; no change to production reward seeds or pools. Trigger metadata is descriptive until a general dispatcher is integrated.
+
+## Turn-discard trigger
+GLITCH blade.discard (code 0): when an unplayed mounted card is discarded during turn refresh, grant its living owner up to two blades, once per owner per new turn. No field bonus, no recursive event, no trigger from played cards or copies. Battle-local ledger scopes the operation to owner and turn. This is the first explicit event hook, not a generic event bus. Provisional budget 30. Production drops unchanged.

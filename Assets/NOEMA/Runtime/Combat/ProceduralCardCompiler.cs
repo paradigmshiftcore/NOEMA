@@ -24,16 +24,21 @@ namespace NOEMA.Combat
                         case "field.recursive":
                         case "field.thermal":
                         case "field.guard":
+                        case "field.energy":
+                        case "field.timed":
+                        case "field.discard":
+                        case "field.ally":
+                        case "field.spawn":
                             if(card.Code!=22 || fieldRewrite)return null;
                             fieldRewrite=true;
-                            if(effect.Id=="field.recursive")
+                            if(effect.Id=="field.recursive" || effect.Id=="field.timed")
                             {
                                 if(routeRewrite)return null;routeRewrite=true;
-                                var patch=new TraitPatch{Remove=InstructionTrait.Unique,Destination=CardDestination.DrawPool};
+                                var patch=new TraitPatch{Remove=InstructionTrait.Unique,Destination=effect.Id=="field.timed"?CardDestination.DrawTop:CardDestination.DrawPool};
                                 if(!patch.TryApply(card.Properties,out var props))return null;card.Properties=props;
-                                card.ProgramMode=BladeProgramMode.Recursive;
+                                card.ProgramMode=effect.Id=="field.timed"?BladeProgramMode.Timed:BladeProgramMode.Recursive;
                             }
-                            else card.ProgramMode=effect.Id=="field.thermal"?BladeProgramMode.Thermal:BladeProgramMode.Guard;
+                            else card.ProgramMode=effect.Id=="field.thermal"?BladeProgramMode.Thermal:effect.Id=="field.guard"?BladeProgramMode.Guard:effect.Id=="field.energy"?BladeProgramMode.Energy:effect.Id=="field.discard"?BladeProgramMode.Discard:effect.Id=="field.ally"?BladeProgramMode.Ally:BladeProgramMode.Spawn;
                             break;
                         case "route.retain":
                             if(!abilities.Add(effect.Id))return null;

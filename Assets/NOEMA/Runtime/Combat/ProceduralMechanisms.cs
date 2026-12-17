@@ -2,7 +2,7 @@ using System;
 namespace NOEMA.Combat
 {
     internal enum MechanismTrigger { NativeExecution, AfterConsumption, TurnDiscard, VoluntarySwap, AfterCast }
-    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade, RelayAttack, RelayCool }
+    internal enum MechanismOperation { RetainBlades, RetainImpact, FollowUp, ShieldImpact, BladeRefund, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade, RelayAttack, RelayCool, GenerationRepeat, GenerationThermal, GenerationGuard, GenerationEnergy }
     internal sealed class MechanismDefinition
     {
         internal readonly string Id;
@@ -15,6 +15,10 @@ namespace NOEMA.Combat
     internal static class ProceduralMechanisms
     {
         static readonly MechanismDefinition[] Definitions={
+            new MechanismDefinition("generation.repeat",0,MechanismTrigger.NativeExecution,MechanismOperation.GenerationRepeat),
+            new MechanismDefinition("generation.thermal",0,MechanismTrigger.NativeExecution,MechanismOperation.GenerationThermal),
+            new MechanismDefinition("generation.guard",0,MechanismTrigger.NativeExecution,MechanismOperation.GenerationGuard),
+            new MechanismDefinition("generation.energy",0,MechanismTrigger.NativeExecution,MechanismOperation.GenerationEnergy),
             new MechanismDefinition("relay.attack",6,MechanismTrigger.AfterCast,MechanismOperation.RelayAttack),
             new MechanismDefinition("relay.cool",0,MechanismTrigger.AfterCast,MechanismOperation.RelayCool),
             new MechanismDefinition("swap.guard",6,MechanismTrigger.AfterCast,MechanismOperation.SwapGuard),
@@ -36,6 +40,14 @@ namespace NOEMA.Combat
             if(d==null || c.Code!=d.Code)return false;
             switch(d.Operation)
             {
+                case MechanismOperation.GenerationRepeat:
+                case MechanismOperation.GenerationThermal:
+                case MechanismOperation.GenerationGuard:
+                case MechanismOperation.GenerationEnergy:
+                    if(c.GenerationMode!=0)return false;
+                    c.GenerationMode=d.Operation==MechanismOperation.GenerationRepeat?1:d.Operation==MechanismOperation.GenerationThermal?2:d.Operation==MechanismOperation.GenerationGuard?3:4;
+                    if(c.GenerationMode==2)c.Heat+=12;
+                    c.GenerationSource=source;break;
                 case MechanismOperation.RelayAttack:if(c.RelayAttackSource!=null)return false;c.RelayAttackSource=source;break;
                 case MechanismOperation.RelayCool:if(c.RelayCoolSource!=null)return false;c.RelayCoolSource=source;break;
                 case MechanismOperation.SwapGuard:if(c.SwapGuard)return false;c.SwapGuard=true;c.SwapSource=source;break;

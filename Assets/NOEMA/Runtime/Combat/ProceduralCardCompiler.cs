@@ -10,7 +10,7 @@ namespace NOEMA.Combat
             error="不兼容的原生指令";
             if(native==null || native.Id<0 || native.Id>=8 || mods==null || string.IsNullOrEmpty(owner))return null;
             var card=new Card(native.Id,native.Code,false,false,false,false);
-            var seen=new HashSet<string>();int count=0,watts=0;
+            var seen=new HashSet<string>();var abilities=new HashSet<string>();bool fieldRewrite=false,routeRewrite=false;int count=0,watts=0;
             foreach(var m in mods)
             {
                 error="实例、归属或搭载数量无效";
@@ -21,6 +21,29 @@ namespace NOEMA.Combat
                     error="尚未支持或不兼容的能力："+effect.Id;
                     switch(effect.Id)
                     {
+                        case "field.recursive":
+                        case "field.thermal":
+                        case "field.guard":
+                            if(card.Code!=22 || fieldRewrite)return null;
+                            fieldRewrite=true;
+                            if(effect.Id=="field.recursive")
+                            {
+                                if(routeRewrite)return null;routeRewrite=true;
+                                var patch=new TraitPatch{Remove=InstructionTrait.Unique,Destination=CardDestination.DrawPool};
+                                if(!patch.TryApply(card.Properties,out var props))return null;card.Properties=props;
+                                card.ProgramMode=BladeProgramMode.Recursive;
+                            }
+                            else card.ProgramMode=effect.Id=="field.thermal"?BladeProgramMode.Thermal:BladeProgramMode.Guard;
+                            break;
+                        case "route.retain":
+                            if(!abilities.Add(effect.Id))return null;
+                            var retain=new TraitPatch{Add=InstructionTrait.Retain};
+                            if(!retain.TryApply(card.Properties,out var retained))return null;card.Properties=retained;break;
+                        case "route.top":
+                            if(routeRewrite || card.Properties.Has(InstructionTrait.Unique) || card.Properties.Destination==CardDestination.Exhaust)return null;
+                            routeRewrite=true;
+                            var top=new TraitPatch{Destination=CardDestination.DrawTop};
+                            if(!top.TryApply(card.Properties,out var routed))return null;card.Properties=routed;break;
                         case "damage.percent":if(card.BladeShield || card.DelayBlades || !Battle.Attack(card) || card.Code==13 || card.Code==16 || card.Code==17 || card.Code==18)return null;card.ProceduralDamage=Math.Min(30,card.ProceduralDamage+effect.Value);break;
                         case "shield.percent":if(card.Code!=3 && card.Code!=6)return null;card.ProceduralShield=Math.Min(30,card.ProceduralShield+effect.Value);break;
                         case "heat.reduce":if(native.Heat<=0)return null;card.Heat=Math.Max(0,card.Heat-effect.Value);break;

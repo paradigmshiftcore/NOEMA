@@ -35,6 +35,7 @@ namespace NOEMA.Presentation
                 var build=active.Builds[owner];
                 if(page=="Workshop")
                 {
+                    if(owner==0)Add(modules,build.EternalField?"恢复无限剑域（旧版）":"启用永恒剑域（机制构筑）",()=>Execute("procedural/0/field/"+(build.EternalField?0:1)));
                     Add(modules,"推荐搭载",()=>Execute("build/"+owner+"/preset/1"));
                     Add(modules,"恢复原始牌组",()=>Execute("build/"+owner+"/preset/0"));
                 }

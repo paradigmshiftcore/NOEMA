@@ -14,6 +14,11 @@ namespace NOEMA.Combat
     internal static class ProceduralAbilityCatalog
     {
         static readonly ProceduralAbility[] Definitions={
+            new ProceduralAbility("strike.guard","BASTION","盾击：消耗最多100自身护盾，等量增加伤害",35,1,true),
+            new ProceduralAbility("strike.future","CHRONOS","时序重击：下回合额外造成40伤害",35,1,true),
+            new ProceduralAbility("strike.relay","NEXUS","共鸣重击：下一张其他AI即时攻击增伤30%",35,1,true),
+            new ProceduralAbility("recovery.thermal","OVERDRIVE","热能回收：额外消耗最多20温度，每度造成2伤害",35,1,true),
+            new ProceduralAbility("recursive.permanent","RECURSION","常驻递归：每回合首次普通飞剑释放保留一半飞剑",70,1,true),
             new ProceduralAbility("infinite.repeat","RECURSION","递归无限剑域：每生成2剑额外生成1剑",35,1,true),
             new ProceduralAbility("infinite.thermal","OVERDRIVE","超频无限剑域：额外升温12，每生成3剑额外生成2剑",40,1,true),
             new ProceduralAbility("infinite.energy","ECO","节能无限剑域：累计实际生成6剑返还1电量，每回合一次",40,1,true),

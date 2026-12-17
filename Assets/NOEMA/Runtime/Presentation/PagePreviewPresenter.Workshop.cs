@@ -38,12 +38,19 @@ namespace NOEMA.Presentation
                     Add(modules,"推荐搭载",()=>Execute("build/"+owner+"/preset/1"));
                     Add(modules,"恢复原始牌组",()=>Execute("build/"+owner+"/preset/0"));
                 }
+                Add(modules,"编辑指令与搭载 MOD",()=>{instructionOwner=owner;instructionCard=0;router.Open("InstructionEditor");});
+                if(page=="Reconstruction")
+                {
+                    Add(modules,"硬件改造与意识培养",legacy);
+                }
                 foreach(var chip in build.Owned)
                 {
                     var item=chip;
                     var row=new VisualElement();row.AddToClassList("panel");
                     row.Add(new Label(item.Name+" · Lv."+item.Level+" · "+item.GB+" GB / "+item.Watts+" W"+(item.Equipped?" · 已搭载":"")));
+                    if(item.Type!=NOEMA.Combat.Mod.Regen)continue;
                     if(item.Equipped)Add(row,"卸载",()=>Execute("build/"+owner+"/off/"+item.Serial));
+                    if(!item.Equipped && build.Check(item,0)=="")Add(row,"搭载全局 MOD",()=>Execute("build/"+owner+"/0/"+item.Serial));
                     if(page=="Reconstruction")
                     {
                         if(!item.Structural && item.Level<10)Add(row,"强化 · "+item.Cost+" 数据 / "+item.Rate+"%",()=>Execute("build/"+owner+"/up/"+item.Serial));

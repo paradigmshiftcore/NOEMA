@@ -1,3 +1,8 @@
+## Interactive dive setup migration (UNVERIFIED)
+
+- DiveSetup UXML now includes pilot selection, fixed/branch route, seed, resume/new dive and overwrite confirmation. Presenter uses guarded DivePanel commands and existing Expedition.Begin/save/resume logic; no duplicate game rules. Successful action returns to legacy gameplay. Selected and primary button styles added.
+- Independent gameplay session extraction, automatic scene routing, map/combat command binding and reusable card templates remain pending. No tests or Unity compilation per user request; no gate increase. Existing local scene generation and registration required.
+
 ## Core gameplay editable layouts (UNVERIFIED)
 
 - Added nine authored UXML layouts: DiveMap, Battle, Rewards, Encounter, Restoration, Reconstruction, Report, Guide, BossGate. All 21 planned page layouts are now tracked. Shared USS adds battle sides, hand, map strip and art slots.

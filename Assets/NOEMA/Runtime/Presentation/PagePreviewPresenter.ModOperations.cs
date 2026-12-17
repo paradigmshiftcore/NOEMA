@@ -12,8 +12,9 @@ namespace NOEMA.Presentation
         {
             var options=root.Q<VisualElement>("options")??content;
             var saved=session.SavedExpedition;
-            string instance="未选择实例 · 规则预览";
-            if(saved!=null && saved.Modern && modOwner!=null)
+            var selected=SelectedProcedural();
+            string instance=selected==null?"未选择实例 · 规则预览":ProceduralSummary(selected);
+            if(selected==null && saved!=null && saved.Modern && modOwner!=null)
                 foreach(var build in saved.Builds)
                     if(build.AiId==modOwner)
                         foreach(var chip in build.Owned)
@@ -23,6 +24,7 @@ namespace NOEMA.Presentation
             SetLabel(root,content,"status","规则预览：不扣费、不修改实例。正式交易尚未开放。");
             if(page=="Enhancement")
             {
+                if(selected!=null)options.Add(new Label(selected.level>=10?"已达到最高等级":"下一等级费用："+ProceduralModRules.UpgradeCost(selected.level)+" DATA"));
                 for(int i=0;i<10;i++) options.Add(new Label("Lv."+i+" → "+(i+1)+" · "+ProceduralModRules.UpgradeCost(i)+" DATA · 累计 +"+ProceduralModRules.GrowthPercent(i+1)+"%"));
             }
             else if(page=="Evolution")
@@ -30,7 +32,7 @@ namespace NOEMA.Presentation
                 var slider=new Slider("成熟度",0,100); options.Add(slider);
                 var label=new Label();options.Add(label);
                 void Refresh(int m){var w=ProceduralModRules.QualityWeights(m);label.text="成熟度 "+m+"%\nT1–T5："+string.Join(" / ",System.Array.ConvertAll(w,x=>(x/100f).ToString("0.##")+"%"));}
-                slider.RegisterValueChangedCallback(e=>Refresh((int)e.newValue));Refresh(0);
+                slider.RegisterValueChangedCallback(e=>Refresh((int)e.newValue));Refresh(selected==null?0:selected.maturity);slider.SetValueWithoutNotify(selected==null?0:selected.maturity);
             }
             else if(page=="Salvage")
                 options.Add(new Label("分解后不可恢复。正式材料账本及确认事务尚未开放。"));
@@ -42,8 +44,8 @@ namespace NOEMA.Presentation
                 ProceduralLabSession lab=null;
                 void Reset()
                 {
-                    var m=ProceduralModGenerator.Generate("preview",seed,true);
-                    m.ownerId="AI-07";lab=new ProceduralLabSession(m,2000);
+                    var m=selected!=null?selected.Copy():ProceduralModGenerator.Generate("preview",seed,true);
+                    if(selected==null)m.ownerId="AI-07";lab=new ProceduralLabSession(m,2000);
                 }
                 void Preview()
                 {
@@ -79,7 +81,7 @@ namespace NOEMA.Presentation
                         sample.Add(new Label("下次重写 "+ProceduralModRules.RewriteCost(m.rarity,m.attempts)+" DATA"));
                         sample.Add(new Button(()=>{lab.BeginRewrite(-1);Preview();}){text="尝试新增词缀"});
                         sample.Add(new Button(()=>{lab.Upgrade();Preview();}){text="尝试强化"});
-                        sample.Add(new Button(()=>{seed=unchecked(seed+1);Reset();Preview();}){text="新建模拟实例"});
+                        sample.Add(new Button(()=>{seed=unchecked(seed+1);Reset();Preview();}){text="重置模拟"});
                     }
                     sample.Add(new Label("仅内存模拟；不修改正式库存。"));
                 }

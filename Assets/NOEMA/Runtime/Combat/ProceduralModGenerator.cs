@@ -24,7 +24,7 @@ namespace NOEMA.Combat
             var rng=new ProceduralRandom(seed);
             var rarity=ProceduralModRules.RollRarity(rng.Next(10000));
             var defs=ProceduralAbilityCatalog.All();
-            var eligible=Array.FindAll(defs,d=>d.UnitCost<=ProceduralModRules.InitialBudget(rarity) && (!numericOnly || !d.Mechanism) && (native==null || CompatibleCore(native,d)));
+            var eligible=Array.FindAll(defs,d=>d.UnitCost<=ProceduralModRules.InitialBudget(rarity) && (!numericOnly || !d.Mechanism) && (native==null || CompatibleCore(native,d,rarity)));
             if(eligible.Length==0)return null;
             var core=eligible[rng.Next(eligible.Length)];
             var m=new ProceduralModInstance{id=id,seed=seed,rarity=rarity,coreId=core.Id,familyId=core.Family,maturity=rng.Next(31),budget=ProceduralModRules.InitialBudget(rarity)};
@@ -43,9 +43,9 @@ namespace NOEMA.Combat
             }
             return m;
         }
-        static bool CompatibleCore(Card native,ProceduralAbility d)
+        static bool CompatibleCore(Card native,ProceduralAbility d,ModRarity rarity)
         {
-            var m=new ProceduralModInstance{id="compatibility",ownerId="preview",coreId=d.Id,familyId=d.Family,rarity=ModRarity.Standard,budget=ProceduralModRules.FinalBudget(ModRarity.Standard)};
+            var m=new ProceduralModInstance{id="compatibility",ownerId="preview",coreId=d.Id,familyId=d.Family,rarity=rarity,budget=ProceduralModRules.InitialBudget(rarity)};
             ProceduralModValidator.Price(m);return Compatible(native,m);
         }
         static bool Compatible(Card native,ProceduralModInstance m)

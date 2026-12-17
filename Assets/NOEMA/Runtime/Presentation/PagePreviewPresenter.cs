@@ -672,6 +672,17 @@ namespace NOEMA.Presentation
                 });
             }
             RefreshSaveLabels();
+            if(team!=null)
+            {
+                var validation=new Label("出战构筑尚未检查");
+                validation.style.whiteSpace=WhiteSpace.Normal;
+                team.Add(validation);
+                Add(team,"检查出战构筑",()=>{
+                    if(!profileManager.CaptureDeployment(out var deployment))
+                    {validation.text=profileManager.Error;return;}
+                    validation.text="出战快照验证通过 · "+string.Join(" / ",deployment.slots.Select(slot=>slot.aiId+" · "+slot.loadout.mounts.Length+" MOD"))+"\n实际深潜启动接入尚未完成";
+                });
+            }
             int pilot=session.SetupLead;
             bool branch=session.SetupBranches;
             uint seed=session.SetupSeed;

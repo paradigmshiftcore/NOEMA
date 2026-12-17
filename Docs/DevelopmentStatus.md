@@ -1,3 +1,6 @@
+## V0.21 frame inventory integration (UNVERIFIED)
+- Main is the development baseline. Frame tabs now include saved procedural MOD instances, rarity styling, mount status, combined storage/power budgets, compilation failure feedback and empty states. Card detail opened from FrameDetail returns to FrameDetail. Invalid AI lookup no longer falls back to another owner's deck. No new binding or save mutation; home remains read-only. No Unity compile or runtime verification. Remaining divergent feature branch not merged.
+
 ## V0.19 procedural instance detail routing (UNVERIFIED)
 - Archive and instruction editor link to independent MODDetail using stable instance ID and owner index. Detail resolves latest snapshot and links enhancement/evolution/recompilation/salvage. Operation previews use selected instance, including actual level, maturity and detached rewrite simulation; no real charges or persistent mutation. Legacy selection clears procedural selection. Active-session back navigation and actual scene generation remain pending. No tests or compile.
 

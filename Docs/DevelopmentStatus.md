@@ -1,3 +1,6 @@
+## V0.19 card visual refinement (UNVERIFIED)
+- Added scalable UI Toolkit glyph renderer and full-card header, property pills, bilingual variant names and socket indicators. No tests/compile. Final unique artwork, interactive sockets, independent editor and all-card mechanism matrix implementation remain pending. InstructionProperties.cs was not found at the queried path; existing property API retained without assuming its declaration location.
+
 ## V0.19 shared instruction presentation (UNVERIFIED)
 - Added reusable UI Toolkit card view with compiled names, signed heat, properties and description; wired deck preview and simultaneous battle hands. Slot count currently reflects procedural mounts only; artwork, full bilingual variant names, independent detail scene and final layout remain pending. No tests or compilation.
 

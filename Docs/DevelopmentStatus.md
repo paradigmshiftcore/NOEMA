@@ -1,3 +1,6 @@
+## V0.21 explicit AI/frame identity foundation (UNVERIFIED)
+- Added AiIdentity, AiCatalog and immutable FrameBinding. Loadout resolves AiId and FrameId from explicit legacy-default binding; HomeRoster reads that binding instead of duplicating slot-to-frame mapping. AI candidate browser exposes blockers and combined inventory totals. Existing two-slot native deck, resource rules, combat and journal remain unchanged. No independent owned instances, editable binding, persistence or new playable frames yet. No Unity compile or tests.
+
 ## V0.21 frame inventory integration (UNVERIFIED)
 - Main is the development baseline. Frame tabs now include saved procedural MOD instances, rarity styling, mount status, combined storage/power budgets, compilation failure feedback and empty states. Card detail opened from FrameDetail returns to FrameDetail. Invalid AI lookup no longer falls back to another owner's deck. No new binding or save mutation; home remains read-only. No Unity compile or runtime verification. Remaining divergent feature branch not merged.
 

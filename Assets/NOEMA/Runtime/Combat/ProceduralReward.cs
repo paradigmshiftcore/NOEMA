@@ -29,7 +29,7 @@ namespace NOEMA.Combat
             error=ProceduralLoadout.Validate(build,state,allowAdapters);if(error!="")return null;
             if(ProceduralModValidator.Validate(offer)!="" || !string.IsNullOrEmpty(offer.ownerId)){error="奖励无效";return null;}
             var item=offer.Copy();item.ownerId=build.AiId;
-            var next=new ProceduralLoadoutSnapshot{inventory=state.inventory.Select(m=>m.Copy()).Concat(new[]{item}).ToArray(),mounts=Array.ConvertAll(state.mounts,m=>new ProceduralMount{instanceId=m.instanceId,cardId=m.cardId})};
+            var next=new ProceduralLoadoutSnapshot{aiCapacity=state.aiCapacity,inventory=state.inventory.Select(m=>m.Copy()).Concat(new[]{item}).ToArray(),mounts=Array.ConvertAll(state.mounts,m=>new ProceduralMount{instanceId=m.instanceId,cardId=m.cardId})};
             error=ProceduralLoadout.Validate(build,next,allowAdapters);return error==""?next:null;
         }
     }

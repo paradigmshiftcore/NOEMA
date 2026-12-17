@@ -32,7 +32,7 @@ namespace NOEMA.Combat
         internal readonly int Id, Code, Cost;
         internal int Heat, Extra, Repeat, Refund;
         internal int ProceduralDamage, ProceduralShield, ProceduralResource;
-        internal bool RetainBlades, ShieldImpact;
+        internal bool RetainBlades, ShieldImpact, BladeRecovery, RetainImpact;
         internal string Effects="";
         internal readonly Dictionary<Mod,string> ModSources=new Dictionary<Mod,string>();
         internal string ModSource(Mod type)=>ModSources.TryGetValue(type,out var source)?source:"mod:"+type.ToString().ToLowerInvariant();
@@ -420,7 +420,10 @@ namespace NOEMA.Combat
             dispatcher.Dispatch(source,null,null,()=>{
                 damage=ExecuteNative(c,p,recipient,dispatcher,root,actor,target,source);
             },null);
-            int refund=sharedRefund?Math.Min(c.Refund,Math.Max(0,2-SharedRefundWh)):c.Refund;
+            int requestedRefund=c.Refund;
+            // Only actual consumed blades count; reuse the existing refund policy.
+            if(c.BladeRecovery && c.Code==1) requestedRefund+=Math.Max(0,oldResource-p.Resource)/4;
+            int refund=sharedRefund?Math.Min(requestedRefund,Math.Max(0,2-SharedRefundWh)):Math.Min(requestedRefund,1);
             dispatcher.Dispatch(c.ModSource(Mod.Power),()=>refund>0,()=>sharedRefund || p.Refunds<2,
                 ()=>{ p.Refunds++; Energy+=refund; if(sharedRefund) SharedRefundWh+=refund; },
                 ()=>Record(root,actor,actor,"refund",c.ModSource(Mod.Power),refund));
@@ -502,7 +505,7 @@ namespace NOEMA.Combat
                     damage=p.Resource;
                     dispatcher.Dispatch(c.ModSource(Mod.Echo),()=>c.Repeat>0,()=>p.Resource>0,
                         ()=>damage+=p.Resource*c.Repeat/100,null);
-                    p.Resource=0;
+                    p.Resource=c.RetainImpact?p.Resource/2:0;
                     break;
                 case 8: p.Resource=Math.Min(p.ResourceMax,p.Resource+100); break;
                 case 9: p.Resource-=50; recipient.Hp=Math.Min(recipient.MaxHp,recipient.Hp+100); break;

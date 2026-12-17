@@ -31,9 +31,27 @@ namespace NOEMA.Presentation
                 var deck=ProceduralLoadout.CompileDeck(build,state,out string error);
                 var current=deck?.Find(c=>c.Id==instructionCard);
                 SetLabel(root,content,"budget",build.AiId+" · "+(build.Storage+state.inventory.Sum(m=>m.gb))+"/"+build.Capacity+" GB");
-                preview.Add(new Label("原生指令"));
-                preview.Add(InstructionCardView.Create(build.NativeCard(instructionCard),build.AiId,false,0));
-                if(current==null){preview.Add(new Label("当前不可用："+error));return;}
+                var nativeFold=new Foldout{text="查看原生指令",value=false};
+                nativeFold.Add(InstructionCardView.Create(build.NativeCard(instructionCard),build.AiId,false,0));preview.Add(nativeFold);
+                if(current==null)
+                {
+                    preview.Add(new Label("当前不可用："+error));
+                    foreach(var entry in state.mounts)
+                    {
+                        string id=entry.instanceId;
+                        if(ProceduralLoadout.Mount(build,state,id,-1,out _)==null)continue;
+                        var repair=new Button(()=>{
+                            if(!Editable() || router.Busy)return;
+                            var latest=expedition.ProceduralInventory(instructionOwner);
+                            int index=System.Array.FindIndex(latest.inventory,x=>x.id==id);
+                            if(index>=0 && ProceduralLoadout.Mount(build,latest,id,-1,out _)!=null)
+                                session.ExecutePageCommand(session.GameplayPage,"procedural/"+instructionOwner+"/off/"+index);
+                            Refresh();
+                        }){text="恢复配置：卸载 "+id};
+                        repair.SetEnabled(Editable());preview.Add(repair);
+                    }
+                    return;
+                }
                 preview.Add(new Label("当前配置"));
                 var sockets=new VisualElement();sockets.style.flexDirection=FlexDirection.Row;
                 var mounted=state.mounts.Where(x=>x.cardId==instructionCard).ToArray();

@@ -7,6 +7,8 @@ namespace NOEMA.Presentation
 {
     internal sealed partial class PagePreviewPresenter
     {
+        string proceduralDetailId;
+        int proceduralDetailOwner;
         static readonly string[] RarityColors={"#B5BDC8","#65D58B","#559DFF","#B180FF","#FF9D36","#FF526D"};
         static string ProceduralSummary(ProceduralModInstance m)
         {
@@ -26,6 +28,21 @@ namespace NOEMA.Presentation
             if(family>=0)element.AddToClassList("family-"+family);
             element.style.whiteSpace=WhiteSpace.Normal;
         }
+        ProceduralModInstance SelectedProcedural()
+        {
+            var expedition=session.ActiveExpedition??session.SavedExpedition;
+            if(expedition==null || proceduralDetailId==null || proceduralDetailOwner<0 || proceduralDetailOwner>=expedition.Builds.Length)return null;
+            return expedition.ProceduralInventory(proceduralDetailOwner).inventory.FirstOrDefault(m=>m.id==proceduralDetailId);
+        }
+        void BindProceduralDetail(VisualElement content,ProceduralModInstance item)
+        {
+            var panel=new VisualElement();panel.AddToClassList("panel");StyleProcedural(panel,item);content.Add(panel);
+            panel.Add(new Label(ProceduralSummary(item)));
+            panel.Add(new Label("所属 AI："+item.ownerId+" · 成熟度 "+item.maturity+"% · 预算 "+item.budget));
+            panel.Add(new Label("实例："+item.id));
+            foreach(var page in new[]{"Enhancement","Evolution","Recompilation","Salvage"})
+            {var target=page;Add(content,ModOperationName(target),()=>{if(!router.Busy)router.Open(target);});}
+        }
         void BindProceduralArchive(VisualElement parent,Expedition expedition)
         {
             var section=new VisualElement();section.AddToClassList("panel");parent.Add(section);
@@ -43,7 +60,7 @@ namespace NOEMA.Presentation
                 foreach(var m in state.inventory.Where(m=>(family=="全部" || m.familyId==family)&&(rarity<0 || (int)m.rarity==rarity)).OrderByDescending(m=>m.rarity).ThenByDescending(m=>m.level))
                 {
                     var item=m;
-                    var b=new Button(()=>{detail.text=ProceduralSummary(item)+"\n成熟度 "+item.maturity+"% · 预算 "+item.budget+"\n实例 "+item.id;}){text=ProceduralSummary(item)};
+                    var b=new Button(()=>{if(router.Busy)return;proceduralDetailId=item.id;proceduralDetailOwner=owner;router.Open("MODDetail");}){text=ProceduralSummary(item)};
                     b.AddToClassList("tile");StyleProcedural(b,item);list.Add(b);
                 }
             }

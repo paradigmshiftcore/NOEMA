@@ -20,3 +20,8 @@ These values and costs are provisional. Production rewards remain numeric-only. 
 Show original skill and compiled skill side by side, highlight replaced behavior and resource changes, display trigger and limit in plain language. Keep deck overview separate from single-card editor and use independent editable scenes.
 ## Future work
 Typed trigger pipeline for discard, turn start, shield absorption and swap; shared per-turn trigger ledger; deterministic delayed payload; compatibility-aware generation; event/material authorization and durable transactions. Do not enable unimplemented abilities in production drops.
+
+## Resource loop expansion
+- blade.recovery: code 1 refunds one Wh per four actually consumed blades, bounded by existing shared refund allowance; legacy policy allows at most one Wh per activation and retains its existing activation cap. Retained blades do not count as consumed.
+- impact.retain: code 7 retains floor(half) impact after counterattack. No extra damage event is generated.
+- Both are provisional opt-in handlers, not production drops. No target or cost changes.

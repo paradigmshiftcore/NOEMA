@@ -192,6 +192,22 @@ namespace NOEMA.Presentation
                             if(!hasBinding) (bindings??content).Add(new Label("当前没有可读取的 AI 绑定"));
                             break;
                         }
+                    if(bindings!=null)
+                    {
+                        var candidates=new VisualElement();candidates.AddToClassList("panel");bindings.Add(candidates);
+                        Add(bindings,"查看可选 AI",()=>{
+                            candidates.Clear();
+                            candidates.Add(new Label("AI 选择 / 兼容性预览"));
+                            foreach(var candidate in HomeRoster.Read(saved))
+                            {
+                                var id=candidate.AiId;
+                                var reason=HomeRoster.BindingBlock(saved,frameId,id);
+                                Add(candidates,id+" / "+candidate.FrameId+" / "+reason,()=>{if(router.Busy)return;aiId=id;router.Open("AIDetail");});
+                            }
+                            if(HomeRoster.Read(saved).Length==0)candidates.Add(new Label("暂无已归档 AI"));
+                            candidates.Add(new Label("当前仅可查看；更换绑定需独立战斗配置与存档支持。"));
+                        });
+                    }
                     if(cardGrid!=null && cardGrid.childCount==0) cardGrid.Add(new Label("暂无可读取的指令卡牌"));
                     if(modGrid!=null && modGrid.childCount==0) modGrid.Add(new Label("暂无已归档 MOD"));
                     if(buildPanel!=null && buildPanel.childCount==0) buildPanel.Add(new Label("暂无已保存构筑"));

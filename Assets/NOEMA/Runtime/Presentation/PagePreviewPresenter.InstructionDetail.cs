@@ -27,6 +27,8 @@ namespace NOEMA.Presentation
             void Refresh()
             {
                 preview.Clear();mods.Clear();
+                preview.style.flexShrink=0;
+                mods.style.flexGrow=1;
                 var state=expedition.ProceduralInventory(instructionOwner);
                 var deck=ProceduralLoadout.CompileDeck(build,state,out string error);
                 var current=deck?.Find(c=>c.Id==instructionCard);
@@ -60,7 +62,7 @@ namespace NOEMA.Presentation
                     string id=slot<mounted.Length?mounted[slot].instanceId:null;
                     var item=state.inventory.FirstOrDefault(x=>x.id==id);
                     var socket=new Button(()=>{selected=id;family="全部";dropdown.SetValueWithoutNotify(family);compatibleOnly=true;toggle.SetValueWithoutNotify(true);Refresh();}){text=item==null?"＋ 空插槽":ProceduralSummary(item)};
-                    socket.style.flexGrow=1;if(item!=null)StyleProcedural(socket,item);sockets.Add(socket);
+                    socket.style.flexGrow=1;socket.style.minWidth=0;socket.style.whiteSpace=WhiteSpace.Normal;if(item!=null)StyleProcedural(socket,item);sockets.Add(socket);
                 }
                 preview.Add(sockets);
                 preview.Add(InstructionCardView.Create(current,build.AiId,false,state.mounts.Count(x=>x.cardId==instructionCard)));
@@ -79,6 +81,7 @@ namespace NOEMA.Presentation
                     var candidate=ProceduralLoadout.CompileDeck(build,next,out string reason)?.Find(c=>c.Id==instructionCard);
                     if(candidate==null){preview.Add(new Label(reason));continue;}
                     preview.Add(new Label("改造后预览"));
+                    preview.Add(new Label(target<0?"卸载后效果":"搭载后效果"));
                     preview.Add(InstructionCardView.Create(candidate,build.AiId,false,next.mounts.Count(x=>x.cardId==instructionCard)));
                     int power=build.Power+next.inventory.Where(x=>next.mounts.Any(y=>y.instanceId==x.id)).Sum(x=>x.watts);
                     preview.Add(new Label("改造后供电 "+power+"/"+build.Supply+" W"));

@@ -83,6 +83,26 @@ namespace NOEMA.Dive
                 return error==""?null:error;
             },expeditionLocked);
         }
+        // Atomic inventory exchange: no reward is equipped automatically.
+        internal bool ExchangeInventory(string aiId,NOEMA.Combat.ProceduralModInstance reward,string[] discardIds,bool expeditionLocked)
+        {
+            return Edit(p=>{
+                var ai=p.ais.Find(a=>a.id==aiId);
+                if(ai==null || discardIds==null)return "无效库存";
+                var discard=new System.Collections.Generic.HashSet<string>(discardIds);
+                if(discard.Count!=discardIds.Length || System.Linq.Enumerable.Any(discard,id=>!ai.inventory.Exists(m=>m.id==id)))return "无效抛弃对象";
+                if(reward!=null)
+                {
+                    if(NOEMA.Combat.ProceduralModValidator.Validate(reward)!="" || !string.IsNullOrEmpty(reward.ownerId) ||
+                       p.ais.Exists(a=>a.inventory.Exists(m=>m.id==reward.id)))return "奖励实例无效或已收纳";
+                }
+                ai.inventory.RemoveAll(m=>discard.Contains(m.id));
+                foreach(var preset in p.presets)
+                    if(preset.aiId==aiId)preset.mounts.RemoveAll(m=>discard.Contains(m.instanceId));
+                if(reward!=null){var copy=reward.Copy();copy.ownerId=aiId;ai.inventory.Add(copy);}
+                return p.Validate(out var reason)?null:reason;
+            },expeditionLocked);
+        }
         bool Edit(Func<PlayerProfile,string> change,bool expeditionLocked)
         {
             if(expeditionLocked){Error="An unfinished expedition locks profile editing";return false;}

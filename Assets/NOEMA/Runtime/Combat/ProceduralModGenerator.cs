@@ -18,13 +18,13 @@ namespace NOEMA.Combat
     }
     internal static class ProceduralModGenerator
     {
-        internal static ProceduralModInstance Generate(string id,uint seed,bool numericOnly=false,Card native=null)
+        internal static ProceduralModInstance Generate(string id,uint seed,bool numericOnly=false,Card native=null,bool mechanismCore=false)
         {
             if(string.IsNullOrWhiteSpace(id))throw new ArgumentException(nameof(id));
             var rng=new ProceduralRandom(seed);
             var rarity=ProceduralModRules.RollRarity(rng.Next(10000));
             var defs=ProceduralAbilityCatalog.All();
-            var eligible=Array.FindAll(defs,d=>d.UnitCost<=ProceduralModRules.InitialBudget(rarity) && (!numericOnly || !d.Mechanism) && (native==null || CompatibleCore(native,d,rarity)));
+            var eligible=Array.FindAll(defs,d=>d.UnitCost<=ProceduralModRules.InitialBudget(rarity) && (!numericOnly || !d.Mechanism) && (!mechanismCore || d.Mechanism) && (native==null || CompatibleCore(native,d,rarity)));
             if(eligible.Length==0)return null;
             var core=eligible[rng.Next(eligible.Length)];
             var m=new ProceduralModInstance{id=id,seed=seed,rarity=rarity,coreId=core.Id,familyId=core.Family,maturity=rng.Next(31),budget=ProceduralModRules.InitialBudget(rarity)};

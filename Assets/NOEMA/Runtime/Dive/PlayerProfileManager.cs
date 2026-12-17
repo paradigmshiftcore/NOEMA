@@ -40,6 +40,11 @@ namespace NOEMA.Dive
         {
             return Edit(p=>p.TryTransfer(aiId,frameId,presetId,out var reason)?null:reason,expeditionLocked);
         }
+        internal bool CaptureDeployment(out ProfileDeployment deployment)
+        {
+            bool ok=ProfileDeployment.TryCapture(Snapshot(),out deployment,out var reason);
+            Error=reason;return ok;
+        }
         bool Edit(Func<PlayerProfile,string> change,bool expeditionLocked)
         {
             if(expeditionLocked){Error="An unfinished expedition locks profile editing";return false;}

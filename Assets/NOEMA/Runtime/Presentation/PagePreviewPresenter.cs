@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NOEMA.Dive;
 using NOEMA.Combat;
 using UnityEngine.UIElements;
@@ -13,6 +14,7 @@ namespace NOEMA.Presentation
         string aiId,frameId,modOwner;
         int modSerial;
         string frameTab="frame";
+        string instructionReturn="InstructionEditor";
         internal PagePreviewPresenter(DivePanel session,PageSceneRouter router,Action legacy)
         { this.session=session; this.router=router; this.legacy=legacy; }
         internal void Bind(PageSceneLayout layout)
@@ -24,7 +26,7 @@ namespace NOEMA.Presentation
             var nav=root.Q<VisualElement>("navigation") ?? content;
             var rows=root.Q<VisualElement>("rows") ?? content;
             Wire(root,nav,"home","首页",()=>{if(router.Busy)return; session.LeavePageSession();router.Open("Home");});
-            Wire(root,nav,"back","返回",()=>{if(layout.PageId=="InstructionDetail")router.Open("InstructionEditor");else if(layout.PageId=="InstructionEditor" && session.ActiveExpedition!=null)router.Open(session.GameplayPage);else if(session.ActiveExpedition==null)router.Back();});
+            Wire(root,nav,"back","返回",()=>{if(layout.PageId=="InstructionDetail"){var destination=instructionReturn;instructionReturn="InstructionEditor";router.Open(destination);}else if(layout.PageId=="InstructionEditor" && session.ActiveExpedition!=null)router.Open(session.GameplayPage);else if(session.ActiveExpedition==null)router.Back();});
             root.Q<Button>("back")?.SetEnabled(session.ActiveExpedition==null || layout.PageId=="InstructionEditor" || layout.PageId=="InstructionDetail");
             Wire(root,nav,"legacy","返回原版游戏",legacy);
             var saved=session.SavedExpedition;
@@ -82,7 +84,7 @@ namespace NOEMA.Presentation
                             Detail(root,content,row.AiId,"绑定机体："+row.FrameId+"\n归档模块："+row.ArchivedCount+"\n存储："+row.Storage+"/"+row.Capacity+" GB\n攻击加成："+row.AttackBonus+"%");
                             var id=row.FrameId;
                             Add(content,"查看绑定机体",()=>{frameId=id;router.Open("FrameDetail");});
-                            if(saved!=null) Add(content,"指令档案",()=>{instructionOwner=Array.FindIndex(saved.Builds,b=>b.AiId==aiId);if(instructionOwner<0)instructionOwner=0;instructionCard=0;router.Open("InstructionEditor");});
+                            if(saved!=null) Add(content,"指令档案",()=>{instructionOwner=Array.FindIndex(saved.Builds,b=>b.AiId==aiId);if(instructionOwner<0)return;instructionCard=0;router.Open("InstructionEditor");});
                             break;
                         }
                     break;
@@ -163,12 +165,25 @@ namespace NOEMA.Presentation
                                         Add(modGrid,chip.Name+" / Lv."+chip.Level+" / "+chip.GB+" GB / "+chip.Watts+" W"+(chip.Equipped?" / 已搭载":""),()=>{if(router.Busy)return;proceduralDetailId=null;modOwner=owner;modSerial=serial;router.Open("MODDetail");});
                                     }
                                 var state=saved.ProceduralInventory(buildIndex);
+                                int storage=build.Storage+state.inventory.Sum(m=>m.gb);
+                                int power=build.Power+state.inventory.Where(m=>state.mounts.Any(x=>x.instanceId==m.id)).Sum(m=>m.watts);
+                                SetLabel(root,content,"frame-stats",$"完整度 {build.MaxHp} INT / 供电 {power}/{build.Supply} W / 存储 {storage}/{build.Capacity} GB");
+                                if(buildPanel!=null) buildPanel.Add(new Label($"含随机 MOD：{storage}/{build.Capacity} GB · {power}/{build.Supply} W"));
+                                if(modGrid!=null)
+                                    foreach(var item in state.inventory.OrderByDescending(m=>m.rarity).ThenByDescending(m=>m.level))
+                                    {
+                                        var mod=item;
+                                        var mounted=state.mounts.Any(x=>x.instanceId==mod.id);
+                                        var button=new Button(()=>{if(router.Busy)return;proceduralDetailId=mod.id;proceduralDetailOwner=buildIndex;router.Open("MODDetail");}){text=ProceduralSummary(mod)+(mounted?" / 已搭载":" / 未搭载")};
+                                        button.AddToClassList("tile");StyleProcedural(button,mod);modGrid.Add(button);
+                                    }
                                 var deck=ProceduralLoadout.CompileDeck(build,state,out string reason);
+                                if(deck==null && buildPanel!=null) buildPanel.Add(new Label("构筑检查："+reason));
                                 for(int i=0;i<build.Native.Length;i++)
                                 {
                                     int cardIndex=i;
                                     var card=deck?.Find(c=>c.Id==cardIndex)??build.Compile(cardIndex);
-                                    var tile=new Button(()=>{if(router.Busy)return;instructionOwner=buildIndex;instructionCard=cardIndex;router.Open("InstructionDetail");});
+                                    var tile=new Button(()=>{if(router.Busy)return;instructionOwner=buildIndex;instructionCard=cardIndex;instructionReturn="FrameDetail";router.Open("InstructionDetail");});
                                     tile.text=InstructionCardView.DisplayName(card)+" / "+card.Cost+" Wh"+(build.Removed(cardIndex)?" / 已剔除":"");
                                     tile.AddToClassList("tile");
                                     (cardGrid??content).Add(tile);
@@ -177,6 +192,9 @@ namespace NOEMA.Presentation
                             if(!hasBinding) (bindings??content).Add(new Label("当前没有可读取的 AI 绑定"));
                             break;
                         }
+                    if(cardGrid!=null && cardGrid.childCount==0) cardGrid.Add(new Label("暂无可读取的指令卡牌"));
+                    if(modGrid!=null && modGrid.childCount==0) modGrid.Add(new Label("暂无已归档 MOD"));
+                    if(buildPanel!=null && buildPanel.childCount==0) buildPanel.Add(new Label("暂无已保存构筑"));
                     if(selector!=null)
                     {
                         selector.Clear();
@@ -190,6 +208,7 @@ namespace NOEMA.Presentation
                     }
                     SelectFrameTab(frameTab);
                     }
+                    if(!FrameCatalog.All().Any(f=>f.Id==frameId)) frameId=FrameCatalog.All().First().Id;
                     RefreshFrame();
                     break;
                 case "MODArchive":

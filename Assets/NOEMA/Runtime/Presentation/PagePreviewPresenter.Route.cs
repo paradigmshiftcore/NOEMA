@@ -61,7 +61,7 @@ namespace NOEMA.Presentation
             var options=root.Q<VisualElement>("reward-options");
             var recipients=root.Q<VisualElement>("reward-recipients");
             if(options==null || recipients==null) return;
-            Chip selected=null; int owner=-1; bool random=false;
+            Chip selected=null; int owner=-1; bool random=active.Modern;
             void Execute(string command)
             {
                 if(router.Busy || session.ActiveExpedition!=active) return;
@@ -71,12 +71,12 @@ namespace NOEMA.Presentation
             void Refresh()
             {
                 options.Clear(); recipients.Clear();
-                if(active.Modern) Add(options,random?"切换至旧版奖励":"切换至随机 MOD 奖励",()=>{random=!random;owner=-1;Refresh();});
+                if(active.Modern) Add(options,random?"切换至旧版奖励":"切换至随机 MOD 奖励",()=>{random=!random;owner=-1;selected=null;Refresh();});
                 foreach(var offer in active.Offers)
                 {
                     var item=offer;
                     var button=new Button(()=>{selected=item;owner=-1;Refresh();}){text=item.Name+"\nLv."+item.Level+" · "+item.GB+" GB · "+item.Watts+" W"};
-                    if(random) {var m=active.ProceduralOffer(active.Offers.IndexOf(item));button.text=ProceduralSummary(m);StyleProcedural(button,m);}
+                    if(random) {var m=active.ProceduralOffer(active.Offers.IndexOf(item));if(m==null){button.text="暂无兼容奖励";button.SetEnabled(false);}else{button.text=ProceduralSummary(m);StyleProcedural(button,m);}}
                     button.EnableInClassList("selected",selected==item); options.Add(button);
                 }
                 int index=active.Offers.IndexOf(selected);
@@ -85,6 +85,7 @@ namespace NOEMA.Presentation
                 if(random)
                 {
                     var m=active.ProceduralOffer(index);
+                    if(m==null){SetLabel(root,content,"reward-detail","暂无兼容奖励，请选择其他模块或旧版奖励");return;}
                     SetLabel(root,content,"reward-detail",ProceduralSummary(m));
                     for(int i=0;i<active.Builds.Length;i++)
                     {
@@ -93,7 +94,7 @@ namespace NOEMA.Presentation
                         var b=new Button(()=>{owner=target;Refresh();}){text=build.AiId+" · "+(next==null?reason:"可归档")};
                         b.SetEnabled(next!=null);b.EnableInClassList("selected",owner==i);recipients.Add(b);
                     }
-                    if(owner>=0) Add(recipients,"确认随机 MOD 归档",()=>Execute("procedural/"+owner+"/claim/"+index));
+                    if(owner>=0 && owner<active.Builds.Length && ProceduralReward.Archive(active.Builds[owner],active.ProceduralInventory(owner),m,out _)!=null) Add(recipients,"确认 MOD 归档",()=>Execute("procedural/"+owner+"/claim/"+index));
                     return;
                 }
                 if(!active.Modern){Add(recipients,"确认收取",()=>Execute("take"+index));return;}

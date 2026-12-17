@@ -20,7 +20,7 @@ namespace NOEMA.Dive
         internal ProceduralLoadoutSnapshot ProceduralInventory(int owner)
         {
             var s=procedural[owner];
-            return new ProceduralLoadoutSnapshot{inventory=Array.ConvertAll(s.inventory,m=>m.Copy()),mounts=Array.ConvertAll(s.mounts,m=>new ProceduralMount{instanceId=m.instanceId,cardId=m.cardId})};
+            return new ProceduralLoadoutSnapshot{aiCapacity=s.aiCapacity,inventory=Array.ConvertAll(s.inventory,m=>m.Copy()),mounts=Array.ConvertAll(s.mounts,m=>new ProceduralMount{instanceId=m.instanceId,cardId=m.cardId})};
         }
         bool ProceduralCommand(string cmd)
         {

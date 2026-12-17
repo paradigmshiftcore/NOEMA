@@ -84,6 +84,16 @@ namespace NOEMA.Presentation
                         SetLabel(root,content,"command-status",ok?"配置已更新":"操作不可用");Refresh();
                     }){text=ProceduralSummary(m)+"\n"+(mount==null?"未搭载":"指令 "+mount.cardId)+" · "+(next==null?block:target==-1?"卸载":"搭载至当前指令")};
                     StyleProcedural(b,m);b.SetEnabled(edit && next!=null);mods.Add(b);
+                    if(edit && session.GameplayPage=="Reconstruction")
+                    {
+                        string upgradeBlock=active.PreviewProceduralUpgrade(instructionOwner,index,out int cost);
+                        var upgrade=new Button(()=>{
+                            if(router.Busy || session.ActiveExpedition!=active)return;
+                            bool ok=session.ExecutePageCommand("Reconstruction","procedural/"+instructionOwner+"/upgrade/"+index);
+                            SetLabel(root,content,"command-status",ok?"强化完成":"强化不可用");Refresh();
+                        }){text=upgradeBlock==""?"强化 · "+cost+" DATA":upgradeBlock};
+                        upgrade.SetEnabled(upgradeBlock=="");mods.Add(upgrade);
+                    }
                 }
                 if(!edit)preview.Add(new Label("出战整备或重构时可编辑"));
             }

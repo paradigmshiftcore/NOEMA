@@ -37,6 +37,27 @@ namespace NOEMA.Presentation
             else
             {
                 options.Add(new Label("随机重写 / 指定重写 / 定向重写 / 扩展 / 数值校准"));
+                var sample=new VisualElement();sample.AddToClassList("panel");options.Add(sample);
+                uint seed=1;
+                void Preview()
+                {
+                    sample.Clear();
+                    var m=ProceduralModGenerator.Generate("preview",seed);
+                    sample.Add(new Label("模拟生成 · Seed "+seed+" · "+ProceduralModRules.Name(m.rarity)));
+                    sample.Add(new Label(m.familyId+" / "+ProceduralAbilityCatalog.Find(m.coreId).Label+" · "+m.gb+" GB / "+m.watts+" W"));
+                    foreach(var affix in m.affixes)
+                        sample.Add(new Label(ProceduralAbilityCatalog.Find(affix.abilityId).Label+" · T"+affix.tier+" · "+affix.value));
+                    sample.Add(new Label("仅模拟数据，不进入库存或战斗"));
+                    var next=ProceduralModGenerator.Choose(m,m.affixes.Length>0?0:-1,true,new ProceduralRandom(seed^0xA341316Cu));
+                    if(next!=null)
+                    {
+                        sample.Add(new Label("候选预览 · "+next.gb+" GB / "+next.watts+" W"));
+                        foreach(var affix in next.affixes)
+                            sample.Add(new Label(ProceduralAbilityCatalog.Find(affix.abilityId).Label+" · T"+affix.tier+" · "+affix.value));
+                    }
+                }
+                options.Add(new Button(()=>{seed=unchecked(seed+1);Preview();}){text="模拟下一组随机程序"});
+                Preview();
                 for(int i=0;i<6;i++)
                 {
                     var rarity=(ModRarity)i;

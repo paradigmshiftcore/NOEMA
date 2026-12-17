@@ -34,6 +34,7 @@ namespace NOEMA.Combat
         internal int ProceduralDamage, ProceduralShield, ProceduralResource;
         internal bool RetainBlades, ShieldImpact, BladeRecovery, RetainImpact, BladeShield, DiscardBlades, DelayBlades, HeatStrike, SwapGuard, SpawnBlade;
         internal string SwapSource, SpawnSource;
+        internal string RelayAttackSource, RelayCoolSource;
         internal bool Temporary;
         internal string DelaySource;
         internal string DiscardSource;
@@ -411,8 +412,8 @@ namespace NOEMA.Combat
         {
             return PlayOwned(Active,id,target);
         }
-        int handoffOwner=-1, handoffTurn=-1;
-        string handoffSource;
+        readonly CardRelay relays=new CardRelay();
+        internal string RelaySummary=>relays.Summary(Turn);
         internal bool PlayOwned(int owner,int id,int target=-1)
         {
             if(owner<0 || owner>=Team.Length)return false;
@@ -427,11 +428,19 @@ namespace NOEMA.Combat
             long root=BeginTrace("cast",actor,target,source);
             int oldResource=p.Resource, oldHeat=p.Heat, oldEnergy=Energy;
             int oldShield=recipient?.Shield??0, oldHp=recipient?.Hp??0;
-            if(handoffTurn==Turn && handoffOwner>=0 && handoffOwner!=actor)
+            int relayDamage=0, relayCooling=0;
+            foreach(var relay in relays.Consume(actor,Turn,Attack(c) && !c.DelayBlades))
             {
-                p.Shield+=80;Record(root,actor,actor,"handoff-shield",handoffSource,80);
-                handoffOwner=-1;
+                switch(relay.Kind)
+                {
+                    case RelayKind.Guard:p.Shield+=relay.Value;break;
+                    case RelayKind.Attack:relayDamage=relay.Value;break;
+                    case RelayKind.Cooling:relayCooling=relay.Value;break;
+                }
+                Record(root,actor,actor,"relay-"+relay.Kind,relay.Source,relay.Value);
             }
+            // Relay shield is separate from the native shield multiplier.
+            oldShield=recipient?.Shield??0;
             p.CardsPlayed++;
             Energy-=c.Cost;
             p.Hand.Remove(c);
@@ -451,12 +460,17 @@ namespace NOEMA.Combat
                 ()=>Record(root,actor,actor,"refund",c.ModSource(Mod.Power),refund));
             damage=damage*(100+p.AttackBonus)/100;
             if(c.ProceduralDamage>0)damage=(int)Math.Min(int.MaxValue,(long)damage*(100+c.ProceduralDamage)/100);
+            if(relayDamage>0)damage=(int)Math.Min(int.MaxValue,(long)damage*(100+relayDamage)/100);
             if(c.ProceduralShield>0 && recipient!=null && recipient.Shield>oldShield)
                 recipient.Shield+=(recipient.Shield-oldShield)*c.ProceduralShield/100;
             if(c.ProceduralResource>0 && (c.Code==0 || c.Code==8))
                 p.Resource=Math.Min(p.ResourceMax,p.Resource+c.ProceduralResource);
             if(c.SwapGuard && mechanismTriggers.TryFire(Turn,actor,"swap.guard"))
-            {handoffOwner=actor;handoffTurn=Turn;handoffSource=c.SwapSource;Record(root,actor,actor,"handoff-ready",handoffSource,1);}
+            {relays.Arm(RelayKind.Guard,actor,Turn,80,true,c.SwapSource);Record(root,actor,actor,"handoff-ready",c.SwapSource,1);}
+            if(c.RelayAttackSource!=null && mechanismTriggers.TryFire(Turn,actor,"relay.attack"))
+            {relays.Arm(RelayKind.Attack,actor,Turn,30,true,c.RelayAttackSource);Record(root,actor,actor,"relay-ready",c.RelayAttackSource,30);}
+            if(c.RelayCoolSource!=null && mechanismTriggers.TryFire(Turn,actor,"relay.cool"))
+            {relays.Arm(RelayKind.Cooling,actor,Turn,8,false,c.RelayCoolSource);Record(root,actor,actor,"relay-ready",c.RelayCoolSource,8);}
             if(c.SpawnBlade && p.Hand.Count<5 && mechanismTriggers.TryFire(Turn,actor,"blade.spawn"))
             {
                 p.Hand.Add(new Card(1000+actor,0,false,false,false,false){Temporary=true});
@@ -467,7 +481,7 @@ namespace NOEMA.Combat
             p.DamageDealt+=Math.Min(Enemy,damage);
             Enemy=Math.Max(0,Enemy-damage);
             dispatcher.Dispatch("protocol:heat",null,null,()=>{
-                p.Heat=Math.Max(0,p.Heat+c.Heat);
+                p.Heat=Math.Max(0,p.Heat+c.Heat-Math.Min(Math.Max(0,c.Heat),relayCooling));
                 if(p.Heat>=p.Limit) p.LockedUntil=Turn+2;
             },null);
             if(c.Extra>0) Record(root,actor,target,"modifier",c.ModSource(Mod.Boost),c.Extra);
@@ -630,6 +644,7 @@ namespace NOEMA.Combat
             if(Over) { Record(root,EnemyTarget,Active,"defeat","battle",0); return true; }
             dispatcher.Dispatch("turn:reset",null,null,()=>{
             Turn++;
+            relays.Clear();
             long start=Record(root,Active,Active,"turn-start","command",Turn);
             int oldEnergy=Energy;
             Energy=4;

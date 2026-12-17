@@ -24,7 +24,8 @@ namespace NOEMA.Combat
             var rng=new ProceduralRandom(seed);
             var rarity=ProceduralModRules.RollRarity(rng.Next(10000));
             var defs=ProceduralAbilityCatalog.All();
-            var core=defs[rng.Next(defs.Length)];
+            var eligible=Array.FindAll(defs,d=>d.UnitCost<=ProceduralModRules.InitialBudget(rarity));
+            var core=eligible[rng.Next(eligible.Length)];
             var m=new ProceduralModInstance{id=id,seed=seed,rarity=rarity,coreId=core.Id,familyId=core.Family,maturity=rng.Next(31),budget=ProceduralModRules.InitialBudget(rarity)};
             ProceduralModValidator.Price(m);
             for(int i=0;i<ProceduralModRules.NativeSlots(rarity);i++)
@@ -33,9 +34,15 @@ namespace NOEMA.Combat
                 if(candidate==null)break;
                 m=candidate;
             }
+            for(int i=0;i<ProceduralModRules.ExtensionSlots(rarity);i++)
+            {
+                var candidate=Choose(m,-1,false,rng,true);
+                if(candidate==null)break;
+                m=candidate;
+            }
             return m;
         }
-        internal static ProceduralModInstance Choose(ProceduralModInstance original,int index,bool added,ProceduralRandom rng)
+        internal static ProceduralModInstance Choose(ProceduralModInstance original,int index,bool added,ProceduralRandom rng,bool extension=false)
         {
             if(ProceduralModValidator.Validate(original)!="" || index< -1 || index>=original.affixes.Length)return null;
             var weights=ProceduralModRules.QualityWeights(original.maturity);
@@ -43,9 +50,11 @@ namespace NOEMA.Combat
             foreach(var d in ProceduralAbilityCatalog.All())
             for(int tier=1;tier<=5;tier++)
             {
+                if(d.Mechanism!=(index<0?extension:original.affixes[index].extension))continue;
+                if(d.Mechanism && tier!=1)continue;
                 var m=original.Copy();
                 var list=new List<ProceduralAffix>(m.affixes);
-                var a=new ProceduralAffix{abilityId=d.Id,tier=tier,value=ProceduralAbilityCatalog.Value(d,tier),added=index<0?added:list[index].added};
+                var a=new ProceduralAffix{abilityId=d.Id,tier=tier,value=ProceduralAbilityCatalog.Value(d,tier),extension=d.Mechanism,added=!d.Mechanism && (index<0?added:list[index].added)};
                 if(index<0)list.Add(a);else
                 {
                     if(list[index].abilityId==a.abilityId && list[index].tier==a.tier)continue;
@@ -53,7 +62,8 @@ namespace NOEMA.Combat
                 }
                 m.affixes=list.ToArray();ProceduralModValidator.Price(m);
                 if(ProceduralModValidator.Validate(m)!="")continue;
-                candidates.Add(m);chances.Add(weights[tier-1]);sum+=weights[tier-1];
+                candidates.Add(m);int weight=d.Mechanism?10000:weights[tier-1];
+                chances.Add(weight);sum+=weight;
             }
             if(sum==0)return null;
             int roll=rng.Next(sum);

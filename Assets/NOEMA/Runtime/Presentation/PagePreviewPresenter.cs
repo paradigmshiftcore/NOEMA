@@ -222,7 +222,37 @@ namespace NOEMA.Presentation
                     }
                     if(cardGrid!=null && cardGrid.childCount==0) cardGrid.Add(new Label("暂无可读取的指令卡牌"));
                     if(modGrid!=null && modGrid.childCount==0) modGrid.Add(new Label("暂无已归档 MOD"));
-                    if(buildPanel!=null && buildPanel.childCount==0) buildPanel.Add(new Label("暂无已保存构筑"));
+                    if(buildPanel!=null)
+                    {
+                        buildPanel.Add(new Label("局外构筑预设（尚未接入战斗）"));
+                        var profile=profileManager.Snapshot();
+                        if(profile==null)buildPanel.Add(new Label(profileManager.Error));
+                        else
+                        {
+                            foreach(var ownedFrame in profile.frames.Where(f=>f.definitionId==frameId))
+                            {
+                                var instanceId=ownedFrame.id;
+                                foreach(var preset in profile.presets.Where(p=>p.frameId==instanceId))
+                                    buildPanel.Add(new Label(preset.name+" / "+preset.aiId+" / MOD "+preset.mounts.Count));
+                                foreach(var ownedAi in profile.ais)
+                                {
+                                    var ownerId=ownedAi.id;
+                                    var nameField=new TextField(ownerId+" 构筑名称");
+                                    buildPanel.Add(nameField);
+                                    var status=new Label();
+                                    Add(buildPanel,"新建构筑 · "+ownerId,()=>{
+                                        if(router.Busy)return;
+                                        var latest=session.SavedExpedition;
+                                        bool locked=session.ActiveExpedition!=null || (latest!=null && !latest.Finished);
+                                        if(profileManager.CreatePreset(ownerId,instanceId,nameField.value,locked))RefreshFrame();
+                                        else status.text=profileManager.Error;
+                                    });
+                                    buildPanel.Add(status);
+                                }
+                            }
+                            if(!profile.frames.Any(f=>f.definitionId==frameId))buildPanel.Add(new Label("尚未持有此机体"));
+                        }
+                    }
                     if(selector!=null)
                     {
                         selector.Clear();

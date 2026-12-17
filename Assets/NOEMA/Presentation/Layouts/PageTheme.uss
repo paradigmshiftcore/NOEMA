@@ -45,3 +45,13 @@ Button:disabled { opacity: 0.45; }
 .frame-pane { flex-grow: 1; min-height: 0; }
 .frame-selector { height: 76px; flex-shrink: 0; margin-top: 8px; }
 .frame-selector Button { min-width: 140px; }
+
+/* Preset deck gallery and contextual modification view */
+.preset-card-grid { flex-direction: row; flex-wrap: wrap; margin: 12px 0; }
+.preset-card-tile { width: 23%; min-height: 220px; margin: 4px; padding: 8px; background-color: #152b40; border-radius: 6px; white-space: normal; justify-content: flex-start; }
+.preset-card-art { height: 90px; background-color: #24465f; margin: 6px 0; }
+.preset-card-effects { white-space: normal; flex-grow: 1; }
+.preset-mod-detail { flex-grow: 1; padding: 12px; }
+.preset-mod-grid { flex-direction: row; flex-wrap: wrap; }
+.preset-mod-tile { width: 30%; margin: 4px; padding: 8px; background-color: #1b2b3c; }
+.preset-mod-tile Label { white-space: normal; }

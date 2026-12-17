@@ -17,6 +17,8 @@ namespace NOEMA.Combat
             new ProceduralAbility("heat.reduce","ECO","温升降低",8,2),
             new ProceduralAbility("shield.percent","BASTION","护盾增幅",10,10),
             new ProceduralAbility("resource.extra","GENESIS","原生资源增幅",12,1),
+            new ProceduralAbility("blade.recovery","ECO","剑能回收：每消耗4剑返还1电量",35,1,true),
+            new ProceduralAbility("impact.retain","BASTION","冲击循环：反制后保留一半冲击",40,1,true),
             new ProceduralAbility("blade.retain","RECURSION","剑阵保留：释放后保留一半飞剑",40,1,true),
             new ProceduralAbility("shield.impact","BASTION","冲击壁垒：生成护盾时记录50冲击",35,1,true),
             new ProceduralAbility("repeat.partial","RECURSION","部分追加执行",40,1,true),

@@ -571,6 +571,95 @@ namespace NOEMA.Presentation
                         var tile=InstructionCardView.Create(card,preset.aiId,false,state.mounts.Count(m=>m.cardId==card.Id));
                         tile.AddToClassList("deployment-deck-card");grid.Add(tile);
                     }
+                    var edit=new Button(()=>BeginEdit(preset.id)){text="修改存档"};
+                    edit.SetEnabled(!Locked());deckHost.Add(edit);
+                }
+                void BeginEdit(string presetId)
+                {
+                    var draft=profileManager.Snapshot();
+                    var preset=draft?.presets.Find(p=>p.id==presetId);
+                    if(preset==null || Locked())return;
+                    var baseline=PresetCompiler.Baseline(draft,preset);
+                    if(baseline==null)return;
+                    list.SetEnabled(false);use.SetEnabled(false);
+                    var returnButton=root.Q<Button>("save-return");
+                    returnButton?.SetEnabled(false);
+                    void Exit()
+                    {
+                        list.SetEnabled(true);returnButton?.SetEnabled(true);
+                        OpenSaves(definition);
+                        var latest=profileManager.Snapshot()?.presets.Find(p=>p.id==presetId);
+                        // Reopen the same saved preset, even if not currently active.
+                        if(latest!=null)
+                        {
+                            profile=profileManager.Snapshot();
+                            Preview(profile.presets.Find(p=>p.id==presetId));
+                        }
+                    }
+                    void ShowGrid()
+                    {
+                        deckHost.Clear();
+                        var state=PresetCompiler.State(draft,preset,baseline);
+                        var cards=ProceduralLoadout.CompileDeck(baseline,state,out var error,true);
+                        saveStatus.text=error==""?"修改存档 · 尚未保存":error;
+                        deckHost.Add(new Label("修改存档 / "+preset.name));
+                        var grid=new VisualElement();grid.AddToClassList("preset-card-grid");deckHost.Add(grid);
+                        if(cards!=null)foreach(var card in cards)
+                        {
+                            int id=card.Id;
+                            var tile=new Button(()=>ShowCard(id));tile.AddToClassList("deployment-deck-card");
+                            tile.Add(InstructionCardView.Create(card,preset.aiId,false,state.mounts.Count(m=>m.cardId==id)));grid.Add(tile);
+                        }
+                        Add(deckHost,"取消修改",Exit);
+                        var save=new Button(()=>{
+                            if(profileManager.SavePresetMounts(presetId,preset.mounts.ToArray(),Locked()))Exit();
+                            else saveStatus.text=profileManager.Error;
+                        }){text="保存并返回"};
+                        save.SetEnabled(cards!=null);deckHost.Add(save);
+                    }
+                    void ShowCard(int id)
+                    {
+                        deckHost.Clear();
+                        var state=PresetCompiler.State(draft,preset,baseline);
+                        var cards=ProceduralLoadout.CompileDeck(baseline,state,out var error,true);
+                        var card=cards?.Find(c=>c.Id==id);
+                        if(card==null){ShowGrid();return;}
+                        var columns=new VisualElement();columns.AddToClassList("preset-mod-columns");deckHost.Add(columns);
+                        var left=new VisualElement();left.AddToClassList("preset-mod-left");columns.Add(left);
+                        var right=new VisualElement();right.AddToClassList("preset-mod-right");columns.Add(right);
+                        var preview=new VisualElement();left.Add(preview);
+                        void Render(Card c,int count){preview.Clear();preview.Add(InstructionCardView.Create(c,preset.aiId,false,count));}
+                        Render(card,state.mounts.Count(m=>m.cardId==id));
+                        right.Add(new Label("可搭载 MOD"));
+                        var modGrid=new VisualElement();modGrid.AddToClassList("preset-mod-grid");right.Add(modGrid);
+                        PlayerProfile pending=null;
+                        var confirm=new Button(()=>{
+                            if(pending==null)return;
+                            preset.mounts=pending.presets.Find(p=>p.id==presetId).mounts;
+                            ShowGrid();
+                        }){text="确认搭载"};confirm.SetEnabled(false);
+                        foreach(var mod in state.inventory)
+                        {
+                            var candidate=UnityEngine.JsonUtility.FromJson<PlayerProfile>(UnityEngine.JsonUtility.ToJson(draft));
+                            if(PresetCompiler.TryMount(candidate,presetId,mod.id,id)!="")continue;
+                            var proposed=candidate.presets.Find(p=>p.id==presetId);
+                            var proposedState=PresetCompiler.State(candidate,proposed,baseline);
+                            var proposedDeck=ProceduralLoadout.CompileDeck(baseline,proposedState,out var reason,true);
+                            var proposedCard=proposedDeck?.Find(c=>c.Id==id);
+                            if(proposedCard==null)continue;
+                            var tile=new Button(()=>{pending=candidate;Render(proposedCard,proposedState.mounts.Count(m=>m.cardId==id));confirm.SetEnabled(true);}){text=ProceduralSummary(mod)};
+                            tile.AddToClassList("preset-mod-tile");modGrid.Add(tile);
+                        }
+                        foreach(var mount in state.mounts.Where(m=>m.cardId==id))
+                        {
+                            var modId=mount.instanceId;
+                            Add(left,"卸载 · "+ProceduralSummary(state.inventory.First(m=>m.id==modId)),()=>{
+                                preset.mounts.RemoveAll(m=>m.instanceId==modId);ShowCard(id);
+                            });
+                        }
+                        right.Add(confirm);Add(right,"返回卡组",ShowGrid);
+                    }
+                    ShowGrid();
                 }
                 var options=profile.presets.Where(p=>p.aiId==binding.aiId && p.frameId==binding.frameId).ToArray();
                 foreach(var preset in options)Add(list,preset.name,()=>Preview(preset));

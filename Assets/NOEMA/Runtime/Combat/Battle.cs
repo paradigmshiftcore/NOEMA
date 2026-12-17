@@ -36,6 +36,7 @@ namespace NOEMA.Combat
         internal string SwapSource, SpawnSource;
         internal string RelayAttackSource, RelayCoolSource;
         internal bool Temporary;
+        internal InstructionProperties Properties;
         internal string DelaySource;
         internal string DiscardSource;
         internal string Effects="";
@@ -48,6 +49,7 @@ namespace NOEMA.Combat
             Extra=boost?2:0; Repeat=echo?50:0; Refund=power && code==5?1:0;
             Id=id;
             Code=code;
+            Properties=InstructionProperties.Native(code);
             if(code>=19 && code<=21)
             {
                 Name=new[]{"反应堆启动","热能冲击","紧急排热"}[code-19];
@@ -91,6 +93,7 @@ namespace NOEMA.Combat
         internal bool Recursive, Field;
         internal int Limit=100, Dissipation=12, AttackBonus;
         internal readonly List<Card> Hand=new List<Card>(), Draw=new List<Card>(), Discard=new List<Card>(), Exhaust=new List<Card>();
+        internal readonly CardZoneManager Zones=new CardZoneManager();
         internal readonly bool Rei;
         internal readonly FrameIdentity Frame;
         internal Pilot(bool rei,int hp,HashSet<Mod> mods,Loadout build=null,bool testNyx=false,bool testEcho=false,bool testIris=false,bool testVera=false,List<Card> compiledDeck=null)
@@ -159,12 +162,13 @@ namespace NOEMA.Combat
             Recursive=p.Recursive; Field=p.Field; Limit=p.Limit;
             Dissipation=p.Dissipation; AttackBonus=p.AttackBonus;
             Hand.AddRange(p.Hand);
+            Zones.CopyFrom(p.Zones);
         }
 
         internal void Deal(IRandomSource rng,bool first)
         {
-            Discard.AddRange(Hand.FindAll(c=>!c.Temporary));
-            Hand.Clear();
+            Discard.AddRange(Hand.FindAll(c=>!c.Temporary && !c.Properties.Has(InstructionTrait.Transient) && !c.Properties.Has(InstructionTrait.Retain)));
+            Hand.RemoveAll(c=>c.Temporary || c.Properties.Has(InstructionTrait.Transient) || !c.Properties.Has(InstructionTrait.Retain));
             if(Hp==0) return;
             while(Hand.Count<5)
             {
@@ -174,7 +178,8 @@ namespace NOEMA.Combat
                     Discard.Clear();
                 }
                 if(Draw.Count==0) break;
-                int index=first && Hand.Count<3 ? 0 : rng.Next(Draw.Count);
+                int index=Zones.PriorityIndex(Draw);
+                if(index<0)index=first && Hand.Count<3 ? 0 : rng.Next(Draw.Count);
                 Hand.Add(Draw[index]);
                 Draw.RemoveAt(index);
             }
@@ -391,6 +396,7 @@ namespace NOEMA.Combat
         {
             var p=Team[owner];
             if(Over || p.Hp<=0 || !p.Hand.Contains(c)) return "不可用";
+            if(!p.Zones.CanUse(c))return "唯一指令已使用";
             if(p.LockedUntil>=Turn) return "冷却中";
             if(Energy<c.Cost) return "电量不足";
             switch(c.Code)
@@ -444,7 +450,7 @@ namespace NOEMA.Combat
             p.CardsPlayed++;
             Energy-=c.Cost;
             p.Hand.Remove(c);
-            if(!c.Temporary)(c.Code==4 ? p.Exhaust : p.Discard).Add(c);
+            p.Zones.Route(p,c);
             int damage=0;
             var dispatcher=new EffectDispatcher(CommandEffectBudget,CommandEffectDepth);
             Hits=0;
@@ -656,8 +662,8 @@ namespace NOEMA.Combat
                 dispatcher.Dispatch("turn:pilot:"+i,null,null,()=>{
                 int oldShield=p.Shield, oldHeat=p.Heat, oldRefunds=p.Refunds;
                 bool wasField=p.Field, wasLocked=p.LockedUntil>=Turn-1;
-                var oldCards=p.Hand.ToArray();
-                int[] oldHand=p.Hand.ConvertAll(c=>c.Id).ToArray();
+                var oldCards=p.Hand.FindAll(c=>!c.Temporary && !c.Properties.Has(InstructionTrait.Transient) && !c.Properties.Has(InstructionTrait.Retain)).ToArray();
+                int[] oldHand=Array.ConvertAll(oldCards,c=>c.Id);
                 p.Shield=p.Generated=p.Refunds=0;
                 p.Field=false;
                 p.Heat=Math.Max(0,p.Heat-(wasLocked?30:p.Dissipation));

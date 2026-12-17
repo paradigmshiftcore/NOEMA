@@ -1,3 +1,6 @@
+## V0.18 discard trigger (UNVERIFIED)
+- Added GLITCH blade.discard definition, registry attachment, battle-local per-owner/per-turn trigger ledger and turn-refresh discard resource hook. Replaced obsolete native attack text for blade.shield. Provisional two blades and budget 30; production rewards unchanged. No tests/compile. General event bus, delayed payloads, editor tooling and save migration pending.
+
 ## V0.18 typed mechanism registry (UNVERIFIED)
 - Added typed trigger/operation registry, migrated five existing mechanism attachments, implemented blade.shield full attack-to-self-shield replacement and target validation, mutually exclusive modifier checks, and opt-in native-card-compatible generation/affix filtering. Production rewards unchanged. Trigger metadata is not a general event dispatcher; discard/delay/swap, editor tooling, dynamic replacement text and save migration remain pending. 30 shield per blade and budget 40 provisional. No tests/compile.
 

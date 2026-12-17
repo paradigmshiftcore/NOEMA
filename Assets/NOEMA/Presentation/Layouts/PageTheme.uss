@@ -22,3 +22,7 @@ Button:disabled { opacity: 0.45; }
 
 .combat-unit { flex-grow: 1; min-height: 100px; white-space: normal; }
 .hand-card { width: 190px; min-height: 145px; flex-shrink: 0; white-space: normal; font-size: 17px; }
+
+.route-column { width: 150px; flex-shrink: 0; margin-right: 12px; }
+.route-node { min-height: 80px; white-space: normal; }
+.route-node.available { border-top-color: #69f0d1; border-top-width: 3px; }

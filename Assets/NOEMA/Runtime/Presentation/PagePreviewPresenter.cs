@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace NOEMA.Presentation
 {
-    internal sealed class PagePreviewPresenter
+    internal sealed partial class PagePreviewPresenter
     {
         readonly DivePanel session;
         readonly PageSceneRouter router;
@@ -121,11 +121,15 @@ namespace NOEMA.Presentation
                 case "BossGate":
                     BindNode(layout.PageId,root,content);
                     break;
-                case "DiveMap":
                 case "Battle":
+                    BindBattle(root,content);
+                    break;
+                case "Report":
+                    BindReport(root,content);
+                    break;
+                case "DiveMap":
                 case "Rewards":
                 case "Reconstruction":
-                case "Report":
                     content.Add(new Label("布局预览：当前玩法仍由原版游戏执行。"));
                     SetLabel(root,content,"active-phase","当前实际阶段："+session.GameplayPage);
                     Wire(root,content,"legacy-action","返回现有游戏",legacy);

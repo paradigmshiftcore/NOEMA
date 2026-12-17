@@ -38,6 +38,7 @@ namespace NOEMA.Presentation
                 SetLabel(root,content,"energy","共享电量 "+battle.Energy+" Wh");
                 SetLabel(root,content,"heat","各AI温度独立");
                 SetLabel(root,content,"combat-log",battle.Log);
+                SetLabel(root,content,"relay-status",string.IsNullOrEmpty(battle.RelaySummary)?"待触发接力：无":"待触发接力："+battle.RelaySummary);
                 SetLabel(root,content,"selection-status",selected==null?"选择卡牌，再选择目标":selected.Name+" · 请选择目标");
                 allies.Clear(); enemies.Clear(); hand.Clear();
                 for(int i=0;i<battle.Team.Length;i++)

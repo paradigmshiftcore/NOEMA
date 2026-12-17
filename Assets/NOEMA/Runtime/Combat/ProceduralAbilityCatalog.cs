@@ -14,6 +14,10 @@ namespace NOEMA.Combat
     internal static class ProceduralAbilityCatalog
     {
         static readonly ProceduralAbility[] Definitions={
+            new ProceduralAbility("infinite.guard","BASTION","守护无限剑域：建立领域并获得100自身护盾",35,1,true),
+            new ProceduralAbility("infinite.future","CHRONOS","时序无限剑域：下回合额外生成3剑",40,1,true),
+            new ProceduralAbility("infinite.relay","NEXUS","共鸣无限剑域：下一张其他AI即时攻击增伤30%",35,1,true),
+            new ProceduralAbility("infinite.spawn","GENESIS","创生无限剑域：生成临时剑影生成，每回合一次",40,1,true),
             new ProceduralAbility("recursive.sustain","RECURSION","持续递归：未来2回合开始时重新激活递归",40,1,true),
             new ProceduralAbility("recursive.discard","GLITCH","异常递归：未来2回合换手弃置至少1张牌时生成2剑",40,1,true),
             new ProceduralAbility("repair.sustain","CHRONOS","持续重构：未来2回合开始时自身修复50",40,1,true),

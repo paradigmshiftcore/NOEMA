@@ -1,3 +1,6 @@
+## V0.19 timed programs (UNVERIFIED)
+- Five timed abilities across recursion, repair, cooling and impact. Per-pilot single timed slot, latest installation replaces prior, two subsequent turn starts, copied with pilot. Discard checks actual turn-end discarded cards. Added bilingual timed and shield names and symmetric shield/utility compatibility. Values and shared-slot replacement provisional; not permanent programs, not yet shown in battle HUD. No tests or compile; reward pool unchanged.
+
 ## V0.19 shield response events (UNVERIFIED)
 - Added per-pilot ShieldResponse state (one mode, latest arm replaces prior, copied with pilot). Five abilities across code 3/6: counter, break refund, carry. Enemy attack now subtracts actual absorbed shield before reset; surviving target counters for half absorption, break grants 1 Wh at next turn start, carry preserves half remaining shield. Existing enemy targeting unchanged. Shield responses expire at turn reset. Break refund shares next-turn shared refund count; legacy refund policy interaction pending. CHRONOS carry is an alternate direction to existing delayed defense, not a new family coverage. No tests or compile; names and reward pool pending.
 

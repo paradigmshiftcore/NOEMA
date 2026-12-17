@@ -112,9 +112,8 @@ namespace NOEMA.Presentation
                                         Detail(root,content,chip.Name,"所属 AI："+modOwner+"\n实例："+chip.Serial+"\n等级："+chip.Level+"\n存储："+chip.GB+" GB\n功耗："+chip.Watts+" W\n"+(chip.Equipped?"已搭载":"未搭载"));
                     break;
                 case "Workshop":
-                    var summary=root.Q<VisualElement>("build-summary") ?? content;
-                    foreach(var row in HomeRoster.Read(session.ActiveExpedition)) summary.Add(new Label(row.AiId+" / "+row.FrameId+" / "+row.Storage+"/"+row.Capacity+" GB"));
-                    Wire(root,content,"legacy-action","进入完整整备",legacy);
+                case "Reconstruction":
+                    BindWorkshop(layout.PageId,root,content);
                     break;
                 case "Encounter":
                 case "Restoration":
@@ -128,12 +127,10 @@ namespace NOEMA.Presentation
                     BindReport(root,content);
                     break;
                 case "DiveMap":
+                    BindMap(root,content);
+                    break;
                 case "Rewards":
-                case "Reconstruction":
-                    content.Add(new Label("布局预览：当前玩法仍由原版游戏执行。"));
-                    SetLabel(root,content,"active-phase","当前实际阶段："+session.GameplayPage);
-                    Wire(root,content,"legacy-action","返回现有游戏",legacy);
-                    if(layout.PageId=="DiveMap") SetLabel(root,content,"depth-status",saved==null?"尚无深潜记录":"存档深度："+saved.Depth+" / 最深："+saved.BestDepth);
+                    BindRewards(root,content);
                     break;
                 case "Guide":
                     foreach(var id in new[]{"DiveMap","Battle","Rewards","Encounter","Restoration","Reconstruction","Report","BossGate"})

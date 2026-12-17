@@ -37,7 +37,8 @@ namespace NOEMA.Combat
         internal string ShieldSource;
         internal TimedProgramKind TimedMode;
         internal string TimedSource;
-        internal int FieldMode;
+        internal int FieldMode, AdvancedMode;
+        internal string AdvancedSource;
         internal string FieldSource;
         internal string SupportSource;
         internal string ReleaseSource;
@@ -103,7 +104,8 @@ namespace NOEMA.Combat
         internal int DamageDealt,Blocked,CardsPlayed;
         internal int MaxHp=1000,ResourceMax;
         internal int Hp, Heat=35, Shield, Resource, LockedUntil, Refunds, Generated;
-        internal bool Recursive, Field;
+        internal bool Recursive, Field, PermanentRecursion;
+        internal string PermanentRecursionSource;
         internal int ActiveFieldMode, FieldActual;
         internal string ActiveFieldSource;
         internal int Limit=100, Dissipation=12, AttackBonus;
@@ -177,7 +179,7 @@ namespace NOEMA.Combat
             Rei=p.Rei; Frame=p.Frame; MaxHp=p.MaxHp; ResourceMax=p.ResourceMax;
             Hp=p.Hp; Heat=p.Heat; Shield=p.Shield; Resource=p.Resource;
             LockedUntil=p.LockedUntil; Refunds=p.Refunds; Generated=p.Generated;
-            Recursive=p.Recursive; Field=p.Field; ActiveFieldMode=p.ActiveFieldMode; FieldActual=p.FieldActual; ActiveFieldSource=p.ActiveFieldSource; Limit=p.Limit;
+            Recursive=p.Recursive; Field=p.Field; PermanentRecursion=p.PermanentRecursion; PermanentRecursionSource=p.PermanentRecursionSource; ActiveFieldMode=p.ActiveFieldMode; FieldActual=p.FieldActual; ActiveFieldSource=p.ActiveFieldSource; Limit=p.Limit;
             Dissipation=p.Dissipation; AttackBonus=p.AttackBonus;
             Hand.AddRange(p.Hand);
             Zones.CopyFrom(p.Zones);Programs.CopyFrom(p.Programs);ShieldEvents.CopyFrom(p.ShieldEvents);Timed.CopyFrom(p.Timed);
@@ -418,7 +420,7 @@ namespace NOEMA.Combat
             if(!p.Zones.CanUse(c))return "唯一指令已使用";
             if(p.LockedUntil>=Turn) return "冷却中";
             if(Energy<c.Cost) return "电量不足";
-            if((c.UtilityMode==4 || c.UtilityMode==5 || c.UtilityMode==11 || c.FieldMode==2) && !delayedMechanisms.HasRoom)return "延迟队列已满";
+            if((c.UtilityMode==4 || c.UtilityMode==5 || c.UtilityMode==11 || c.FieldMode==2 || c.AdvancedMode==2) && !delayedMechanisms.HasRoom)return "延迟队列已满";
             switch(c.Code)
             {
                 case 22: if(!p.Rei || !p.Programs.CanInstall(c.ProgramMode))return "剑域已达上限";break;
@@ -426,7 +428,7 @@ namespace NOEMA.Combat
                 case 15: if(memory.Snapshot().Length==0) return "需要记忆"; break;
                 case 0: if(p.Resource>=p.ResourceMax) return "飞剑已满"; if(c.GenerationMode==5 && !delayedMechanisms.HasRoom)return "延迟队列已满"; break;
                 case 1: if(c.ReleaseMode==2?p.Resource>=p.ResourceMax:p.Resource==0) return c.ReleaseMode==2?"需要空余飞剑容量":"需要飞剑"; if(c.DelayBlades && !delayedMechanisms.HasRoom)return "延迟队列已满"; break;
-                case 2: if(p.Recursive) return "已生效"; if(c.SupportMode==2 && !delayedMechanisms.HasRoom)return "延迟队列已满"; break;
+                case 2: if(c.AdvancedMode==4?p.PermanentRecursion:p.Recursive) return "已生效"; if(c.SupportMode==2 && !delayedMechanisms.HasRoom)return "延迟队列已满"; break;
                 case 3: if(p.Resource<3) return "需要 3 剑"; if(c.SupportMode==4 && !delayedMechanisms.HasRoom)return "延迟队列已满"; break;
                 case 5: if(p.Resource<2) return "需要 2 剑"; break;
                 case 7: if(p.Resource==0) return "需要冲击"; break;
@@ -593,11 +595,14 @@ namespace NOEMA.Combat
                     damage=Hits*35;
                     if(c.ReleaseMode==1)
                     {int spent=Math.Min(30,p.Heat);p.Heat-=spent;damage+=spent*2;Record(root,actor,actor,"thermal-release",c.ReleaseSource,spent);}
-                    p.Resource=(p.Recursive || c.RetainBlades)?p.Resource/2:0;
+                    bool permanentRetain=p.PermanentRecursion && mechanismTriggers.TryFire(Turn,actor,"recursive.permanent");
+                    p.Resource=(p.Recursive || c.RetainBlades || permanentRetain)?p.Resource/2:0;
+                    if(permanentRetain)Record(root,actor,actor,"permanent-retain",p.PermanentRecursionSource,p.Resource);
                     p.Recursive=false;
                     break;
                 case 2:
-                    p.Recursive=true;
+                    if(c.AdvancedMode==4){p.PermanentRecursion=true;p.PermanentRecursionSource=c.AdvancedSource;Record(root,actor,actor,"permanent-recursion",c.AdvancedSource,1);}
+                    else p.Recursive=true;
                     if(c.SupportMode==1){p.Shield+=100;Record(root,actor,actor,"recursive-guard",c.SupportSource,100);}
                     if(c.SupportMode==2){delayedMechanisms.AddResource(actor,Turn+1,2,c.SupportSource);Record(root,actor,actor,"resource-scheduled",c.SupportSource,2);}
                     break;
@@ -615,6 +620,7 @@ namespace NOEMA.Combat
                     break;
                 case 5:
                     p.Resource-=2;
+                    if(c.AdvancedMode==3){int spent=Math.Min(20,p.Heat);p.Heat-=spent;damage=spent*2;Record(root,actor,actor,"recovery-heat",c.AdvancedSource,spent);}
                     if(c.UtilityMode==1){p.Resource++;Record(root,actor,actor,"blade-refund",c.UtilitySource,1);}
                     if(c.UtilityMode==2){p.Shield+=100;Record(root,actor,actor,"recovery-shield",c.UtilitySource,100);}
                     break;
@@ -648,6 +654,8 @@ namespace NOEMA.Combat
                     break;
                 case 11:
                     damage=80;
+                    if(c.AdvancedMode==1){int spent=Math.Min(100,p.Shield);p.Shield-=spent;damage+=spent;Record(root,actor,actor,"shield-spent",c.AdvancedSource,spent);}
+                    if(c.AdvancedMode==2){delayedMechanisms.Add(actor,Turn+1,40,c.AdvancedSource);Record(root,actor,target,"delay-scheduled",c.AdvancedSource,40);}
                     if(c.HeatStrike){int spent=Math.Min(40,p.Heat);p.Heat-=spent;damage+=spent*2;}
                     break;
                 case 20: damage=p.Heat<60?100:p.Heat<120?130:p.Heat<160?180:250; break;

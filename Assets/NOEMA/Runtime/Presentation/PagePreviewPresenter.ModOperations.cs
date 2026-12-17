@@ -39,25 +39,51 @@ namespace NOEMA.Presentation
                 options.Add(new Label("随机重写 / 指定重写 / 定向重写 / 扩展 / 数值校准"));
                 var sample=new VisualElement();sample.AddToClassList("panel");options.Add(sample);
                 uint seed=1;
+                ProceduralLabSession lab=null;
+                void Reset()
+                {
+                    var m=ProceduralModGenerator.Generate("preview",seed,true);
+                    m.ownerId="AI-07";lab=new ProceduralLabSession(m,2000);
+                }
                 void Preview()
                 {
                     sample.Clear();
-                    var m=ProceduralModGenerator.Generate("preview",seed);
-                    sample.Add(new Label("模拟生成 · Seed "+seed+" · "+ProceduralModRules.Name(m.rarity)));
-                    sample.Add(new Label(m.familyId+" / "+ProceduralAbilityCatalog.Find(m.coreId).Label+" · "+m.gb+" GB / "+m.watts+" W"));
-                    foreach(var affix in m.affixes)
-                        sample.Add(new Label(ProceduralAbilityCatalog.Find(affix.abilityId).Label+" · T"+affix.tier+" · "+affix.value));
-                    sample.Add(new Label("仅模拟数据，不进入库存或战斗"));
-                    var next=ProceduralModGenerator.Choose(m,m.affixes.Length>0?0:-1,true,new ProceduralRandom(seed^0xA341316Cu));
-                    if(next!=null)
+                    var m=lab.Current;
+                    sample.Add(new Label("模拟实验室 · "+lab.Data+" DATA · Lv."+m.level));
+                    var columns=new VisualElement();columns.AddToClassList("editor-columns");sample.Add(columns);
+                    void Show(ProceduralModInstance item,string title)
                     {
-                        sample.Add(new Label("候选预览 · "+next.gb+" GB / "+next.watts+" W"));
-                        foreach(var affix in next.affixes)
-                            sample.Add(new Label(ProceduralAbilityCatalog.Find(affix.abilityId).Label+" · T"+affix.tier+" · "+affix.value));
+                        var panel=new VisualElement();panel.AddToClassList("panel");columns.Add(panel);
+                        panel.Add(new Label(title+" · "+ProceduralModRules.Name(item.rarity)));
+                        panel.Add(new Label(item.familyId+" · "+ProceduralAbilityCatalog.Find(item.coreId).Label));
+                        panel.Add(new Label(item.gb+" GB / "+item.watts+" W"));
+                        for(int i=0;i<item.affixes.Length;i++)
+                        {
+                            int index=i;var affix=item.affixes[i];
+                            string label=ProceduralAbilityCatalog.Find(affix.abilityId).Label+" · T"+affix.tier+" · "+affix.value;
+                            if(title=="当前" && lab.Candidate==null)
+                                panel.Add(new Button(()=>{lab.BeginRewrite(index);Preview();}){text=label+" · 重写"});
+                            else panel.Add(new Label(label));
+                        }
                     }
+                    Show(m,"当前");
+                    var candidate=lab.Candidate;
+                    if(candidate!=null)
+                    {
+                        Show(candidate,"候选");
+                        sample.Add(new Button(()=>{lab.Resolve(false);Preview();}){text="保留原词缀（不退模拟费用）"});
+                        sample.Add(new Button(()=>{lab.Resolve(true);Preview();}){text="确认替换"});
+                    }
+                    else
+                    {
+                        sample.Add(new Label("下次重写 "+ProceduralModRules.RewriteCost(m.rarity,m.attempts)+" DATA"));
+                        sample.Add(new Button(()=>{lab.BeginRewrite(-1);Preview();}){text="尝试新增词缀"});
+                        sample.Add(new Button(()=>{lab.Upgrade();Preview();}){text="尝试强化"});
+                        sample.Add(new Button(()=>{seed=unchecked(seed+1);Reset();Preview();}){text="新建模拟实例"});
+                    }
+                    sample.Add(new Label("仅内存模拟；不修改正式库存。"));
                 }
-                options.Add(new Button(()=>{seed=unchecked(seed+1);Preview();}){text="模拟下一组随机程序"});
-                Preview();
+                Reset();Preview();
                 for(int i=0;i<6;i++)
                 {
                     var rarity=(ModRarity)i;

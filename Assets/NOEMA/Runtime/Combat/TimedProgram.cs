@@ -1,14 +1,29 @@
+using System.Collections.Generic;
 namespace NOEMA.Combat
 {
     internal enum TimedProgramKind { None, Recursion, DiscardBlades, Repair, Cooling, Impact }
     internal sealed class TimedProgram
     {
-        internal TimedProgramKind Kind {get;private set;}
-        internal int Remaining {get;private set;}
-        internal string Source {get;private set;}
-        internal void Arm(TimedProgramKind kind,string source){Kind=kind;Remaining=2;Source=source;}
-        internal void Advance(){if(Remaining>0 && --Remaining==0){Kind=TimedProgramKind.None;Source=null;}}
-        internal void CopyFrom(TimedProgram other){Kind=other.Kind;Remaining=other.Remaining;Source=other.Source;}
-        internal string Summary=>Remaining==0?"":Kind+" · "+Remaining+" 回合";
+        internal sealed class Entry
+        {
+            internal TimedProgramKind Kind;
+            internal int Remaining;
+            internal string Source;
+        }
+        readonly List<Entry> entries=new List<Entry>();
+        internal void Arm(TimedProgramKind kind,string source)
+        {
+            if(kind==TimedProgramKind.None)return;
+            var e=entries.Find(x=>x.Kind==kind);
+            if(e==null){e=new Entry{Kind=kind};entries.Add(e);}
+            e.Remaining=2;e.Source=source;
+        }
+        internal Entry[] Snapshot()=>entries.ToArray();
+        internal void Advance(){foreach(var e in entries)e.Remaining--;entries.RemoveAll(e=>e.Remaining<=0);}
+        internal void CopyFrom(TimedProgram other)
+        {
+            entries.Clear();foreach(var e in other.entries)entries.Add(new Entry{Kind=e.Kind,Remaining=e.Remaining,Source=e.Source});
+        }
+        internal string Summary=>entries.Count==0?"无":string.Join(" / ",entries.ConvertAll(e=>e.Kind+" · "+e.Remaining+"回合"));
     }
 }

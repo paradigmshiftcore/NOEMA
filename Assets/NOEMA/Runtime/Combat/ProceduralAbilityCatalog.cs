@@ -17,6 +17,8 @@ namespace NOEMA.Combat
             new ProceduralAbility("heat.reduce","ECO","温升降低",8,2),
             new ProceduralAbility("shield.percent","BASTION","护盾增幅",10,10),
             new ProceduralAbility("resource.extra","GENESIS","原生资源增幅",12,1),
+            new ProceduralAbility("relay.attack","NEXUS","协同增幅：下一张其他AI的即时攻击指令伤害提高30%，每回合一次",35,1,true),
+            new ProceduralAbility("relay.cool","NEXUS","热能接力：下一张任意AI指令温升降低8，每回合一次",25,1,true),
             new ProceduralAbility("swap.guard","NEXUS","交接协议：使用防御协议后，下一名其他AI出牌时获得80护盾，每回合一次",30,1,true),
             new ProceduralAbility("blade.spawn","GENESIS","指令衍生：使用剑影生成后生成一张临时原生剑影生成，每回合一次",40,1,true),
             new ProceduralAbility("blade.delay","CHRONOS","未来剑域：消耗全部飞剑，下回合造成每剑45伤害",40,1,true),

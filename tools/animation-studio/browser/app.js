@@ -1,0 +1,12 @@
+"use strict";
+const $=id=>document.getElementById(id);
+let art=null,motion=null,urls={};
+function show(kind,file){const el=$(kind==="art"?"preview":"video");if(urls[kind])URL.revokeObjectURL(urls[kind]);el.hidden=!file;if(file){urls[kind]=URL.createObjectURL(file);el.src=urls[kind]}else el.removeAttribute("src")}
+function status(s){$("status").textContent=s}
+for(const kind of ["art","motion"]){$(kind).onchange=()=>{const f=$(kind).files[0];if(!f)return;const allowed=kind==="art"?["image/png","image/jpeg","image/webp"]:["video/mp4","video/webm"];if(!allowed.includes(f.type)||f.size>100*1024*1024){status("Unsupported file or exceeds 100 MiB");return}if(kind==="art")art=f;else motion=f;show(kind,f);status("Loaded locally")}}
+function db(){return new Promise((resolve,reject)=>{const r=indexedDB.open("noema-animation-local",1);r.onupgradeneeded=()=>r.result.createObjectStore("projects");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+async function operation(mode,fn){const d=await db();try{return await new Promise((resolve,reject)=>{const tx=d.transaction("projects",mode);const req=fn(tx.objectStore("projects"));tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}finally{d.close()}}
+function run(id,fn){$(id).onclick=async()=>{try{await fn()}catch(e){status(String(e.message||e))}}}
+run("save",async()=>{await operation("readwrite",s=>s.put({art,motion,name:$("name").value},"current"));status("Saved on this device only")});
+run("restore",async()=>{const p=await operation("readonly",s=>s.get("current"));if(!p){status("No saved project");return}art=p.art;motion=p.motion;$("name").value=p.name;show("art",art);show("motion",motion);status("Restored local project")});
+run("clear",async()=>{if(!confirm("Delete saved local project?"))return;await operation("readwrite",s=>s.delete("current"));art=motion=null;$("art").value=$("motion").value="";show("art",null);show("motion",null);status("Local project deleted")});

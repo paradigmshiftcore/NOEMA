@@ -1,9 +1,0 @@
-* text=auto
-*.cs text eol=lf
-*.ps1 text eol=crlf
-*.meta text eol=lf
-*.unity text eol=lf
-*.prefab text eol=lf
-*.jpeg binary
-*.jpg binary
-*.png binary

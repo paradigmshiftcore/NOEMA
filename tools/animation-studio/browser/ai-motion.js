@@ -1,4 +1,4 @@
-import {loadMotion} from './pose-preview.js?v=14';
+import {loadMotion} from './pose-preview.js?v=15';
 const $=id=>document.getElementById(id);
 let task=null,paused=false,activeWorker=null,cancelled=false;
 $('ai-cancel').onclick=()=>{cancelled=true;paused=false;activeWorker?.terminate();$('ai-status').textContent='正在取消任务'};
